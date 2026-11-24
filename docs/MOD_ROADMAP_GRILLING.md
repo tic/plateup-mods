@@ -92,6 +92,35 @@ The agent proposed scraping plates by hand at the disposal (Q36) and letting the
 - **Q50** Accepted: 8 distinct player colors.
 - **Q51** With several local players on one screen, the camera follows their midpoint and **zooms in as far as it can** while keeping all of them on screen. Online, each player's screen follows that player.
 
+### Round 8: feedback on the roadmap
+
+- **Order Display:** the user chose a **global tally** over grouping orders by table. Not knowing which table wants what is the downside. Sorting each meal by the most impatient group waiting for it was proposed by the agent and still needs confirming.
+- **8 players:** the decision to assign distinct colors (Q50) was **reversed**. Players already pick a color in the lobby, so assigning one would be confusing.
+- **Follow camera:** added a **bird's-eye toggle**, because a view of the whole restaurant is still useful.
+
+### Round 9: Food Truck Frenzy (PvP)
+
+The user's starting idea:
+
+- Teams of 1 or 2 each run a food truck with a 3×5 area and recipes of 3 stars or fewer.
+- Customers come alone, a truck seats 1, and food goes out the window.
+- Setup is on a timer, followed by a 3-second countdown.
+- Reputation acts as health: a small gain for each happy customer, a big loss for each angry one, who walks away to an opponent. A team at 0 is out, and the last truck standing wins.
+- Everything is to-go, with no dishes. Irrelevant tech and anything "placed at a table" is removed.
+- Decor becomes paint jobs and exterior decorations that change approachability and patience.
+- The lobby's loading bay opens onto a parking lot with 4 trucks and a recipe table. A match starts when players are split evenly across the zones in front of the trucks.
+- Each truck comes set up for its recipe and can be changed.
+- Interfering with other trucks comes later.
+
+Decisions:
+
+- **Q52** A separate mod that requires **RoT** for more than 4 players. The agent proposed sharing the player-count code through ModCommon, and the user overrode that.
+- **Q53** Teams are always the same size.
+- **Q54** A match lasts several days. The user raised that cards would need reworking to work per truck, which led to Q59.
+- **Q55–58** Accepted: customers choose trucks weighted by decor and line length; one recipe per truck with no repeats; interfering with other trucks is deferred; online first.
+- **Q59** Accepted: dish cards are per truck, drawn from that truck's recipe pool. Shared difficulty cards apply to every truck automatically on a schedule. Per-truck difficulty cards are deferred.
+- **Q60–64** Accepted: each truck has its own money and shop; the setup timer is chosen by the host before the match (default 2 minutes, the same every day); reputation starts at 100, is capped there, +1 per served customer and −10 per lost one, adjustable in config; eliminated players spectate; customer volume is a base rate per truck × the number of trucks still running.
+
 ## Not settled (research, not design)
 
 See "Open research" in [MOD_ROADMAP.md](MOD_ROADMAP.md). None of these questions change the design. They decide how it gets built.

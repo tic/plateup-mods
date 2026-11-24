@@ -7,6 +7,7 @@ The plan for a collection of PlateUp! mods built on KitchenLib. Each mod has a t
 | Automation: Phase 2 (AP2) | `mods/AutomationPhase2/` | Takes the vanilla automation ideas further |
 | Advanced Restaurant Mechanics (ARM) | `mods/AdvancedRestaurantMechanics/` | New systems for running the restaurant |
 | Restaurants of Texas (RoT) | `mods/RestaurantsOfTexas/` | Everything bigger: more players, bigger restaurants |
+| Food Truck Frenzy (working name) | `mods/FoodTruckFrenzy/` | PvP food trucks. Needs RoT for more than 4 players |
 | ModCommon | `mods/ModCommon/` | Shared source compiled into each mod. You don't install it on its own |
 | DevTools | `mods/DevTools/` | Unchanged. Testing aid |
 
@@ -122,9 +123,10 @@ Moved in from `mods/PlateReturn/` with its behavior unchanged. See that folder's
 ### Order Display
 
 - An appliance that covers the room it's placed in. Uncommon, medium price.
-- Any player standing in that room sees a HUD along the top of the screen listing every order that has been placed. Groups still deciding what to order don't appear.
-- Orders are sorted **from left to right by lowest patience first**, using the group's patience.
-- How many orders show depends on the width of the screen.
+- Any player standing in that room sees a HUD along the top of the screen with a **global tally** of every order that has been placed: one meal icon per dish, with a count badge. Groups still deciding what to order don't appear.
+- Orders are **not grouped by table**. Not knowing which table wants what is the downside of the display.
+- Each meal's place in the tally comes from the lowest patience among the groups waiting for it, **lowest first, from left to right**. *(Proposed, to be confirmed.)*
+- How many meals show depends on the width of the screen.
 - The HUD only appears for players in that room. Leaving the room hides it. In co-op each player sees their own view.
 
 ---
@@ -137,7 +139,7 @@ Theme: **everything bigger.** Each of the following has its own toggle.
 
 - Raises the player limit from 4 to **8**.
 - Customer numbers keep rising past 4 players by **continuing the vanilla per-player curve**.
-- Every player gets one of **8 distinct colors**.
+- Players **keep choosing their own color in the lobby**. The mod doesn't assign colors, because that would be confusing.
 - *Research spike first:* find out what limits the lobby, HQ, spawning, join UI and networking. Report back before building it fully.
 
 ### XL restaurants
@@ -156,10 +158,59 @@ The fixed vanilla camera can't fit an XL restaurant, so a follow camera replaces
 
 - **Online:** each player's screen follows that player.
 - **Several local players on one screen:** the camera follows the **midpoint** of the local players and **zooms in as far as it can** while keeping all of them on screen. It zooms out as they spread apart, and stops zooming out once the whole restaurant fits.
+- **Bird's-eye toggle:** a button switches between the follow camera and a fixed view of the whole restaurant.
 
 ### Deferred "bigger" ideas
 
 Bigger customer groups, bigger tables, longer days. Not part of v1.
+
+---
+
+## Food Truck Frenzy (PvP) — working name
+
+Folder: `mods/FoodTruckFrenzy/`. This is a separate mod and a separate way to play. It runs **2–4 food trucks**, each crewed by a team of **1 or 2 players**. **Every team is the same size.** Running more than 4 players requires **RoT** to be installed.
+
+### Lobby and starting a match
+
+- The loading bay door in the HQ lobby opens onto a **parking lot** with **4 parked trucks**.
+- A **recipe table** in the lot offers recipes of **3 stars or fewer**. Each team brings one recipe to its truck. **No two trucks can have the same recipe.**
+- The match starts once players stand **evenly split** across the starting zones in front of the trucks.
+- Each truck comes **set up for its recipe**, and the team can change that setup.
+- Before the match the host chooses the **setup timer**: 1, 2, 3 or 5 minutes, with 2 minutes as the default. Every day uses the same length.
+
+### The truck
+
+- Each truck has a **3×5** area to cook in.
+- Customers **always come alone**, and a truck seats only **1** customer at a time.
+- Food is passed **straight out the window**. Everything is to-go: **to-go containers replace plates**, and there is **no dishwashing at all**.
+- Some things are **removed** completely: tech that doesn't apply here, anything that gets "placed at a table", and some automation tools. *Research: list every vanilla appliance and card and mark which ones are kept.*
+- **Decorations** become **truck paint jobs and exterior decorations**. Since the vanilla decoration cards are gone, decor now changes how **approachable** a truck is and how **patient its waiting customers** are.
+
+### How a match runs
+
+- A match lasts **several days**. Each day goes: timed setup → a **3-second countdown** (which starts when the timer ends or when every team is ready) → service.
+- **Cards:**
+  - **Dish cards are per truck.** At the end of each day, each team picks from 2 cards drawn from its own recipe's pool.
+  - **Difficulty cards are shared.** On a fixed schedule (for example every 3 days), one difficulty card applies to **every** truck automatically.
+  - Deferred idea: each truck picks its own difficulty card, and harder cards pay more.
+- **Money and shop:** each truck has its own money and its own blueprint shop, drawn from the reduced PvP tech pool.
+- **Customers:** they arrive in the parking lot and choose a truck **weighted by approachability (decor) and how long each line is**. The number of customers each day is a **base rate per truck × the number of trucks still running**.
+
+### Reputation and elimination
+
+- Reputation works as the team's **health bar**. It starts at **100** and **can't go above 100**.
+- Every customer who gets served adds **+1**. If a customer waits too long they **walk away to an opponent's truck**, and your truck loses **−10**. You aren't knocked out immediately.
+- A team whose reputation reaches **0 is eliminated**. Its players **spectate** with the bird's-eye camera and can move freely between trucks.
+- The **last truck still running wins**.
+- All of these numbers can be changed in a config file.
+
+### Platform
+
+- **Online first.** Couch co-op isn't supported because every player shares one screen, so everyone could see what the other trucks are doing.
+
+### Deferred
+
+- **Messing with other trucks:** walking over to an opponent's truck to interfere with it, so a team of two can have one chef and one saboteur. Not designed yet.
 
 ---
 
@@ -172,3 +223,4 @@ Bigger customer groups, bigger tables, longer days. Not part of v1.
 5. Player-count limits across lobby, HQ, networking and UI (RoT).
 6. Making layouts larger and adding them to the HQ map table (RoT).
 7. Replacing the vanilla camera (RoT).
+8. Food Truck Frenzy: going from the lobby to the parking lot, the truck layout, to-go containers, serving through the window, dealing cards to each truck, and which vanilla tech is removed.
