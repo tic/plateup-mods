@@ -34,6 +34,12 @@ to_local_path() {
 PLATEUP_DIR="$(to_local_path "$PLATEUP_DIR")"
 KITCHENLIB_DIR="$(to_local_path "$KITCHENLIB_DIR")"
 
+# Optional: Harmony workshop item (contains 0Harmony.dll), for mods that patch game code. Mounted at /harmony.
+HARMONY_MOUNT=()
+if [[ -n "${HARMONY_DIR:-}" ]]; then
+  HARMONY_MOUNT=(-v "$(to_local_path "$HARMONY_DIR"):/harmony:ro")
+fi
+
 # Mount the monorepo root so the shared meta/linter/csharp/csharp.props import resolves.
 REPO_DIR="$(cd "${MODS_DIR}/../.." && (pwd -W 2>/dev/null || pwd))"
 
@@ -41,6 +47,7 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   -v "${REPO_DIR}:/repo" \
   -v "${PLATEUP_DIR}/PlateUp_Data/Managed:/managed:ro" \
   -v "${KITCHENLIB_DIR}:/kitchenlib:ro" \
+  ${HARMONY_MOUNT[@]+"${HARMONY_MOUNT[@]}"} \
   -w "/repo/plateup/mods/${MOD}" \
   mcr.microsoft.com/dotnet/sdk:8.0 \
   dotnet build "${MOD}.csproj" -c Release -o "/repo/plateup/mods/${MOD}/bin" -nologo

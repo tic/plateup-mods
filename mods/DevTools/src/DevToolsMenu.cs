@@ -29,6 +29,7 @@ namespace DevTools
         private bool _showItems;
         private string _filter = "";
         private Vector2 _scroll;
+        private string _moneyText = "500";
 
         public DevToolsMenu()
         {
@@ -42,6 +43,42 @@ namespace DevTools
             {
                 RestartDay();
             }
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Money", GUILayout.Width(50));
+            if (GUILayout.Button("+100"))
+            {
+                AddMoney(100);
+            }
+            if (GUILayout.Button("+1000"))
+            {
+                AddMoney(1000);
+            }
+            _moneyText = GUILayout.TextField(_moneyText ?? "", GUILayout.Width(80));
+            if (GUILayout.Button("Add"))
+            {
+                if (int.TryParse(_moneyText.Trim(), out int amount))
+                {
+                    AddMoney(amount);
+                }
+                else
+                {
+                    Debug.Log($"[DevTools] Not a whole number: '{_moneyText}'");
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Players: {DummyPlayers.PlayerCount} ({DummyPlayers.DummyCount} dummy)", GUILayout.Width(160));
+            if (GUILayout.Button("Add dummy player"))
+            {
+                DummyPlayers.RequestAdd();
+            }
+            if (GUILayout.Button("Remove last dummy"))
+            {
+                DummyPlayers.RequestRemoveLast();
+            }
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(8);
             if (_appliances == null || GUILayout.Button("Refresh list"))
@@ -115,13 +152,21 @@ namespace DevTools
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             using EntityQuery players = em.CreateEntityQuery(ComponentType.ReadOnly<CPlayer>(), ComponentType.ReadOnly<CItemHolder>());
             using NativeArray<Entity> entities = players.ToEntityArray(Allocator.Temp);
-            if (entities.Length == 0)
+            // First non-dummy player is the host in single player; good enough for a dev tool.
+            Entity player = Entity.Null;
+            foreach (Entity e in entities)
+            {
+                if (!DummyPlayers.IsDummy(em.GetComponentData<CPlayer>(e)))
+                {
+                    player = e;
+                    break;
+                }
+            }
+            if (player == Entity.Null)
             {
                 Debug.Log("[DevTools] No player found");
                 return;
             }
-            // First player is the host in single player; good enough for a dev tool.
-            Entity player = entities[0];
             if (em.GetComponentData<CItemHolder>(player).HeldItem != Entity.Null)
             {
                 Debug.Log("[DevTools] Hands are full; put the held item down first");
@@ -130,6 +175,29 @@ namespace DevTools
             Entity item = em.CreateEntity();
             em.AddComponentData(item, new CCreateItem { ID = itemId, Holder = player });
             Debug.Log($"[DevTools] Spawned item {itemId} in player's hands");
+        }
+
+        // SMoney is the run's money singleton; it exists only in a restaurant (it is absent at HQ/menus). Negative
+        // amounts are allowed but the total is clamped at 0.
+        private static void AddMoney(int amount)
+        {
+            if (GameInfo.CurrentScene != SceneType.Kitchen)
+            {
+                Debug.Log($"[DevTools] Money only works in a restaurant (current scene: {GameInfo.CurrentScene})");
+                return;
+            }
+            EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadWrite<SMoney>());
+            if (query.CalculateEntityCount() != 1)
+            {
+                Debug.Log("[DevTools] No SMoney singleton found");
+                return;
+            }
+            int before = query.GetSingleton<SMoney>().Amount;
+            long total = (long)before + amount;
+            int after = (int)Math.Max(0L, Math.Min(int.MaxValue, total));
+            query.SetSingleton(new SMoney { Amount = after });
+            Debug.Log($"[DevTools] Money {before} -> {after}");
         }
 
         private static void RestartDay()

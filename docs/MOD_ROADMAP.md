@@ -11,9 +11,63 @@ The plan for a collection of PlateUp! mods built on KitchenLib. Each mod has a t
 | ModCommon | `mods/ModCommon/` | Shared source compiled into each mod. You don't install it on its own |
 | DevTools | `mods/DevTools/` | Unchanged. Testing aid |
 
-`mods/PlateReturn/` moves into AP2 and is then deleted. It was never released, so we don't need to keep old saves working.
+`mods/PlateReturn/` has moved into AP2 and been deleted. It was never released, so we don't need to keep old saves working.
 
 Every mod stays outside the conductor, like the existing mods.
+
+## Status (2026-11-24)
+
+"Tested" means the user played it in game. Items marked "fix untested" were changed after the last play session.
+
+| Item | Status |
+| --- | --- |
+| ModCommon: feature toggles, run lock, shop filter, "<Mod> Features" menu (main and pause menu), coverage helper | Built, works in game |
+| AP2: Plate Return (moved in from `mods/PlateReturn/`) | Built |
+| AP2: grabbers take trash bags out of bins | Built, not checked in game |
+| AP2: grabber editing in prep: **tap Act = vanilla rotate, hold Act (0.4 s) = edit** (rotating grabber output cycle; smart grabber picker) | Tested; hold-Act and Clear filter fix untested |
+| AP2: smart grabber picker (native pause-menu menu, controller support, client picks sent to host via vanilla message types) | Tested by user, works |
+| AP2: Fume Hood (ceiling layer) | Built, not checked in game |
+| AP2: Grease Trap (adjacent appliances make no mess; metal vat model at counter height, counter collider) | Tested; height fix untested |
+| AP2: Garbage Disposal, pre-wash, Food Scraps (blob model with flies) | Tested; latest fix (plain dirty plates wash again: `Plate - Dirty` was wrongly mapped as a leftover) untested |
+| ARM: Time Machine (desk + microwave + flux capacitor; Act starts a 10 s countdown, Act again cancels; practice mode = dry run; clock-icon burn-style bar; purple/green interior glow; price placard on desk front) | Tested; 10 s / clock icon / bigger placard untested |
+| ARM: AI Booking Desk (vanilla desk model + fax + robot head; vanilla ring and call-in bonus; hold Act to switch on/off in prep and service, saved, dark eyes when off) | Tested; on/off in service untested |
+| ARM: Order Display (wall-mounted screen; HUD tally for players in its room; screen shows the most pressing order) | Tested, still buggy: icons and grouping now right, count was stale; latest fix (match vanilla bubble rules, detailed tally log) untested |
+| RoT: 8 players, bunk beds (5th–8th player converts bedrooms), customer curve, run-locked limit | Built; bunk bed posts fix untested |
+| RoT: Follow camera (system-driven), bird's-eye on F6 / gamepad Select (rebindable), "RoT Camera → Follow zoom" preference | Follow tested working; zoom setting, Select binding, distance-based bird's-eye untested |
+| RoT: XL restaurants (Act on an HQ map pedestal toggles XL; seeded runs: enter seed then toggle), More blueprints, extended ground | Tested; ground extension worked |
+| DevTools: give money, dummy players (add/remove in HQ and runs, unique colours) | Built; dummies not yet checked in game |
+| Food Truck Frenzy | Foundations (match record, rep, no cards, recipe pool, dev match toggle). Lobby (M1) in progress: HQ loading-bay roll-up shutter opens into a fenced parking lot along the HQ's full west wall, with bays, arrows and a foliage strip; rolled-up shutter look. Tested: lot works; resized lot, rolled shutter and the ready-area fix untested. Milestones in `mods/FoodTruckFrenzy/docs/RESEARCH.md` |
+
+Where the code differs from this plan:
+
+- The pause menu has one "<Mod> Features" page per mod (under Mod Preferences) rather than a single panel grouped by mod.
+- The Time Machine caps its fee at the money on hand after the reload, because the start-of-day money can be lower than the money held when it was used.
+
+### Handoff notes for the next agent (session ending 2026-11-24)
+
+**Working practice**
+- The user tests in game and reports with screenshots; each round goes: diagnose → fix (often via subagents, one per mod folder) → `build.sh deploy` → user tests.
+- Build only through each mod's `build.sh` (Docker). `./build.sh deploy` copies to `<PLATEUP_DIR>/Mods/<Mod>/`. The committed `mods/*/bin/*.dll` are the latest builds and match what's deployed.
+- Read `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\Player.log` first when the user reports a bug. Every mod logs with a `[AP2]`/`[ARM]`/`[RoT]`/`[FTF]` prefix, and recent fixes added diagnostic lines on purpose.
+- Decompiled game sources were kept in a session scratchpad, which won't survive. Re-decompile `PlateUp_Data/Managed/*.dll` (plus KitchenLib) with ILSpy in Docker when needed.
+- Nothing from this session is committed yet. Commit only when the user asks.
+
+**Lessons that cost time (also in each mod's `docs/GAME_INTERNALS.md`)**
+- Modded `IViewData`/`IResponseData` types don't cross the network (AOT MessagePack formatters only know vanilla types). Piggyback on vanilla types (AP2 picker uses `AchievementDistributionView.ViewData` and `NameplateView.ResponseData`).
+- Component values such as `CAppliance.Layer` and `CDisplayDuration` are baked onto entities at creation and saved. After changing an appliance's properties, add a fixer system for existing entities (Order Display and Time Machine have one).
+- `CTakesDuration` restarts every frame unless `IsLocked`. Lock it in the `DurationLocks` group.
+- `IsPossible` controls both highlight and Act. Put soft conditions such as money in `Perform`.
+- TextMeshPro fonts aren't ready when KitchenLib builds prefabs. Set fonts lazily (`TimeMachine.TextLabel`, shared with Order Display) or loading fails with a GDO error.
+- MonoBehaviours created in `OnPostActivate` don't get updated. Drive per-frame logic from an ECS system (RoT follow camera).
+- Piecemeal dishes (Sundae) draw only their first component in order: never sort component lists used for rendering. Group orders by `COriginalOrderBeforePiecemeal`.
+- The HQ's "GarageDoor" layout feature is the small glass Garage→Workshop door. The roll-up shutter is part of `LoadingBayDecorations`.
+
+**Open items / next steps**
+1. Order Display count: confirm it now matches the bubbles. If not, use the per-entry details in the `[ARM] Order Display tally` log line.
+2. RoT: check gamepad Select for bird's-eye (the user saw advanced build mode, probably from an accidental Ping hold), the bird's-eye framing on XL, and the Follow zoom preference. Possible follow-up: clamp the follow camera to the restaurant bounds (not done).
+3. FTF: check the resized lot, foliage, rolled-up shutter, and that the loading-bay ready fill works again. Next milestones: ready pad and save list in the lot, then the serving hatch and per-truck queues (see RESEARCH.md).
+4. Unanswered design questions: ARM (Order Display sort rule is "lowest patience first", which is the roadmap's proposal and not yet confirmed) and AP2 (cheese under Raw and Toppings was decided as both).
+5. Check in game the things never seen: Fume Hood on the ceiling layer, grabbers emptying bins, DevTools dummy players.
 
 ---
 
@@ -23,7 +77,7 @@ Every mod stays outside the conductor, like the existing mods.
 - **What's on for this run.** The pause menu gets a **"Mod Features"** panel. It lists the features locked in for the current run, grouped by mod.
 - **Disabled features.** A feature that's turned off stops appearing in the shop and stops running. Copies you already own stay put, but they do nothing.
 - **Balance.** Features that only change the interface (grabber editing, Order Display) can be pure quality-of-life. Anything that makes a run easier needs a cost or downside on the same scale vanilla uses.
-- **Shared helpers.** One piece of code works out what an appliance covers, whether that's the appliance it faces, the tile it sits on, or the sinks next to it. The fume hood, grease trap and disposal all use it.
+- **Shared helpers.** One piece of code works out what an appliance covers, whether that's the appliances next to it, the tile it sits on, or the sinks next to it. The fume hood, grease trap and disposal all use it.
 
 ---
 
@@ -80,19 +134,19 @@ During prep, before the day starts, and not only in practice mode:
 
 ### Plate Return
 
-Moved in from `mods/PlateReturn/` with its behavior unchanged. See that folder's README and `docs/GAME_INTERNALS.md`, which move into AP2's `docs/`.
+Moved in from `mods/PlateReturn/` with its behavior unchanged. See `mods/AutomationPhase2/README.md` and `mods/AutomationPhase2/docs/GAME_INTERNALS.md`.
 
 ### Fume Hood
 
-- Its own entity, placed **on top of** an existing appliance, the same way the floor protector is placed.
+- Its own entity, placed **on top of** an existing appliance on the **ceiling layer**, so it shares the tile with that appliance (and with a floor protector).
 - The appliance underneath **never catches fire**.
 - You can pick it up and move it in build mode.
 - Uncommon, medium price.
 
 ### Grease Trap
 
-- Its own entity, placed next to the appliance it **faces**.
-- The appliance it faces **makes no mess**.
+- Its own entity, placed next to other appliances.
+- **Every adjacent appliance** (up, right, down, left, not through walls) **makes no mess**. This reverses Q29, which had narrowed it to the one appliance it faces.
 - It has no downside apart from costing a tile. Low price.
 
 ### Cut
@@ -141,16 +195,21 @@ Theme: **everything bigger.** Each of the following has its own toggle.
 - Customer numbers keep rising past 4 players by **continuing the vanilla per-player curve**.
 - Players **keep choosing their own color in the lobby**. The mod doesn't assign colors, because that would be confusing.
 - *Research spike first:* find out what limits the lobby, HQ, spawning, join UI and networking. Report back before building it fully.
+- **Decided: bunk beds.** The HQ has 4 bedrooms. The 5th player turns bedroom 1's bed into a **bunk bed** that holds 2 players, the 6th converts bedroom 2, and so on through the 8th. A bunk goes back to a normal bed when its second player leaves.
+- **Decided: the 8-player limit is locked at run start**, like the other toggles (ModCommon run lock). In the HQ, before a run exists, the host's preference applies.
 
 ### XL restaurants
 
 - **XL versions** of every vanilla layout shape show up on the HQ map table next to the vanilla layouts, so you choose one per run.
 - An XL layout is **twice as long and twice as wide** as the vanilla layout.
 - A bigger restaurant doesn't bring extra customers. Only player count does that.
+- **Decided: XL layouts are offered whatever the player count**, as additional choices. As built, every map on the table can be switched between vanilla and XL by pressing Act at its pedestal.
+- **Decided: seeded runs can be XL, deterministically.** A seed alone gives the vanilla map. Pressing Act on the seeded map switches it to XL, and seed + XL always gives the same restaurant. Seeds can't carry a flag, because every 8-character seed is already a valid vanilla seed. See `mods/RestaurantsOfTexas/docs/GAME_INTERNALS.md`.
 
 ### More blueprints
 
 - In XL restaurants you get **one extra blueprint** in each planning phase.
+- **Decided: appliances only, not decor days.** Built by postfixing `DifficultyHelpers.TotalShopCount`, which decoration days don't use, rather than a `CRemovesShopBlueprint` entity, which would add decor shops too.
 
 ### Follow camera
 
@@ -159,6 +218,7 @@ The fixed vanilla camera can't fit an XL restaurant, so a follow camera replaces
 - **Online:** each player's screen follows that player.
 - **Several local players on one screen:** the camera follows the **midpoint** of the local players and **zooms in as far as it can** while keeping all of them on screen. It zooms out as they spread apart, and stops zooming out once the whole restaurant fits.
 - **Bird's-eye toggle:** a button switches between the follow camera and a fixed view of the whole restaurant.
+- **Decided: the toggle is a rebindable game control.** The game's own rebinding works for a modded action, so it defaults to F6 on keyboard and right stick click on a controller, and each profile can rebind it under Controls.
 
 ### Deferred "bigger" ideas
 
@@ -170,38 +230,40 @@ Bigger customer groups, bigger tables, longer days. Not part of v1.
 
 Folder: `mods/FoodTruckFrenzy/`. This is a separate mod and a separate way to play. It runs **2–4 food trucks**, each crewed by a team of **1 or 2 players**. **Every team is the same size.** Running more than 4 players requires **RoT** to be installed.
 
+Status: research done and the design questions are **decided** (Q-A to Q-M, recorded under "Decisions" in `mods/FoodTruckFrenzy/docs/RESEARCH.md`). Foundations built, not tested in game: match and truck state, reputation rules, walk-away rules, match end, no cards, to-go serving (data side), recipe pool. The milestone plan (M0–M9) is in the same file.
+
 ### Lobby and starting a match
 
-- The loading bay door in the HQ lobby opens onto a **parking lot** with **4 parked trucks**.
-- A **recipe table** in the lot offers recipes of **3 stars or fewer**. Each team brings one recipe to its truck. **No two trucks can have the same recipe.**
+- FTF matches are launched from a **dedicated area outside the HQ**, which also holds the **FTF save browser**. FTF saves are kept apart from normal saves and can be reloaded. Readiness is signalled by **standing in a marked area**, like starting a run inside HQ. *Research: separate saves (R2).*
+- That area is the **parking lot**: with FTF active, the HQ **garage door is rolled up**, and walking out through it takes players to the lot, the FTF lobby (launch, ready-up, save browser). Walking back in returns to HQ. The garage space itself is not reused. Approach (option A, approved): the lot is an extra room appended to the HQ floorplan at load time, just outside the garage door, so players walk out and back in with no scene change (`RESEARCH.md` section 1b). **Door rule:** if the host has FTF installed, the garage door is open for everyone; clients follow the host's floorplan, there is no per-player toggle. The lot is asphalt with painted parking bays, lane arrows and an edge line, bordered by a chain-link fence that blocks movement, and the camera widens to follow players into it. Built, not yet checked in game. The ready pad and the FTF save list in the lot come later (M5/M7, M8).
+- The lot holds **4 parked trucks**.
+- A **recipe table** in the lot offers **vanilla main-course** recipes of **3 stars or fewer** (no seasonal or modded dishes). Each team brings one recipe to its truck. **No two trucks can have the same recipe.**
 - The match starts once players stand **evenly split** across the starting zones in front of the trucks.
-- Each truck comes **set up for its recipe**, and the team can change that setup.
+- Each truck comes **set up for its recipe** (the dish's vanilla starting items plus a basic kit: counter, hob, bin), and the team can change that setup.
 - Before the match the host chooses the **setup timer**: 1, 2, 3 or 5 minutes, with 2 minutes as the default. Every day uses the same length.
 
 ### The truck
 
 - Each truck has a **3×5** area to cook in.
-- Customers **always come alone**, and a truck seats only **1** customer at a time.
-- Food is passed **straight out the window**. Everything is to-go: **to-go containers replace plates**, and there is **no dishwashing at all**.
-- Some things are **removed** completely: tech that doesn't apply here, anything that gets "placed at a table", and some automation tools. *Research: list every vanilla appliance and card and mark which ones are kept.*
+- Customers **always come alone** and are plain customers (no cats or event customers). The customer at the front of a truck's line is "seated" for game mechanics only: they stand at the side of the truck.
+- Food is passed **straight out the window**. Everything is to-go: **to-go containers replace plates**, and there is **no dishwashing at all**. A customer who gets their food leaves at once and the next one steps up.
+- Some things are **removed** completely: tech that doesn't apply here and anything that gets "placed at a table". **All automation and appliances stay**: they have to fit in the truck, which balances them. *Research: list every vanilla appliance and mark which ones are removed.*
 - **Decorations** become **truck paint jobs and exterior decorations**. Since the vanilla decoration cards are gone, decor now changes how **approachable** a truck is and how **patient its waiting customers** are.
 
 ### How a match runs
 
 - A match lasts **several days**. Each day goes: timed setup → a **3-second countdown** (which starts when the timer ends or when every team is ready) → service.
-- **Cards:**
-  - **Dish cards are per truck.** At the end of each day, each team picks from 2 cards drawn from its own recipe's pool.
-  - **Difficulty cards are shared.** On a fixed schedule (for example every 3 days), one difficulty card applies to **every** truck automatically.
-  - Deferred idea: each truck picks its own difficulty card, and harder cards pay more.
+- **No cards for now.** Cards are removed from the mode. Ideas for bringing them back (per-truck cards, some issued globally, a heavily edited list) are notes under "Future: cards" in `mods/FoodTruckFrenzy/docs/RESEARCH.md`. Main courses only.
 - **Money and shop:** each truck has its own money and its own blueprint shop, drawn from the reduced PvP tech pool.
 - **Customers:** they arrive in the parking lot and choose a truck **weighted by approachability (decor) and how long each line is**. The number of customers each day is a **base rate per truck × the number of trucks still running**.
 
 ### Reputation and elimination
 
 - Reputation works as the team's **health bar**. It starts at **100** and **can't go above 100**.
-- Every customer who gets served adds **+1**. If a customer waits too long they **walk away to an opponent's truck**, and your truck loses **−10**. You aren't knocked out immediately.
+- Every customer who gets served adds **+1**. If a customer waits too long they **walk away to an opponent's truck**, and your truck loses **−10**. The second truck gives them a fresh patience bar; if they run out of patience there too, that truck loses **−5** and the customer leaves, even if more trucks remain. You aren't knocked out immediately.
 - A team whose reputation reaches **0 is eliminated**. Its players **spectate** with the bird's-eye camera and can move freely between trucks.
-- The **last truck still running wins**.
+- The **last truck still running wins**. The match ends **immediately** when one truck is left, even mid-day.
+- Teams see each other's **reputation and queue lengths**, but not money.
 - All of these numbers can be changed in a config file.
 
 ### Platform
