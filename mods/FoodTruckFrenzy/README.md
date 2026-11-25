@@ -1,6 +1,6 @@
 # Food Truck Frenzy (FTF)
 
-PvP game mode for PlateUp!: 2 to 4 food trucks, each run by a team, compete for the same customers. Reputation is each truck's health bar and the last truck running wins. Design: the FTF section of [../../docs/MOD_ROADMAP.md](../../docs/MOD_ROADMAP.md). Research, decisions and the milestone plan: [docs/RESEARCH.md](docs/RESEARCH.md).
+PvP game mode for PlateUp!: 2 to 4 food trucks, each run by a team, compete for the same customers. Reputation is each truck's health bar and the last truck running wins. Design and milestone plan: [docs/ROADMAP.md](docs/ROADMAP.md). Why each decision was made: [docs/ROADMAP_GRILLING.md](docs/ROADMAP_GRILLING.md). Game internals research: [docs/RESEARCH.md](docs/RESEARCH.md).
 
 **Status: early scaffolding, not playable yet.** What is built and what is planned is tracked in the "Milestones" section of [docs/RESEARCH.md](docs/RESEARCH.md).
 

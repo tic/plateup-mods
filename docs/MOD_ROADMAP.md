@@ -228,6 +228,8 @@ Bigger customer groups, bigger tables, longer days. Not part of v1.
 
 ## Food Truck Frenzy (PvP) — working name
 
+> **Superseded (2026-11-24).** The current FTF design and milestones are in [../mods/FoodTruckFrenzy/docs/ROADMAP.md](../mods/FoodTruckFrenzy/docs/ROADMAP.md). Where this section disagrees with that file, that file wins.
+
 Folder: `mods/FoodTruckFrenzy/`. This is a separate mod and a separate way to play. It runs **2–4 food trucks**, each crewed by a team of **1 or 2 players**. **Every team is the same size.** Running more than 4 players requires **RoT** to be installed.
 
 Status: research done and the design questions are **decided** (Q-A to Q-M, recorded under "Decisions" in `mods/FoodTruckFrenzy/docs/RESEARCH.md`). Foundations built, not tested in game: match and truck state, reputation rules, walk-away rules, match end, no cards, to-go serving (data side), recipe pool. The milestone plan (M0–M9) is in the same file.

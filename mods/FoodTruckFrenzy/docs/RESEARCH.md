@@ -1,5 +1,7 @@
 # Food Truck Frenzy: research spike
 
+> **Design and milestones superseded (2026-11-24).** The current design and build plan are in [ROADMAP.md](ROADMAP.md). This file remains the reference for how the game works internally; where its "Decisions" or "Milestones" disagree with ROADMAP.md, ROADMAP.md wins.
+
 Status: research done, design questions answered (see "Decisions" at the end), early code in `src/` (see "Milestones" in section 8 for what is built). This answers "Open research" item 8 in [../../../docs/MOD_ROADMAP.md](../../../docs/MOD_ROADMAP.md) and builds on the design from round 9 of [../../../docs/MOD_ROADMAP_GRILLING.md](../../../docs/MOD_ROADMAP_GRILLING.md).
 
 Sources: decompiled `Kitchen.Common`, `KitchenMode`, `Kitchen.RestaurantMode`, `Kitchen.FranchiseMode`, `Kitchen.Layouts`, `Kitchen.GameData` and `KitchenLib`. File references are `Assembly/Namespace/File.cs`. Unless a namespace is given, every type is in `Kitchen`. "KM" means `KitchenMode/Kitchen/`, "RM" means `Kitchen.RestaurantMode/Kitchen/`, and "FM" means `Kitchen.FranchiseMode/Kitchen/`.
