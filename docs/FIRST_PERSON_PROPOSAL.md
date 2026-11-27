@@ -1,6 +1,6 @@
 # First-person camera mod: design study
 
-Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberately not built)** as `plateup/mods/ChefsEyeView/` (Chef's Eye View, working name). See "Stage 0/1 results" at the end, and the mod's `docs/GAME_INTERNALS.md` for the measurements. The rest of this study was written before the build; where the results answer an UNVERIFIED item, the answer is in that section. Written 2026-11-25 from the decompiled game (`Kitchen.Common`, `KitchenMode`, `Kitchen.RestaurantMode`, `Kitchen.FranchiseMode`, `Controllers`, `KitchenLib`), the RoT follow camera, ARM's Order Display, the TestHarness Phase 0 screenshots and a short web search. Code citations are `Assembly/Namespace/File.cs` in the decompile. Anything not backed by code is marked **UNVERIFIED** with the experiment that settles it.
+Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberately not built)** as `mods/ChefsEyeView/` (Chef's Eye View, working name). See "Stage 0/1 results" at the end, and the mod's `docs/GAME_INTERNALS.md` for the measurements. The rest of this study was written before the build; where the results answer an UNVERIFIED item, the answer is in that section. Written 2026-11-25 from the decompiled game (`Kitchen.Common`, `KitchenMode`, `Kitchen.RestaurantMode`, `Kitchen.FranchiseMode`, `Controllers`, `KitchenLib`), the RoT follow camera, ARM's Order Display, the TestHarness Phase 0 screenshots and a short web search. Code citations are `Assembly/Namespace/File.cs` in the decompile. Anything not backed by code is marked **UNVERIFIED** with the experiment that settles it.
 
 ## Verdict
 
@@ -482,7 +482,7 @@ Don't force it for a whole run unless a "challenge" setting is wanted later (dec
 
 ### 7.1 Name, place, gating
 
-- **Name:** Chef's Eye View (CEV), folder `plateup/mods/ChefsEyeView/`, log prefix `[CEV]`.
+- **Name:** Chef's Eye View (CEV), folder `mods/ChefsEyeView/`, log prefix `[CEV]`.
 - The alternative is to make it a RoT feature next to the follow camera. Rejected by default because RoT's theme is "everything bigger" and first person is a different audience. It is still a decision for the user (Decisions, D1).
 - Layout as in the collection:
   - `src/Mod.cs` (KitchenLib `BaseMod`, PatchAll);

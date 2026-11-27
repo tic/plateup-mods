@@ -1,0 +1,4 @@
+- A description of this repository and its layout is in README.md. Each mod has its own README.md, and some have a docs/ directory; read them when you need context.
+- Supplementary documentation outside a README.md goes in a docs/ directory (repo-wide: `docs/`, per mod: `mods/<Mod>/docs/`). When you learn something the docs lack, suggest adding it so it doesn't have to be relearned.
+- **Don't assume host toolchains.** Do not run `dotnet`, `msbuild`, etc. on the host. Build with the mod's `build.sh`, which runs the build in Docker.
+- C# mods import [linter/csharp.props](linter/csharp.props) (warnings are errors, code style enforced at build time).

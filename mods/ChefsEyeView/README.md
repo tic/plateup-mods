@@ -89,7 +89,3 @@ cp env/.env.template env/.env   # then edit paths if your Steam library differs
 - [src/Hud/](src/Hud/): `ViewScan` (reads the client's views), `DishIcons`, `Overlay` (ticket rail, edge markers).
 - [src/Testing/](src/Testing/): test hooks and the stage 0 probe.
 - [docs/GAME_INTERNALS.md](docs/GAME_INTERNALS.md): what the game does, what CEV hooks, what was measured and verified.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod, not a service. Do not add it to `meta/conductor/config/projects.json`.

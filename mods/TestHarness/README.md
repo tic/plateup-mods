@@ -228,7 +228,3 @@ Both kinds join through `PlayerManager` like real players and get one input upda
 - `src/CommandServer.cs`: a loopback TCP listener on a background thread that hands each request to the main thread.
 - `src/Commands.cs` and `src/RunCommands.cs`: the commands above. `src/ScriptedPlayers.cs`, `src/Dump.cs`, `src/Capture.cs`, `src/Prefs.cs` and `src/Values.cs` (component values to JSON) do the work.
 - `runner/HarnessRunner.psm1`: backup and restore, deploy, launch and stop, the command client, scenario evaluation, log scan. `runner/run.ps1` runs scenarios. `runner/phase0.ps1` runs the Phase 0 probe.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod and a local test runner, not a service: there is no container to run, and the output is a DLL copied into the local PlateUp install. Do not add it to `meta/conductor/config/projects.json`.

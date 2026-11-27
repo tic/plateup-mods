@@ -496,5 +496,5 @@ The bubble and the vanilla indicator clean themselves up: `GroupOrderIndicator` 
 
 ## Suggested follow-ups for the project docs
 
-- Add to `plateup/docs/MOD_ROADMAP.md` "Lessons that cost time": vanilla tables only seat customers in the table's own room. `CGroupServedEvent` is not a success signal. The day never ends while a leaving customer is stuck inside the 20×20 despawn box.
+- Add to `docs/MOD_ROADMAP.md` "Lessons that cost time": vanilla tables only seat customers in the table's own room. `CGroupServedEvent` is not a success signal. The day never ends while a leaving customer is stuck inside the 20×20 despawn box.
 - Milestone B: write the layout contract from Part 2 into the B plan (Hatch feature at H|W, W reachable on the navmesh, no baked confinement colliders, front door present, lot inside the navmesh box or an explicit navmesh extension).

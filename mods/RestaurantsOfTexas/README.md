@@ -70,7 +70,3 @@ Needs **KitchenLib** and **Harmony** subscribed at runtime.
 - [src/FollowCamera/](src/FollowCamera/): target-group capture, the camera driver and the rebindable bird's-eye control.
 - [src/XL/](src/XL/): XL layout generation (2x blueprint scaling), the HQ map toggle, and the extra blueprint.
 - [docs/GAME_INTERNALS.md](docs/GAME_INTERNALS.md): what limits the game to 4 players, how the camera works, and the XL layout / blueprint research.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod, not a service. Do not add it to `meta/conductor/config/projects.json`.

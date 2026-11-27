@@ -6,7 +6,7 @@ Originally a proposal. Written 2026-11-25 against PlateUp! 1.5.3-A2B4, Unity 202
 
 ## Recommendation
 
-Build a **test-harness mod** (`plateup/mods/TestHarness/`, same build as the other mods, never uploaded to the Workshop) plus a **PowerShell runner**. The runner backs up the save folder, deploys the DLLs, starts `PlateUp.exe` directly (Steam must be running) with `-harness -w 1280 -h 720 -logFile <results>\player.log -noklbetawarning`, and waits for a ready file. It then sends JSON commands over a loopback TCP socket, collects screenshots, JSON state dumps and the log into `results/<timestamp>/`, kills the game, restores the saves and exits 0 or 1. Inside the game the harness does no input faking. It calls the code paths vanilla uses: `Session.CreateGame` to skip the menus; `PlayerManager.GetPlayer` + `HandleNewInputData` to create and drive 1 to 4 scripted players (DevTools' dummy-player technique, extended with movement and buttons); `CSeededRunInfo` + `CSelectorActivated` for a seeded run start; `StartNewDay.STriggerStartDay` to start the day; `SGameTime.GameSpeed` and `SIsDebugSpeedrun` to fast-forward; and ECS queries for assertions. Screenshots come from inside the process (camera to RenderTexture), so they work while the window is unfocused.
+Build a **test-harness mod** (`mods/TestHarness/`, same build as the other mods, never uploaded to the Workshop) plus a **PowerShell runner**. The runner backs up the save folder, deploys the DLLs, starts `PlateUp.exe` directly (Steam must be running) with `-harness -w 1280 -h 720 -logFile <results>\player.log -noklbetawarning`, and waits for a ready file. It then sends JSON commands over a loopback TCP socket, collects screenshots, JSON state dumps and the log into `results/<timestamp>/`, kills the game, restores the saves and exits 0 or 1. Inside the game the harness does no input faking. It calls the code paths vanilla uses: `Session.CreateGame` to skip the menus; `PlayerManager.GetPlayer` + `HandleNewInputData` to create and drive 1 to 4 scripted players (DevTools' dummy-player technique, extended with movement and buttons); `CSeededRunInfo` + `CSelectorActivated` for a seeded run start; `StartNewDay.STriggerStartDay` to start the day; `SGameTime.GameSpeed` and `SIsDebugSpeedrun` to fast-forward; and ECS queries for assertions. Screenshots come from inside the process (camera to RenderTexture), so they work while the window is unfocused.
 
 **It can verify** host-side logic: systems, components, spawns, confinement, reputation, customers, day/night flow, preferences and run locks, multi-player counts and per-player behaviour for up to 4 local players. It can also check that views were built (GameObjects exist, screenshots show them) and that nothing in `Player.log` is an exception.
 
@@ -27,8 +27,8 @@ Legend: **VERIFIED** = read from files or code on this machine (path cited). **D
 | `SteamPlatform.dll` has no `RestartAppIfNecessary` reference, so a direct exe launch is not bounced through Steam. | VERIFIED (string absent) | `SteamPlatform.dll` |
 | Without Steam running, Steam init fails (Facepunch throws; the game has a `"Steam initialise failed"` string). What the game does next (quit, error screen, or run without a platform) is unknown. `GameCreator.InitialiseGame` waits `while (Platform.Current == null)`, so a failed platform could hang at boot. | UNVERIFIED (E2) | `Kitchen.Common/Kitchen/GameCreator.cs` `InitialiseGame`; [F1] |
 | Mods load before the main menu: `EarlyInit` → `ModPreload` (`Loading mods...`, `Found 2 workshop mods`, `Searching for mods in ...\PlateUp\Mods`). They are then injected into **every new ECS world** in `GameCreator.CreateGameWorld` → `InjectMods`. Local mods come from `<game>\Mods\<Folder>\` (KitchenMods `FolderModSource`, `LoadModFromFolder`) and show as id 0 "local". | VERIFIED | `Player.log` lines 34-40, 119-121; KitchenMods.dll strings; `GameCreator.cs` |
-| A local mod needs only its folder with the DLL (that is all `build-mod.sh deploy` copies, and the user's practice confirms it works). KitchenMods contains an RSA key and a `signature.txt` string (Workshop items ship `signature.txt`), but the user's local mods already load unsigned, so this is not a blocker. | VERIFIED (practice + files) | `plateup/mods/build-mod.sh`; workshop folders |
-| `<game>\Mods\` **does not exist on this machine** yet: nothing has been deployed here. Only FoodTruckFrenzy has an `env/.env` with C: paths. The other mods' templates point at a `B:` drive. | VERIFIED | directory listing; `plateup/mods/*/env/` |
+| A local mod needs only its folder with the DLL (that is all `build-mod.sh deploy` copies, and the user's practice confirms it works). KitchenMods contains an RSA key and a `signature.txt` string (Workshop items ship `signature.txt`), but the user's local mods already load unsigned, so this is not a blocker. | VERIFIED (practice + files) | `mods/build-mod.sh`; workshop folders |
+| `<game>\Mods\` **does not exist on this machine** yet: nothing has been deployed here. Only FoodTruckFrenzy has an `env/.env` with C: paths. The other mods' templates point at a `B:` drive. | VERIFIED | directory listing; `mods/*/env/` |
 | Workshop subscriptions on this machine: only KitchenLib (2898069883) and HarmonyX (2898033283; it also ships `UniverseLib.Mono.dll`). | VERIFIED | `steamapps\workshop\content\1599600\`, `appworkshop_1599600.acf` |
 | Command-line flags the game itself reads: `-lang <Locale>`, `-join <code>`, and **`-w <int> -h <int>`**, which force `Screen.SetResolution(w, h, FullScreenMode.Windowed)` whenever the saved screen preference is applied. Without them the saved resolution preference **overrides** Unity's `-screen-width/-height` after boot. | VERIFIED | `Kitchen.Common/Kitchen/HandleCommandLine.cs`; `Preferences.cs` (ScreenResolution ApplyAction) |
 | `-nomods` disables all mods (`"Mods disabled by command line"`). KitchenLib reads `-noklbetawarning`. | VERIFIED | KitchenMods.dll strings; `KitchenLib.Utils/ErrorHandling.cs` |
@@ -69,7 +69,7 @@ Boot flow, from the decompile (VERIFIED, `Kitchen.Common/Kitchen/GameCreator.cs`
 - **Movement is not ECS**: `PlayerView.UpdateData` sets `IsMyPlayer = view_data.InputSource == InputSourceIdentifier.Identifier`. Only the machine that owns the player's input source moves the Rigidbody (`PlayerWalkingComponent.UpdateMovement`, using Unity `Time.deltaTime` and `Rigidbody.AddForce`) and reports the position back as `PlayerView.ResponseData`. For other players the view just follows `CPosition`.
 
 Consequences for scripted players:
-- **DevTools dummies** (`InputSource = 0x0D0D0D0D`, `plateup/mods/DevTools/src/DummyPlayers.cs`) are "remote" to every machine. Sending them `Movement` does **not** walk them. Setting `CPosition` **teleports** them, and the view follows. Act, Grab and Secondary through `HandleNewInputData` **do** work. This is enough for most logic tests (e.g. FTF confinement: teleport outside, assert `LotRules` moved it back).
+- **DevTools dummies** (`InputSource = 0x0D0D0D0D`, `mods/DevTools/src/DummyPlayers.cs`) are "remote" to every machine. Sending them `Movement` does **not** walk them. Setting `CPosition` **teleports** them, and the view follows. Act, Grab and Secondary through `HandleNewInputData` **do** work. This is enough for most logic tests (e.g. FTF confinement: teleport outside, assert `LotRules` moved it back).
 - **Scripted local players**: create them with `PlayerManager.GetPlayer(id, out p, true, InputSourceIdentifier.Identifier)` (the local machine's own source) and an id the real `InputSource` doesn't own. `PlayerView` then treats them as "my player". `PlayerWalkingComponent` asks `DefaultInputSource.GetCurrentInputData(id)`, gets false for the unknown id, and **falls back to `inputs.State.Movement` from ECS**. So `Movement` input should physically walk them with real collisions. VERIFIED by reading. Whether anything else in the local input stack trips on an unknown id is UNVERIFIED (E5).
 - Keep-alive: vanilla disconnects players after 15 s without input (`Player.DeactivationProgress`, documented in DevTools' README). The harness sends every scripted player one `InputState` per frame anyway (its current "held" state).
 - Limit: 4 players (`PlayerManager.MaxPlayers = 4`; RoT patches it).
@@ -91,7 +91,7 @@ Consequences for scripted players:
 - **Practical ceiling: one host instance with up to 4 local players (scripted dummies and scripted local players).** On a host, views are built locally too (`RouterManager.SetupRouters`: host gets a `LocalViewRouter`), so views, HUD and lot visuals are exercised.
 - Can be verified without a client: all host ECS, host views, per-player crews and indices, player join and leave (`Disconnect` request), dummies counted by the customer curve.
 - **Cannot be verified**: client-only view code, `IsMyPlayer` on a client, anything that relies on the network round trip, KitchenLib's client sync.
-- **Partial cover for the known bug class** (modded `IViewData` not crossing the network, see `plateup/docs/MOD_ROADMAP.md` "Lessons"): a `netcheck` command can serialize every view-data object the `LocalViewRouter` broadcasts with the same `MessagePackSerializer<List<INetworkData>>` the `NetworkRouter` uses (`RouterManager.SetupRouters`) and report types that throw. UNVERIFIED that the host path exercises the AOT formatter the same way a send does (E7).
+- **Partial cover for the known bug class** (modded `IViewData` not crossing the network, see `docs/MOD_ROADMAP.md` "Lessons"): a `netcheck` command can serialize every view-data object the `LocalViewRouter` broadcasts with the same `MessagePackSerializer<List<INetworkData>>` the `NetworkRouter` uses (`RouterManager.SetupRouters`) and report types that throw. UNVERIFIED that the host path exercises the AOT formatter the same way a send does (E7).
 
 ### 5. Observing
 
@@ -136,7 +136,7 @@ Consequences for scripted players:
 ### 8. Agent workflow
 
 ```
-pwsh plateup/mods/TestHarness/runner/run.ps1 -Scenario plateup/mods/TestHarness/scenarios/ftf-confinement.json `
+pwsh mods/TestHarness/runner/run.ps1 -Scenario mods/TestHarness/scenarios/ftf-confinement.json `
      -Deploy FoodTruckFrenzy,DevTools -Timeout 300
 ```
 
@@ -183,14 +183,14 @@ Scenario format: JSON (PowerShell reads it natively with `ConvertFrom-Json`; no 
 
 (`inTruckArea` is an FTF-specific derived field. See "Mod test hooks" below. Preference keys above are illustrative; the real ids come from `ModCommon/src/Features.cs` and `FtfConfig.cs`.)
 
-Results folder: `plateup/mods/TestHarness/results/<yyyyMMdd-HHmmss>-<scenario>/` (gitignored) with `player.log`, `steps.jsonl`, `*.png`, `*.json`, `report.json`, `save-backup/`.
+Results folder: `mods/TestHarness/results/<yyyyMMdd-HHmmss>-<scenario>/` (gitignored) with `player.log`, `steps.jsonl`, `*.png`, `*.json`, `report.json`, `save-backup/`.
 
 ---
 
 ## Design
 
 ### Components
-1. **`plateup/mods/TestHarness/`**: a KitchenLib mod like the others: `TestHarness.csproj` (same references as DevTools + Harmony + `UnityEngine.ImageConversionModule`), `build.sh` → `../build-mod.sh`, `env/.env.template`, `README.md` with the "Conductor compatibility" opt-out (same wording as DevTools).
+1. **`mods/TestHarness/`**: a KitchenLib mod like the others: `TestHarness.csproj` (same references as DevTools + Harmony + `UnityEngine.ImageConversionModule`), `build.sh` → `../build-mod.sh`, `env/.env.template`, `README.md` with the "Conductor compatibility" opt-out (same wording as DevTools).
    - `HarnessBoot`: on mod init, if `-harness` is not in `Environment.GetCommandLineArgs()` it does nothing at all. Otherwise it sets `runInBackground`, starts the server and installs Harmony patches: a `GameCreator.Update` postfix as the **main-thread pump** (it runs every frame from boot, including the main menu where no ECS world exists; avoids the "MonoBehaviours created in OnPostActivate don't update" lesson), achievement and leaderboard no-ops, and optionally mute.
    - `CommandServer`: `TcpListener(IPAddress.Loopback, port)` on a background thread. Newline-delimited JSON request and response, one client at a time, plus a ready file. Commands go into a `ConcurrentQueue` and complete on the main thread. Loopback-only binding should not raise a firewall prompt (UNVERIFIED, E1). Fallback: file-drop directory.
    - `HarnessSystem : GenericSystemBase, IModSystem`: per-frame work inside the world. Scripted players' input each frame, button press/hold/release sequencing, `wait_*` conditions, timed moves.
@@ -287,7 +287,7 @@ Unverified items and their experiments:
 ## Built vs still proposed
 
 Built (2026-11-25; builds with 0 warnings; never run in game):
-- Mod `plateup/mods/TestHarness/`:
+- Mod `mods/TestHarness/`:
   - inert without `-harness`;
   - loopback TCP JSON-lines channel, with the `GameCreator.Update` postfix as the main-thread pump;
   - ready and heartbeat files, log capture, achievement and leaderboard blocking, muting;
@@ -323,4 +323,4 @@ Still proposed (not built): the `netcheck` MessagePack smoke test (E7), `spawn` 
 - [W1] Search for PlateUp + UnityExplorer found no PlateUp-specific reports; UnityExplorer needs BepInEx/MelonLoader: https://github.com/gibbed/UnityExplorer
 - [K1] PlateUp wiki, KitchenLib docs: https://wiki.plateupgame.com/Modding/LibraryMods/KitchenLib/GettingStarted
 
-Local evidence: decompiled sources under the session scratchpad `decomp\` (Kitchen.Common, KitchenMode, Kitchen.RestaurantMode, Kitchen.FranchiseMode, Kitchen.GameData, Kitchen.Persistence, KitchenLib). These do not survive the session; re-decompile with ILSpy in Docker as noted in `plateup/docs/MOD_ROADMAP.md`. KitchenMods, Kitchen.Networking, SteamPlatform, SteamNetworking and EarlyInit were **not** decompiled; findings about them come from metadata and string tables only. The install, `Player.log` (2026-10-12 session), the save folder layout, and `plateup/mods/DevTools/` are on this machine.
+Local evidence: decompiled sources under the session scratchpad `decomp\` (Kitchen.Common, KitchenMode, Kitchen.RestaurantMode, Kitchen.FranchiseMode, Kitchen.GameData, Kitchen.Persistence, KitchenLib). These do not survive the session; re-decompile with ILSpy in Docker as noted in `docs/MOD_ROADMAP.md`. KitchenMods, Kitchen.Networking, SteamPlatform, SteamNetworking and EarlyInit were **not** decompiled; findings about them come from metadata and string tables only. The install, `Player.log` (2026-10-12 session), the save folder layout, and `mods/DevTools/` are on this machine.

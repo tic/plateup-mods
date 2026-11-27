@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <Import Project="../../../meta/linter/csharp/csharp.props" />
+  <Import Project="../../linter/csharp.props" />
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>

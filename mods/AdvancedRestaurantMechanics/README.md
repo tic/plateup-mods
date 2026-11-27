@@ -70,7 +70,3 @@ Order Display: place it in the dining room and stand there during service. Once 
 - [src/TimeMachine/](src/TimeMachine/): the appliance, the use interaction, the post-reload charge, and the ledger file.
 - [src/BookingDesk/](src/BookingDesk/): the AI Booking Desk, booking, fee charging, and the grey-shading view data and client subview.
 - [src/OrderDisplay/](src/OrderDisplay/): the Order Display, the host tally view system, and the client IMGUI HUD view.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod, not a service. Do not add it to `meta/conductor/config/projects.json`.

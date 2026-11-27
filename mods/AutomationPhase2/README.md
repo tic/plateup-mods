@@ -108,7 +108,3 @@ At runtime the mod needs **KitchenLib** and **Harmony** (Steam Workshop items 28
 - [src/PlateReturn/](src/PlateReturn/): the Plate Return appliance and its ECS systems (customer trips, player placement, the top-of-pile pointer).
 - [src/TrashGrabbing/](src/TrashGrabbing/), [src/GrabberEditing/](src/GrabberEditing/) (rotating grabber cycling and the smart grabber picker), [src/FumeHood/](src/FumeHood/), [src/GreaseTrap/](src/GreaseTrap/), [src/GarbageDisposal/](src/GarbageDisposal/) (disposal, Food Scraps, pre-wash): one folder per feature.
 - [docs/GAME_INTERNALS.md](docs/GAME_INTERNALS.md): the vanilla systems this mod hooks into, found by decompiling the game.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod, not a service: there is no container to run, and the output is a DLL copied into the local PlateUp install. Do not add it to `meta/conductor/config/projects.json`.

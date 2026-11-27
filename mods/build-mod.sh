@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared build for every mod under plateup/mods/. Builds <Mod>/<Mod>.csproj in a .NET SDK container against the
+# Shared build for every mod under mods/. Builds <Mod>/<Mod>.csproj in a .NET SDK container against the
 # local PlateUp + KitchenLib DLLs. Called by each mod's build.sh:
 #   ./build.sh           build only (output: <Mod>/bin/<Mod>.dll)
 #   ./build.sh deploy    build, then copy into <PLATEUP_DIR>/Mods/<Mod>/
@@ -40,17 +40,17 @@ if [[ -n "${HARMONY_DIR:-}" ]]; then
   HARMONY_MOUNT=(-v "$(to_local_path "$HARMONY_DIR"):/harmony:ro")
 fi
 
-# Mount the monorepo root so the shared meta/linter/csharp/csharp.props import resolves.
-REPO_DIR="$(cd "${MODS_DIR}/../.." && (pwd -W 2>/dev/null || pwd))"
+# Mount the repo root so the shared linter/csharp.props import resolves.
+REPO_DIR="$(cd "${MODS_DIR}/.." && (pwd -W 2>/dev/null || pwd))"
 
 MSYS_NO_PATHCONV=1 docker run --rm \
   -v "${REPO_DIR}:/repo" \
   -v "${PLATEUP_DIR}/PlateUp_Data/Managed:/managed:ro" \
   -v "${KITCHENLIB_DIR}:/kitchenlib:ro" \
   ${HARMONY_MOUNT[@]+"${HARMONY_MOUNT[@]}"} \
-  -w "/repo/plateup/mods/${MOD}" \
+  -w "/repo/mods/${MOD}" \
   mcr.microsoft.com/dotnet/sdk:8.0 \
-  dotnet build "${MOD}.csproj" -c Release -o "/repo/plateup/mods/${MOD}/bin" -nologo
+  dotnet build "${MOD}.csproj" -c Release -o "/repo/mods/${MOD}/bin" -nologo
 
 if [[ "${ACTION}" == "deploy" ]]; then
   dest="${PLATEUP_DIR}/Mods/${MOD}"

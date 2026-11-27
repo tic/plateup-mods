@@ -1,0 +1,14 @@
+<!--
+  Shared C# build/lint settings. Import from a project's .csproj:
+    <Import Project="../../linter/csharp.props" />  (from mods/<Mod>/)
+  Warnings are errors, and code-style rules from .editorconfig are enforced at build time.
+  Uses the default (not "recommended") analyzer set: Unity ECS components require public instance fields and
+  game base classes dictate snake_case override parameter names, which the recommended set rejects.
+-->
+<Project>
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-default</AnalysisLevel>
+  </PropertyGroup>
+</Project>

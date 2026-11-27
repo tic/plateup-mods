@@ -4,8 +4,8 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:HarnessDir = Split-Path -Parent $PSScriptRoot           # plateup/mods/TestHarness
-$script:ModsDir = Split-Path -Parent $script:HarnessDir         # plateup/mods
+$script:HarnessDir = Split-Path -Parent $PSScriptRoot           # mods/TestHarness
+$script:ModsDir = Split-Path -Parent $script:HarnessDir         # mods
 $script:ResultsRoot = Join-Path $script:HarnessDir 'results'
 $script:RestoreMarker = Join-Path $script:ResultsRoot '.restore-pending'
 $script:SaveDir = Join-Path $env:USERPROFILE "AppData\LocalLow\It's Happening\PlateUp"

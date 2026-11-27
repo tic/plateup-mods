@@ -42,7 +42,3 @@ At runtime it needs **KitchenLib** and **Harmony** from the Steam Workshop.
   - Saves: dummy `CPlayer` entities can be written into a save like any player, but `PlayerManager.AfterLoading` destroys every saved player entity and recreates the players present *before* the load, so dummies never come back from disk; they only carry across loads within the session (e.g. restart day). Quitting to the main menu drops them.
   - The customer schedule counts players at day start (`CreateCustomerSchedule`), so add dummies in the HQ or before the next day. RoT's `ExtraHQSpawns` runs on the HQ's first frame, but its markers persist, so dummies added later still spawn in the right bedroom.
   - No hard dependency on RestaurantsOfTexas: it only uses vanilla APIs.
-
-## Conductor compatibility
-
-This project opts out. It is a game mod, not a service. Do not add it to `meta/conductor/config/projects.json`.

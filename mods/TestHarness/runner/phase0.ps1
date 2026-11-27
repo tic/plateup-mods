@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Phase 0: the first, supervised launch of PlateUp! with the test harness. One command, about 5 minutes of game time.
-  It measures the unknowns from plateup/docs/TEST_HARNESS_PROPOSAL.md and writes summary.md with a verdict for each:
+  It measures the unknowns from docs/TEST_HARNESS_PROPOSAL.md and writes summary.md with a verdict for each:
 
     E1  Direct launch of PlateUp.exe (Steam running), -w/-h windowed size, boot time, loopback command channel
     E3  Game keeps updating and screenshots work when the window is unfocused / minimized
