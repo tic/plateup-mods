@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../../../meta/linter/csharp/csharp.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ChefsEyeView</AssemblyName>
+    <RootNamespace>ChefsEyeView</RootNamespace>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Overridden by build.sh to point at the mounted game / KitchenLib folders. -->
+    <ManagedDir Condition="'$(ManagedDir)' == ''">/managed</ManagedDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == ''">/harmony</HarmonyDir>
+    <KitchenLibDir Condition="'$(KitchenLibDir)' == ''">/kitchenlib</KitchenLibDir>
+  </PropertyGroup>
+
+  <!-- Shared source; see ../ModCommon/README.md. -->
+  <ItemGroup>
+    <Compile Include="../ModCommon/src/**/*.cs" LinkBase="ModCommon" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="$(ManagedDir)/Kitchen.Common.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.GameData.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.Layouts.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/KitchenMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/KitchenMods.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.Persistence.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Collections.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Entities.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Mathematics.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(KitchenLibDir)/KitchenLib-Workshop.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Cinemachine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Controllers.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/XNode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="$(HarmonyDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

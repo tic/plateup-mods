@@ -1,0 +1,1078 @@
+{
+    "name":  "ftf-c-lot4",
+    "description":  "FTF milestone C on the 4-truck side-on lot (4 dummies, one per truck). Four hatches on their hatchInside tiles; how long the first customer of the outermost trucks (0 and 3) takes from seating to the window (CFtfAtWindow.SeatedAt against the game clock), against the 30 s arrival watchdog; trucks 0 and 3 served; leavers followed for 10 s (positions, screenshots); then short patience and an early closing: the day ends on its own after closing, no arrival after closing, nothing left at night, no game over.",
+    "mods":  [
+                 "FoodTruckFrenzy"
+             ],
+    "prefs":  {
+                  "gmf.foodtruckfrenzy":  {
+                                              "match":  true
+                                          },
+                  "gmf.foodtruckfrenzy.config":  {
+                                                     "truckCount":  4,
+                                                     "startingReputation":  90,
+                                                     "windowPatienceSeconds":  120,
+                                                     "linePatienceSeconds":  120,
+                                                     "baseCustomersPerTruck":  10,
+                                                     "devTransferChancePercent":  0
+                                                 }
+              },
+    "steps":  [
+                  {
+                      "name":  "new game",
+                      "cmd":  "new_game",
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "HQ loaded",
+                      "cmd":  "wait_scene",
+                      "scene":  "Franchise",
+                      "timeout":  90
+                  },
+                  {
+                      "name":  "player 0 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "player 1 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "player 2 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "player 3 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "mark log",
+                      "cmd":  "log_mark",
+                      "save":  "mark0"
+                  },
+                  {
+                      "name":  "start seeded run (FTF dev match)",
+                      "cmd":  "start_run",
+                      "seed":  "ftflot4",
+                      "dish":  "Salad",
+                      "timeout":  120,
+                      "save":  "run"
+                  },
+                  {
+                      "name":  "four players crewed",
+                      "cmd":  "wait_entities",
+                      "all":  [
+                                  "CPlayer",
+                                  "CFtfCrew"
+                              ],
+                      "min":  4,
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "lot geometry (FTF test hook)",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.FtfLotReport",
+                      "method":  "Host",
+                      "save":  "geo"
+                  },
+                  {
+                      "name":  "hatch seat truck 3",
+                      "cmd":  "wait_log",
+                      "since":  "$mark0.mark",
+                      "match":  "\\[FTF\\] Hatch seat truck 3",
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "let the scene fade in",
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "four hatches",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "include":  [
+                                      "CPartOfTableSet"
+                                  ],
+                      "save":  "hatches",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  4
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 0 (the shelf) at x -3, z -3 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  0
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  -3,
+                                                       "z":  -3
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 1 (the shelf) at x 3, z -3 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  1
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  3,
+                                                       "z":  -3
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 2 (the shelf) at x -3, z 6 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  2
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  -3,
+                                                       "z":  6
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 3 (the shelf) at x 3, z 6 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  3
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  3,
+                                                       "z":  6
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "hatch 0 (the shelf) on its window tile",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  0
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].window",
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "hatch 3 (the shelf) on its window tile",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  3
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[3].window",
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "screenshot setup 4 trucks",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-setup",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "no popup open",
+                      "cmd":  "wait_until",
+                      "path":  "popupsOpen",
+                      "value":  0,
+                      "timeout":  15,
+                      "optional":  true
+                  },
+                  {
+                      "name":  "player 0 opens every parcel",
+                      "cmd":  "open_parcels",
+                      "player":  0,
+                      "timeout":  120,
+                      "expect":  [
+                                     {
+                                         "path":  "remaining",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "mark log (day)",
+                      "cmd":  "log_mark",
+                      "save":  "daymark"
+                  },
+                  {
+                      "name":  "start day 1",
+                      "cmd":  "start_day",
+                      "timeout":  30,
+                      "expect":  [
+                                     {
+                                         "path":  "isDay",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "screenshot customers coming",
+                      "cmd":  "wait_seconds",
+                      "seconds":  6,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "screenshot coming",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-coming",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "truck 0: first customer arrives at the window",
+                      "cmd":  "wait_entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfAtWindow"
+                              ],
+                      "none":  [
+                                   "CGroupGoingToTable"
+                               ],
+                      "where":  {
+                                    "CFtfCustomer.Truck":  0
+                                },
+                      "min":  1,
+                      "timeout":  90,
+                      "save":  "arrived0"
+                  },
+                  {
+                      "name":  "truck 0: game time at arrival",
+                      "cmd":  "dump",
+                      "what":  "scene",
+                      "save":  "arrived0_scene"
+                  },
+                  {
+                      "name":  "truck 3: first customer arrives at the window",
+                      "cmd":  "wait_entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfAtWindow"
+                              ],
+                      "none":  [
+                                   "CGroupGoingToTable"
+                               ],
+                      "where":  {
+                                    "CFtfCustomer.Truck":  3
+                                },
+                      "min":  1,
+                      "timeout":  90,
+                      "save":  "arrived3"
+                  },
+                  {
+                      "name":  "truck 3: game time at arrival",
+                      "cmd":  "dump",
+                      "what":  "scene",
+                      "save":  "arrived3_scene"
+                  },
+                  {
+                      "name":  "all four windows ordering",
+                      "cmd":  "wait_entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfAtWindow",
+                                  "CGroupAwaitingOrder"
+                              ],
+                      "min":  4,
+                      "timeout":  90
+                  },
+                  {
+                      "name":  "window members on the 4-truck lot",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CBelongsToGroup"
+                              ],
+                      "include":  [
+                                      "CCustomerState",
+                                      "CMoveToLocation",
+                                      "CPosition"
+                                  ],
+                      "limit":  60,
+                      "save":  "members"
+                  },
+                  {
+                      "name":  "screenshot ordering",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-ordering",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "player 0 gets truck 0 order",
+                      "cmd":  "create_item",
+                      "player":  0,
+                      "order":  {
+                                    "component":  "CFtfCustomer",
+                                    "where":  {
+                                                  "Truck":  0
+                                              },
+                                    "with":  [
+                                                 "CFtfAtWindow",
+                                                 "CGroupAwaitingOrder"
+                                             ]
+                                }
+                  },
+                  {
+                      "name":  "player 3 gets truck 3 order",
+                      "cmd":  "create_item",
+                      "player":  3,
+                      "order":  {
+                                    "component":  "CFtfCustomer",
+                                    "where":  {
+                                                  "Truck":  3
+                                              },
+                                    "with":  [
+                                                 "CFtfAtWindow",
+                                                 "CGroupAwaitingOrder"
+                                             ]
+                                }
+                  },
+                  {
+                      "name":  "mark log (serve)",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "name":  "player 0 serves truck 0",
+                      "cmd":  "interact",
+                      "player":  0,
+                      "component":  "CFtfHatch",
+                      "where":  {
+                                    "Truck":  0
+                                },
+                      "side":  [
+                                   "$geo.trucks[0].toBack.x",
+                                   "$geo.trucks[0].toBack.z"
+                               ],
+                      "button":  "grab",
+                      "expect":  [
+                                     {
+                                         "path":  "held",
+                                         "op":  "missing"
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "player 3 serves truck 3",
+                      "cmd":  "interact",
+                      "player":  3,
+                      "component":  "CFtfHatch",
+                      "where":  {
+                                    "Truck":  3
+                                },
+                      "side":  [
+                                   "$geo.trucks[3].toBack.x",
+                                   "$geo.trucks[3].toBack.z"
+                               ],
+                      "button":  "grab",
+                      "expect":  [
+                                     {
+                                         "path":  "held",
+                                         "op":  "missing"
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "served truck 0",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Served truck 0",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "served truck 3",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Served truck 3",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "served leavers +0 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfServed"
+                              ],
+                      "include":  [
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "leavers_0"
+                  },
+                  {
+                      "name":  "leaving members +0 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CCustomerLeaving"
+                              ],
+                      "include":  [
+                                      "CPosition"
+                                  ],
+                      "save":  "leaving_members_0"
+                  },
+                  {
+                      "name":  "screenshot leaving +0 s",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-leave-0",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "wait 1 s",
+                      "cmd":  "wait_seconds",
+                      "seconds":  1,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "served leavers +1 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfServed"
+                              ],
+                      "include":  [
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "leavers_1"
+                  },
+                  {
+                      "name":  "leaving members +1 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CCustomerLeaving"
+                              ],
+                      "include":  [
+                                      "CPosition"
+                                  ],
+                      "save":  "leaving_members_1"
+                  },
+                  {
+                      "name":  "screenshot leaving +1 s",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-leave-1",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "wait 2 s",
+                      "cmd":  "wait_seconds",
+                      "seconds":  2,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "served leavers +3 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfServed"
+                              ],
+                      "include":  [
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "leavers_3"
+                  },
+                  {
+                      "name":  "leaving members +3 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CCustomerLeaving"
+                              ],
+                      "include":  [
+                                      "CPosition"
+                                  ],
+                      "save":  "leaving_members_3"
+                  },
+                  {
+                      "name":  "screenshot leaving +3 s",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-leave-3",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "wait 3 s",
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "served leavers +6 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfServed"
+                              ],
+                      "include":  [
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "leavers_6"
+                  },
+                  {
+                      "name":  "leaving members +6 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CCustomerLeaving"
+                              ],
+                      "include":  [
+                                      "CPosition"
+                                  ],
+                      "save":  "leaving_members_6"
+                  },
+                  {
+                      "name":  "screenshot leaving +6 s",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-leave-6",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "wait 4 s",
+                      "cmd":  "wait_seconds",
+                      "seconds":  4,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "served leavers +10 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfServed"
+                              ],
+                      "include":  [
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "leavers_10"
+                  },
+                  {
+                      "name":  "leaving members +10 s",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomer",
+                                  "CCustomerLeaving"
+                              ],
+                      "include":  [
+                                      "CPosition"
+                                  ],
+                      "save":  "leaving_members_10"
+                  },
+                  {
+                      "name":  "screenshot leaving +10 s",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-leave-10",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "trucks after the serves",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfTruck"
+                              ],
+                      "include":  [
+                                      "CFtfReputation",
+                                      "CFtfLine"
+                                  ],
+                      "save":  "trucks_served"
+                  },
+                  {
+                      "name":  "group count mid-day",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomerGroup"
+                              ],
+                      "limit":  1,
+                      "save":  "groups_mid"
+                  },
+                  {
+                      "name":  "losses cost nothing from now on (so short patience cannot eliminate a truck and end the match)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "customerLostPenalty",
+                      "value":  0
+                  },
+                  {
+                      "name":  "transferred losses cost nothing either",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "transferredCustomerLostPenalty",
+                      "value":  0
+                  },
+                  {
+                      "name":  "short window and line patience from now on",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "windowPatienceSeconds",
+                      "value":  5
+                  },
+                  {
+                      "name":  "short line patience",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "linePatienceSeconds",
+                      "value":  5
+                  },
+                  {
+                      "name":  "closing time soon (day length 40 s)",
+                      "cmd":  "time",
+                      "dayLength":  40
+                  },
+                  {
+                      "name":  "past closing time",
+                      "cmd":  "wait_until",
+                      "path":  "time.TimeOfDayUnbounded",
+                      "op":  "\u003e=",
+                      "value":  1,
+                      "timeout":  120,
+                      "save":  "closed"
+                  },
+                  {
+                      "name":  "mark log (closed)",
+                      "cmd":  "log_mark",
+                      "save":  "closemark"
+                  },
+                  {
+                      "name":  "group count at closing",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CCustomerGroup"
+                              ],
+                      "include":  [
+                                      "CFtfCustomer",
+                                      "CGroupLeaving"
+                                  ],
+                      "limit":  60,
+                      "save":  "groups_closing"
+                  },
+                  {
+                      "name":  "no game over at closing",
+                      "cmd":  "dump",
+                      "what":  "scene",
+                      "expect":  [
+                                     {
+                                         "path":  "gameOver",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "screenshot at closing",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-closing",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "the day ends on its own",
+                      "cmd":  "wait_until",
+                      "path":  "isNight",
+                      "value":  true,
+                      "timeout":  300,
+                      "save":  "natural_end"
+                  },
+                  {
+                      "name":  "no arrivals after closing",
+                      "cmd":  "log",
+                      "since":  "$closemark.mark",
+                      "match":  "\\[FTF\\] Arrival:",
+                      "save":  "late_arrivals",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "night save happens",
+                      "cmd":  "wait_log",
+                      "match":  "Performing a full save",
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "settle at night",
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "no customer groups or customers at night",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "any":  [
+                                  "CCustomerGroup",
+                                  "CCustomer"
+                              ],
+                      "limit":  5,
+                      "save":  "groups_night",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no FTF customer state left at night",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "any":  [
+                                  "CFtfCustomer",
+                                  "CFtfInLine",
+                                  "CFtfAtWindow",
+                                  "CFtfLineBarIndicator"
+                              ],
+                      "save":  "ftf_night",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no window occupied at night",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CTableSet",
+                                  "COccupiedByGroup"
+                              ],
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no game over",
+                      "cmd":  "dump",
+                      "what":  "scene",
+                      "expect":  [
+                                     {
+                                         "path":  "gameOver",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no end-of-day summary in a match (milestone E skips it)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CPopup"
+                              ],
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no popup open at night",
+                      "cmd":  "wait_until",
+                      "path":  "popupsOpen",
+                      "value":  0,
+                      "timeout":  15
+                  },
+                  {
+                      "name":  "screenshot night",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-night",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "F camera at 16:9",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.MatchCamera",
+                      "method":  "CameraReport",
+                      "save":  "camera_169"
+                  },
+                  {
+                      "name":  "F window to 1024x768 (4:3)",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.MatchCamera",
+                      "method":  "SetWindowSize",
+                      "args":  [
+                                   1024,
+                                   768
+                               ]
+                  },
+                  {
+                      "name":  "F settle at 4:3",
+                      "cmd":  "wait_seconds",
+                      "seconds":  4,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "F camera at 4:3 (cap raised for the narrower screen)",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.MatchCamera",
+                      "method":  "CameraReport",
+                      "save":  "camera_43",
+                      "expect":  [
+                                     {
+                                         "path":  "",
+                                         "op":  "matches",
+                                         "value":  "^maxDistance (79.9[0-9]*|80), .*screen 1024x768"
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "F screenshot night at 4:3",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-night-4x3",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "F player 0 opens the night parcels",
+                      "cmd":  "open_parcels",
+                      "player":  0,
+                      "timeout":  120,
+                      "optional":  true
+                  },
+                  {
+                      "name":  "F start day 2 at 4:3",
+                      "cmd":  "start_day",
+                      "timeout":  30,
+                      "expect":  [
+                                     {
+                                         "path":  "isDay",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "F let customers come",
+                      "cmd":  "wait_seconds",
+                      "seconds":  12,
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "F screenshot day at 4:3",
+                      "cmd":  "screenshot",
+                      "file":  "lot4-day-4x3",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "F window back to 1280x720",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.MatchCamera",
+                      "method":  "SetWindowSize",
+                      "args":  [
+                                   1280,
+                                   720
+                               ],
+                      "always":  true
+                  },
+                  {
+                      "name":  "day log: watchdogs and losses",
+                      "cmd":  "log",
+                      "since":  "$daymark.mark",
+                      "match":  "\\[FTF\\] (Window customer not arriving|Line customer of truck|still leaving|Customer lost|Served|sent away|was not made by FTF)",
+                      "limit":  400,
+                      "save":  "day_lines"
+                  },
+                  {
+                      "name":  "no arrival or leave watchdog in normal play",
+                      "cmd":  "log",
+                      "since":  "$daymark.mark",
+                      "match":  "\\[FTF\\].*(not arriving|still leaving)",
+                      "save":  "watchdogs",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "every logged arrival path is complete",
+                      "cmd":  "log",
+                      "since":  "$daymark.mark",
+                      "match":  "\\[FTF\\] Arrival:.*navmesh path to the window Path(Partial|Invalid)",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no errors",
+                      "cmd":  "log",
+                      "since":  "$mark0.mark",
+                      "errors":  true,
+                      "save":  "errors",
+                      "always":  true,
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "restore default truckCount (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "truckCount",
+                      "value":  2,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default startingReputation (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "startingReputation",
+                      "value":  100,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default windowPatienceSeconds (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "windowPatienceSeconds",
+                      "value":  60,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default linePatienceSeconds (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "linePatienceSeconds",
+                      "value":  75,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default baseCustomersPerTruck (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "baseCustomersPerTruck",
+                      "value":  5,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default devTransferChancePercent (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "devTransferChancePercent",
+                      "value":  -1,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default customerLostPenalty (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "customerLostPenalty",
+                      "value":  10,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "transferredCustomerLostPenalty",
+                      "value":  5,
+                      "always":  true
+                  }
+              ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "diag-walk",
+  "description": "Diagnostic for scripted walking (E5): same setup as Phase 0 (dummy first, then a local player at index 1), then the local player walks in each direction while the ECS and its PlayerView are inspected.",
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "add dummy", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "add local", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "scene", "cmd": "dump", "what": "scene", "save": "scene" },
+    { "name": "inspect idle", "cmd": "inspect_player", "player": 1, "save": "idle" },
+    { "name": "walk +x", "cmd": "move", "player": 1, "dir": [ 1, 0 ], "seconds": 1.5, "save": "px" },
+    { "name": "walk -x", "cmd": "move", "player": 1, "dir": [ -1, 0 ], "seconds": 1.5, "save": "nx" },
+    { "name": "walk +z", "cmd": "move", "player": 1, "dir": [ 0, 1 ], "seconds": 1.5, "save": "pz" },
+    { "name": "walk -z", "cmd": "move", "player": 1, "dir": [ 0, -1 ], "seconds": 1.5, "save": "nz" },
+    { "name": "start moving", "cmd": "move", "player": 1, "dir": [ -1, 0 ], "seconds": 3, "async": true },
+    { "name": "wait a bit", "cmd": "wait_seconds", "seconds": 1, "timeout": 10 },
+    { "name": "inspect moving", "cmd": "inspect_player", "player": 1, "save": "moving" },
+    { "name": "wait more", "cmd": "wait_seconds", "seconds": 2.5, "timeout": 10 },
+    { "name": "inspect after", "cmd": "inspect_player", "player": 1, "save": "after" },
+    { "name": "screenshot", "cmd": "screenshot", "file": "diag-walk", "timeout": 20 }
+  ]
+}

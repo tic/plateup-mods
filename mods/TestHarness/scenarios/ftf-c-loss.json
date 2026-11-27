@@ -1,0 +1,981 @@
+{
+ "name": "ftf-c-loss",
+ "description": "FTF milestone C window loss and the race at the window bar expiry (2 trucks, only truck 0 crewed, reputation 100). Part 1: window patience 5 s, nobody serves; every customer costs exactly one loss (-10), leaves, no exception, no game over. Part 2: window patience back to 300 s; the HatchTestHooks.RaceWindowExpiry hook moves the crew member item onto the hatch and/or sets the window patience to 0 inside one call (the harness cannot put two actions in one frame). A1-A3: both in the same frame; B: patience 0 first, item one call later; C: item first, patience 0 one call later. Each race must end in exactly one outcome: served (+1) or lost (-10).",
+ "mods": [
+  "FoodTruckFrenzy"
+ ],
+ "prefs": {
+  "gmf.foodtruckfrenzy": {
+   "match": true
+  },
+  "gmf.foodtruckfrenzy.config": {
+   "truckCount": 2,
+   "startingReputation": 100,
+   "windowPatienceSeconds": 5,
+   "linePatienceSeconds": 300,
+   "baseCustomersPerTruck": 10,
+   "devTransferChancePercent": 0
+  }
+ },
+ "steps": [
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (dummy); truck 1 stays uncrewed",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "timeout": 20
+  },
+  {
+   "name": "mark log",
+   "cmd": "log_mark",
+   "save": "mark0"
+  },
+  {
+   "name": "start seeded run (FTF dev match)",
+   "cmd": "start_run",
+   "seed": "ftfloss",
+   "dish": "Salad",
+   "timeout": 120,
+   "save": "run"
+  },
+  {
+   "name": "player crewed",
+   "cmd": "wait_entities",
+   "all": [
+    "CPlayer",
+    "CFtfCrew"
+   ],
+   "min": 1,
+   "timeout": 30
+  },
+  {
+   "name": "lot geometry (FTF test hook)",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Lot.FtfLotReport",
+   "method": "Host",
+   "save": "geo"
+  },
+  {
+   "name": "hatch seat truck 0",
+   "cmd": "wait_log",
+   "since": "$mark0.mark",
+   "match": "\\[FTF\\] Hatch seat truck 0",
+   "timeout": 30
+  },
+  {
+   "name": "let the scene fade in",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 10
+  },
+  {
+   "name": "no popup open",
+   "cmd": "wait_until",
+   "path": "popupsOpen",
+   "value": 0,
+   "timeout": 15,
+   "optional": true
+  },
+  {
+   "name": "player 0 opens every parcel",
+   "cmd": "open_parcels",
+   "player": 0,
+   "timeout": 120,
+   "expect": [
+    {
+     "path": "remaining",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "mark log (day)",
+   "cmd": "log_mark",
+   "save": "daymark"
+  },
+  {
+   "name": "start day 1",
+   "cmd": "start_day",
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "isDay",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "L1 first window customer runs out of patience",
+   "cmd": "wait_log",
+   "match": "\\[FTF\\] Customer lost at truck 0 \\(window",
+   "timeout": 120,
+   "save": "lost1"
+  },
+  {
+   "name": "L1 lost groups right after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfLeaving"
+   ],
+   "include": [
+    "CGroupLeaving",
+    "CGroupStartLeaving",
+    "CGroupAwaitingOrder",
+    "CGroupChoosingOrder"
+   ],
+   "save": "lost_groups0"
+  },
+  {
+   "name": "L1 screenshot",
+   "cmd": "screenshot",
+   "file": "loss-first",
+   "timeout": 20
+  },
+  {
+   "name": "L1 wait for two more losses",
+   "cmd": "wait_seconds",
+   "seconds": 25,
+   "timeout": 40
+  },
+  {
+   "name": "L1 every loss line",
+   "cmd": "log",
+   "since": "$daymark.mark",
+   "match": "\\[FTF\\] (Customer lost at truck|Truck \\d lost|Served truck|got its food)",
+   "limit": 100,
+   "save": "loss_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "truck0_losses",
+   "name": "L1 truck 0 after the losses"
+  },
+  {
+   "name": "L1 no game over, clock running",
+   "cmd": "dump",
+   "what": "scene",
+   "save": "scene_losses",
+   "expect": [
+    {
+     "path": "gameOver",
+     "op": "==",
+     "value": false
+    },
+    {
+     "path": "time.TimeOfDayUnbounded",
+     "op": ">",
+     "value": 0.2
+    }
+   ]
+  },
+  {
+   "name": "L1 no errors",
+   "cmd": "log",
+   "since": "$daymark.mark",
+   "errors": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "long window patience for the races (applies from the next customer)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "windowPatienceSeconds",
+   "value": 300
+  },
+  {
+   "cmd": "wait_entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CFtfServed",
+    "CFtfLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90,
+   "name": "A1 a fresh truck 0 customer waits for food (item and patience 0 in the same frame)"
+  },
+  {
+   "name": "A1 its patience",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "include": [
+    "CPatience"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "save": "A1_patience"
+  },
+  {
+   "name": "A1 crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CFtfCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CFtfAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A1_before",
+   "name": "A1 truck 0 before"
+  },
+  {
+   "name": "A1 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "A1 hook 1: place true, expire true",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    true,
+    true
+   ],
+   "save": "A1_hook1"
+  },
+  {
+   "name": "A1 settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "A1 what happened",
+   "cmd": "log",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "save": "A1_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A1_after",
+   "name": "A1 truck 0 after"
+  },
+  {
+   "name": "A1 hatch 0 after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CFtfHatch.Truck": 0
+   },
+   "save": "A1_hatch"
+  },
+  {
+   "cmd": "wait_entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CFtfServed",
+    "CFtfLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90,
+   "name": "A2 a fresh truck 0 customer waits for food (item and patience 0 in the same frame (again))"
+  },
+  {
+   "name": "A2 its patience",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "include": [
+    "CPatience"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "save": "A2_patience"
+  },
+  {
+   "name": "A2 crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CFtfCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CFtfAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A2_before",
+   "name": "A2 truck 0 before"
+  },
+  {
+   "name": "A2 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "A2 hook 1: place true, expire true",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    true,
+    true
+   ],
+   "save": "A2_hook1"
+  },
+  {
+   "name": "A2 settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "A2 what happened",
+   "cmd": "log",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "save": "A2_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A2_after",
+   "name": "A2 truck 0 after"
+  },
+  {
+   "name": "A2 hatch 0 after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CFtfHatch.Truck": 0
+   },
+   "save": "A2_hatch"
+  },
+  {
+   "cmd": "wait_entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CFtfServed",
+    "CFtfLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90,
+   "name": "A3 a fresh truck 0 customer waits for food (item and patience 0 in the same frame (again))"
+  },
+  {
+   "name": "A3 its patience",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "include": [
+    "CPatience"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "save": "A3_patience"
+  },
+  {
+   "name": "A3 crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CFtfCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CFtfAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A3_before",
+   "name": "A3 truck 0 before"
+  },
+  {
+   "name": "A3 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "A3 hook 1: place true, expire true",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    true,
+    true
+   ],
+   "save": "A3_hook1"
+  },
+  {
+   "name": "A3 settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "A3 what happened",
+   "cmd": "log",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "save": "A3_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "A3_after",
+   "name": "A3 truck 0 after"
+  },
+  {
+   "name": "A3 hatch 0 after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CFtfHatch.Truck": 0
+   },
+   "save": "A3_hatch"
+  },
+  {
+   "cmd": "wait_entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CFtfServed",
+    "CFtfLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90,
+   "name": "B a fresh truck 0 customer waits for food (patience 0 first, item one call later)"
+  },
+  {
+   "name": "B its patience",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "include": [
+    "CPatience"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "save": "B_patience"
+  },
+  {
+   "name": "B crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CFtfCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CFtfAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "B_before",
+   "name": "B truck 0 before"
+  },
+  {
+   "name": "B mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "B hook 1: place false, expire true",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    false,
+    true
+   ],
+   "save": "B_hook1"
+  },
+  {
+   "name": "B hook 2: place true, expire false",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    true,
+    false
+   ],
+   "save": "B_hook2"
+  },
+  {
+   "name": "B settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "B what happened",
+   "cmd": "log",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "save": "B_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "B_after",
+   "name": "B truck 0 after"
+  },
+  {
+   "name": "B hatch 0 after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CFtfHatch.Truck": 0
+   },
+   "save": "B_hatch"
+  },
+  {
+   "cmd": "wait_entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CFtfServed",
+    "CFtfLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90,
+   "name": "C a fresh truck 0 customer waits for food (item first, patience 0 one call later)"
+  },
+  {
+   "name": "C its patience",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfCustomer",
+    "CFtfAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "include": [
+    "CPatience"
+   ],
+   "where": {
+    "CFtfCustomer.Truck": 0
+   },
+   "save": "C_patience"
+  },
+  {
+   "name": "C crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CFtfCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CFtfAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "C_before",
+   "name": "C truck 0 before"
+  },
+  {
+   "name": "C mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "C hook 1: place true, expire false",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    true,
+    false
+   ],
+   "save": "C_hook1"
+  },
+  {
+   "name": "C hook 2: place false, expire true",
+   "cmd": "call",
+   "type": "FoodTruckFrenzy.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    false,
+    true
+   ],
+   "save": "C_hook2"
+  },
+  {
+   "name": "C settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "C what happened",
+   "cmd": "log",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "save": "C_lines"
+  },
+  {
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfTruck"
+   ],
+   "include": [
+    "CFtfReputation",
+    "CFtfLine"
+   ],
+   "where": {
+    "CFtfTruck.Index": 0
+   },
+   "save": "C_after",
+   "name": "C truck 0 after"
+  },
+  {
+   "name": "C hatch 0 after",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CFtfHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CFtfHatch.Truck": 0
+   },
+   "save": "C_hatch"
+  },
+  {
+   "name": "races: no game over",
+   "cmd": "dump",
+   "what": "scene",
+   "expect": [
+    {
+     "path": "gameOver",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "every outcome line of the races",
+   "cmd": "log",
+   "since": "$daymark.mark",
+   "match": "\\[FTF\\] (Customer lost at truck 0|Served truck 0|Window customer at truck 0 got its food|Customer of truck 0 leaves|Test hook)",
+   "limit": 300,
+   "save": "all_lines"
+  },
+  {
+   "name": "screenshot end",
+   "cmd": "screenshot",
+   "file": "loss-end",
+   "timeout": 20
+  },
+  {
+   "name": "no errors",
+   "cmd": "log",
+   "since": "$mark0.mark",
+   "errors": true,
+   "save": "errors",
+   "always": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore default truckCount (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore default startingReputation (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "startingReputation",
+   "value": 100,
+   "always": true
+  },
+  {
+   "name": "restore default windowPatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "windowPatienceSeconds",
+   "value": 60,
+   "always": true
+  },
+  {
+   "name": "restore default linePatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "linePatienceSeconds",
+   "value": 75,
+   "always": true
+  },
+  {
+   "name": "restore default baseCustomersPerTruck (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default devTransferChancePercent (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "devTransferChancePercent",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore default customerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "customerLostPenalty",
+   "value": 10,
+   "always": true
+  },
+  {
+   "name": "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "gmf.foodtruckfrenzy.config",
+   "key": "transferredCustomerLostPenalty",
+   "value": 5,
+   "always": true
+  }
+ ]
+}

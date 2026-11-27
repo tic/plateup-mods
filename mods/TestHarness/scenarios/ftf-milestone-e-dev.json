@@ -1,0 +1,68 @@
+{
+  "name": "ftf-milestone-e-dev",
+  "description": "FTF milestone E, dev support and blocked vanilla flows: a solo dev match (one local player, 2 trucks): truck 1 never has crew, so it is inert, takes no part and doesn't end the match. Restart-day and a practice-mode request are refused. Only truck 0 needs to be ready for the countdown. With final day 1, the end of day 1 makes truck 0 the winner on its own; the results list only truck 0, then back to HQ.",
+  "mods": [ "FoodTruckFrenzy" ],
+  "prefs": {
+    "gmf.foodtruckfrenzy": { "match": true },
+    "gmf.foodtruckfrenzy.config": {
+      "truckCount": 2, "startingReputation": 100, "maxReputation": 100, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
+      "baseCustomersPerTruck": 0, "devTransferChancePercent": 0, "finalDay": 1, "devSetupSeconds": 120, "dayBannerSeconds": 3,
+      "resultsSeconds": 6, "crewLeftGraceSeconds": 30, "devDishTruck0": 0, "devDishTruck1": 0
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (FTF dev match)", "cmd": "start_run", "seed": "ftftest1", "dish": "Salad", "timeout": 120 },
+    { "name": "match started", "cmd": "wait_log", "match": "\\[FTF\\] Match started with 2 trucks at 100 reputation; setup 120s, final day 1", "timeout": 30 },
+    { "name": "setup for day 1", "cmd": "wait_log", "match": "\\[FTF\\] Phase: setup for day 1", "timeout": 30 },
+    { "name": "lot geometry (FTF test hook)", "cmd": "call", "type": "FoodTruckFrenzy.Lot.FtfLotReport", "method": "Host", "save": "geo" },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "truck 1 never crewed", "cmd": "dump", "what": "entities", "all": [ "CFtfTruck", "CFtfCrewSize" ], "where": { "CFtfTruck.Index": 1 },
+      "expect": [ { "path": "entities[0].CFtfCrewSize.Count", "op": "==", "value": 0 }, { "path": "entities[0].CFtfCrewSize.EverCrewed", "op": "==", "value": false } ] },
+    { "name": "only truck 0 must be ready", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "neededMask", "op": "==", "value": 1 }, { "path": "phase", "op": "==", "value": "Setup" } ] },
+    { "name": "HUD shows truck 1 without crew", "cmd": "call", "type": "FoodTruckFrenzy.Hud.FtfHudClient", "method": "Report", "expect": [ { "path": "trucks[1].State", "op": "==", "value": "i" }, { "path": "localTrucks[0]", "op": "==", "value": 0 } ] },
+
+    { "name": "mark log (blocked flows)", "cmd": "log_mark" },
+    { "name": "restart day (refused in a match)", "cmd": "restart_day", "timeout": 8, "allowFail": true },
+    { "name": "restart blocked", "cmd": "wait_log", "match": "\\[FTF\\] Restart day blocked", "timeout": 10 },
+    { "name": "still the same match", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "phase", "op": "==", "value": "Setup" }, { "path": "day", "op": "==", "value": 1 } ] },
+    { "name": "no restart-day event left", "cmd": "dump", "what": "entities", "all": [ "CRestartDayEvent" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "ask for practice mode", "cmd": "singleton", "type": "CRequestPracticeMode" },
+    { "name": "practice request ignored", "cmd": "wait_log", "match": "\\[FTF\\] Practice mode request ignored", "timeout": 10 },
+    { "name": "no practice mode", "cmd": "dump", "what": "entities", "any": [ "SPracticeMode", "CRequestPracticeMode" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "no practice popup", "cmd": "dump", "what": "entities", "all": [ "CPopup" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "no vanilla 'no singleton' warning", "cmd": "log", "match": "Has No Singleton SStartDayWarnings", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+
+    { "name": "mark log (ready)", "cmd": "log_mark" },
+    { "name": "player 0 onto truck 0's pad", "cmd": "teleport", "player": 0, "pos": [ "$geo.trucks[0].readyPad0.x", "$geo.trucks[0].readyPad0.z" ] },
+    { "name": "countdown with only truck 0 ready", "cmd": "wait_log", "match": "\\[FTF\\] Countdown for day 1: all running trucks ready", "timeout": 10 },
+    { "name": "day 1 starts", "cmd": "wait_log", "match": "\\[FTF\\] Day 1 starts$", "timeout": 10 },
+    { "name": "only truck 0 takes customers", "cmd": "wait_log", "match": "\\[FTF\\] Day 1 opens: 1 trucks taking customers.*first customer for trucks 0;", "timeout": 10 },
+    { "name": "let the day run", "cmd": "wait_seconds", "seconds": 5, "timeout": 10 },
+    { "name": "the solo match goes on", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "ended", "op": "==", "value": false }, { "path": "phase", "op": "==", "value": "Service" } ] },
+    { "name": "clock advancing", "cmd": "dump", "what": "scene", "expect": [ { "path": "time.TimeOfDayUnbounded", "op": ">", "value": 0 }, { "path": "gameOver", "op": "==", "value": false } ] },
+    { "name": "mark log (end)", "cmd": "log_mark" },
+    { "name": "end day 1", "cmd": "end_day", "timeout": 60, "expect": [ { "path": "isNight", "op": "==", "value": true } ] },
+    { "name": "truck 0 wins the final day alone", "cmd": "wait_log", "match": "\\[FTF\\] Match over\\. Winner: truck 0 \\(final day 1 over, highest reputation 100\\)", "timeout": 10 },
+    { "name": "results", "cmd": "wait_log", "match": "\\[FTF\\] Phase: results", "timeout": 5 },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "the inert truck has no place", "cmd": "call", "type": "FoodTruckFrenzy.Hud.FtfHudClient", "method": "Report", "save": "hud_results",
+      "expect": [ { "path": "phase", "op": "==", "value": "R" }, { "path": "results[0].Index", "op": "==", "value": 0 }, { "path": "results[1]", "op": "missing" } ] },
+    { "name": "screenshot solo results", "cmd": "screenshot", "file": "e-dev-results", "timeout": 20 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore finalDay", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "finalDay", "value": 6, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true }
+  ]
+}

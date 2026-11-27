@@ -1,0 +1,36 @@
+{
+  "name": "ftf-b-apron-day",
+  "description": "FTF milestone B, 2-truck lot: an appliance on the apron works by day. Player 0 (local) crews truck 0; positions come from the game's geometry hook (FtfLotReport.Host, saved as geo). Milestone F: vanilla parcels no longer come (each truck's kit is unpacked), so FTF's test hook posts a plate-stack parcel (appliance 1313469794) on truck 0's back-door apron tile; FTF moves it to the apron's first free tile, player 0 opens it, day 1 starts and player 0 takes a plate from it standing on the apron's back row.",
+  "mods": [ "FoodTruckFrenzy" ],
+  "prefs": {
+    "gmf.foodtruckfrenzy": { "match": true },
+    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "start seeded run (FTF dev match)", "cmd": "start_run", "seed": "ftfcran1", "dish": "Salad", "timeout": 120 },
+    { "name": "match started", "cmd": "wait_log", "match": "\\[FTF\\] Match started with 2 trucks", "timeout": 30 },
+    { "name": "lot geometry (FTF test hook)", "cmd": "call", "type": "FoodTruckFrenzy.Lot.FtfLotReport", "method": "Host", "save": "geo" },
+    { "name": "let parcels arrive", "cmd": "wait_seconds", "seconds": 4, "timeout": 10 },
+    { "name": "milestone F: post a plate-stack parcel for truck 0 (vanilla parcels no longer come; FTF moves it off the door tile onto the apron)", "cmd": "call", "type": "FoodTruckFrenzy.Economy.EconomyTestHooks", "method": "PostParcel", "args": [ 0, 1313469794 ] },
+    { "name": "it is moved", "cmd": "wait_log", "match": "\\[FTF\\] Parcel/letter moved from \\(-?\\d+,-?\\d+\\) to \\(-?\\d+,-?\\d+\\) in truck 0's area", "timeout": 10 },
+    { "name": "it lands on the apron's front-left tile", "cmd": "dump", "what": "entities", "all": [ "CPreventStartDayPost" ], "where": { "pos.x": "$geo.trucks[0].apronFrontLeft.x", "pos.z": "$geo.trucks[0].apronFrontLeft.z" },
+      "expect": [ { "path": "count", "op": "==", "value": 1 } ] },
+    { "name": "player 0 opens every parcel", "cmd": "open_parcels", "player": 0, "timeout": 180, "expect": [ { "path": "remaining", "op": "==", "value": 0 } ] },
+    { "name": "appliances", "cmd": "dump", "what": "appliances", "save": "appl" },
+    { "name": "start day 1", "cmd": "start_day", "timeout": 30 },
+    { "name": "day running", "cmd": "wait_until", "what": "scene", "path": "isDay", "value": true, "timeout": 20 },
+    { "name": "player 0 to the apron tile outside the back door", "cmd": "teleport", "player": 0, "pos": [ "$geo.trucks[0].doorOutside.x", "$geo.trucks[0].doorOutside.z" ] },
+    { "name": "settle", "cmd": "wait_frames", "n": 10 },
+    { "name": "the plate stack stands on the apron", "cmd": "dump", "what": "entities", "all": [ "CAppliance" ], "where": { "CAppliance.ID": 1313469794 }, "save": "stack",
+      "expect": [ { "path": "entities[0].pos.x", "op": ">=", "value": "$geo.trucks[0].apron.minX" }, { "path": "entities[0].pos.x", "op": "<=", "value": "$geo.trucks[0].apron.maxX" }, { "path": "entities[0].pos.z", "op": ">=", "value": "$geo.trucks[0].apron.minZ" }, { "path": "entities[0].pos.z", "op": "<=", "value": "$geo.trucks[0].apron.maxZ" } ] },
+    { "name": "take a plate from the plate stack, standing on the apron's back row behind it", "cmd": "interact", "player": 0, "component": "CAppliance", "where": { "ID": "1313469794" }, "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ], "button": "grab", "save": "take",
+      "expect": [ { "path": "held", "op": "!=", "value": null } ] },
+    { "name": "appliances by day", "cmd": "dump", "what": "appliances", "save": "appl_day" },
+    { "name": "screenshot", "cmd": "screenshot", "file": "apron-day", "timeout": 20 },
+    { "name": "no errors", "cmd": "status", "always": true, "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] }
+  ]
+}

@@ -1,0 +1,50 @@
+using System.Reflection;
+using AutomationPhase2.FumeHood;
+using AutomationPhase2.GarbageDisposal;
+using AutomationPhase2.GrabberEditing;
+using AutomationPhase2.GreaseTrap;
+using AutomationPhase2.PlateReturn;
+using KitchenLib;
+using KitchenLib.UI.PlateUp.PreferenceMenus;
+using KitchenLib.Utils;
+
+namespace AutomationPhase2
+{
+    public class Mod : BaseMod
+    {
+        public const string MOD_GUID = "gmf.automationphase2";
+        public const string MOD_NAME = "Automation: Phase 2";
+        public const string MOD_VERSION = "0.1.0";
+        public const string MOD_AUTHOR = "gmf";
+        public const string MOD_GAMEVERSION = ">=1.1.0";
+
+        public static PlateReturnAppliance PlateReturnAppliance { get; private set; }
+        public static FumeHoodAppliance FumeHoodAppliance { get; private set; }
+        public static GreaseTrapAppliance GreaseTrapAppliance { get; private set; }
+        public static FoodScrapsItem FoodScrapsItem { get; private set; }
+        public static GarbageDisposalAppliance GarbageDisposalAppliance { get; private set; }
+
+        public Mod() : base(MOD_GUID, MOD_NAME, MOD_AUTHOR, MOD_VERSION, MOD_GAMEVERSION, Assembly.GetExecutingAssembly())
+        {
+        }
+
+        protected override void OnPostActivate(KitchenMods.Mod mod)
+        {
+            AP2Features.Set.LoadPreferences();
+            AP2FeatureMenu.Register<AP2FeatureMenu>(AP2Features.Set);
+
+            PlateReturnAppliance = AddGameDataObject<PlateReturnAppliance>();
+            FumeHoodAppliance = AddGameDataObject<FumeHoodAppliance>();
+            GreaseTrapAppliance = AddGameDataObject<GreaseTrapAppliance>();
+            FoodScrapsItem = AddGameDataObject<FoodScrapsItem>();
+            GarbageDisposalAppliance = AddGameDataObject<GarbageDisposalAppliance>();
+            RegisterMenu<PlateReturnDevMenu>();
+
+            // The smart grabber picker's view: one persistent channel entity that every client renders. See
+            // GrabberEditing/SmartGrabberPicker.cs.
+            ViewUtils.RegisterView(SmartGrabberPickerView.ViewTypeName, typeof(SAP2PickerChannel), typeof(SmartGrabberPickerView));
+            // The picker's menu runs inside the vanilla pause view; this adds it to that view's menus.
+            PauseMenuPreferencesesMenu.RegisterUsableMenu(typeof(SmartGrabberPickerMenu));
+        }
+    }
+}

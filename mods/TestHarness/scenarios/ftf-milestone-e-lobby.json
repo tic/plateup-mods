@@ -1,0 +1,39 @@
+{
+  "name": "ftf-milestone-e-lobby",
+  "description": "FTF milestone E, a lobby launch (milestone G) with a no-show, set up through a test hook that fills FtfMatchSetup as the lobby will (FromLobby, fixed crews): player 0 -> truck 0, player ID 99999 (never joins) -> truck 1; harness player 1 is in the session but not in the setup. Both requested trucks are contestants from the start; night 0 waits for the missing player for the grace period; player 1 spectates at once (the roster is closed from the start); truck 1 is eliminated when its grace period ends and truck 0 wins: the match does not silently turn into a solo one.",
+  "mods": [ "FoodTruckFrenzy" ],
+  "prefs": {
+    "gmf.foodtruckfrenzy": { "match": true },
+    "gmf.foodtruckfrenzy.config": {
+      "truckCount": 2, "startingReputation": 100, "maxReputation": 100, "baseCustomersPerTruck": 0, "devSetupSeconds": 600,
+      "resultsSeconds": 4, "crewLeftGraceSeconds": 6, "devDishTruck0": 0, "devDishTruck1": 0
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "playerId": 0, "timeout": 20 },
+    { "name": "player 1 joins (dummy, not in the lobby setup)", "cmd": "add_player", "kind": "dummy", "playerId": 1, "timeout": 20 },
+    { "name": "the next match is a lobby launch (test hook): player 0 -> truck 0, player 99999 -> truck 1", "cmd": "call", "type": "FoodTruckFrenzy.Lot.StartDevMatch", "method": "TestNextLaunchFromLobby",
+      "args": [ 2, 2119630848, 0, 99999, 1 ], "expect": [ { "path": "", "op": "==", "value": "ok" } ] },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start the run", "cmd": "start_run", "seed": "ftftest1", "dish": "Salad", "timeout": 120 },
+    { "name": "match started from the lobby", "cmd": "wait_log", "match": "\\[FTF\\] Match started with 2 trucks .*launched from the lobby", "timeout": 30 },
+    { "name": "both requested trucks are contestants", "cmd": "wait_log", "match": "\\[FTF\\] Lobby launch: trucks 0,1 are contestants from the start", "timeout": 5 },
+    { "name": "truck 1 is a contestant without crew", "cmd": "dump", "what": "entities", "all": [ "CFtfTruck", "CFtfCrewSize" ], "where": { "CFtfTruck.Index": 1 },
+      "expect": [ { "path": "entities[0].CFtfCrewSize.EverCrewed", "op": "==", "value": true }, { "path": "entities[0].CFtfCrewSize.Count", "op": "==", "value": 0 } ] },
+    { "name": "player 0 crews truck 0 by the lobby choice", "cmd": "wait_log", "match": "\\[FTF\\] Player 2119630848 .* crews truck 0 \\(lobby choice\\)", "timeout": 10 },
+    { "name": "player 1 spectates at once", "cmd": "wait_log", "match": "\\[FTF\\] Player 2119630849 .*joined after the roster closed: spectates", "timeout": 10 },
+    { "name": "night 0 waits for the missing player", "cmd": "wait_log", "match": "\\[FTF\\] Waiting for requested players 99999", "timeout": 10 },
+    { "name": "no setup yet", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "phase", "op": "==", "value": "Waiting" } ] },
+    { "name": "truck 1 eliminated when its grace period ends", "cmd": "wait_log", "match": "\\[FTF\\] Truck 1 eliminated \\(CrewLeft\\)", "timeout": 20 },
+    { "name": "truck 0 wins: not a solo match", "cmd": "wait_log", "match": "\\[FTF\\] Match over\\. Winner: truck 0 \\(last truck running\\)", "timeout": 10 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
+    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true }
+  ]
+}

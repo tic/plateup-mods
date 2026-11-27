@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using Kitchen;
+using Kitchen.Modules;
+using KitchenLib;
+using KitchenLib.UI.PlateUp.PreferenceMenus;
+using UnityEngine;
+
+namespace FoodTruckFrenzy.Lobby
+{
+    // "Food Truck Frenzy Match" in the main and pause menus' preferences (roadmap "Match settings"): the setup timer (1, 2,
+    // 3 or 5 minutes) and the final day. Stored in FtfConfig on the machine that changes them; only the host's values
+    // count: FtfMatchStart.Prepare snapshots them into the match, and the lobby's settings sign shows them to everyone.
+    public class MatchSettingsMenu : KLMenu
+    {
+        private static readonly List<int> SetupChoices = new List<int> { 1, 2, 3, 5 };
+
+        public MatchSettingsMenu(Transform container, ModuleList moduleList)
+            : base(container, moduleList)
+        {
+        }
+
+        public static void Register()
+        {
+            const string title = "Food Truck Frenzy Match";
+            MainMenuPreferencesesMenu.RegisterMenu(title, typeof(MatchSettingsMenu));
+            PauseMenuPreferencesesMenu.RegisterMenu(title, typeof(MatchSettingsMenu));
+        }
+
+        public override void Setup(int player_id)
+        {
+            AddLabel("Food Truck Frenzy Match");
+            AddInfo("The host's settings apply. Shown on the sign in the HQ parking lot.");
+
+            New<SpacerElement>();
+            AddLabel("Setup timer");
+            int minutes = SetupChoices.Contains(FtfConfig.SetupMinutes) ? FtfConfig.SetupMinutes : 2;
+            var setup = new Option<int>(SetupChoices, minutes, SetupChoices.ConvertAll(m => $"{m} min"));
+            setup.OnChanged += (_, value) => FtfConfig.SetSetupMinutes(value);
+            AddSelect(setup);
+
+            New<SpacerElement>();
+            AddLabel("Final day");
+            var days = new List<int>();
+            for (int d = 1; d <= 15; d++)
+            {
+                days.Add(d);
+            }
+            var finalDay = new Option<int>(days, FtfConfig.FinalDay, days.ConvertAll(d => $"Day {d}"));
+            finalDay.OnChanged += (_, value) => FtfConfig.SetFinalDay(value);
+            AddSelect(finalDay);
+
+            New<SpacerElement>();
+            AddButton(Localisation["MENU_BACK_SETTINGS"], _ => RequestPreviousMenu());
+        }
+    }
+}

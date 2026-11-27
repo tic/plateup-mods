@@ -1,0 +1,67 @@
+{
+  "name": "ftf-milestone-b",
+  "description": "FTF milestone B: a 2-truck dev match with 2 scripted players. Waits for day 1 setup, screenshots, dumps the trucks, crews and player positions, then checks confinement two ways: player 0 (dummy) is teleported into the customer area and must be put back on its truck's spawn by FTF's ConfinePlayers; player 1 (local) walks toward the customer area, out the back door and off the lot's side and must be stopped by the walls. Every position comes from the game (FtfLotReport.Host, saved as geo), so a geometry change needs no edit here.",
+  "mods": [ "FoodTruckFrenzy" ],
+  "prefs": {
+    "gmf.foodtruckfrenzy": { "match": true },
+    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 1 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark" },
+    { "name": "start seeded run (FTF dev match)", "cmd": "start_run", "seed": "ftftest1", "dish": "Salad", "timeout": 120, "save": "run" },
+    { "name": "FTF lot replaced the layout", "cmd": "wait_log", "match": "\\[FTF\\] Match start: FTF lot replaces the chosen layout", "timeout": 30 },
+    { "name": "match started with 2 trucks", "cmd": "wait_log", "match": "\\[FTF\\] Match started with 2 trucks", "timeout": 30 },
+    { "name": "lot view built", "cmd": "wait_log", "match": "\\[FTF\\] Match lot view built", "timeout": 30 },
+    { "name": "both players crewed", "cmd": "wait_entities", "all": [ "CPlayer", "CFtfCrew" ], "min": 2, "timeout": 30 },
+    { "name": "lot geometry (FTF test hook)", "cmd": "call", "type": "FoodTruckFrenzy.Lot.FtfLotReport", "method": "Host", "save": "geo" },
+    { "name": "day 1 setup", "cmd": "dump", "what": "scene", "save": "setup",
+      "expect": [
+        { "path": "scene", "op": "==", "value": "Kitchen" },
+        { "path": "isDay", "op": "==", "value": false },
+        { "path": "players", "op": "==", "value": 2 }
+      ] },
+    { "name": "let the scene fade in", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "screenshot setup", "cmd": "screenshot", "file": "ftf-setup", "timeout": 20 },
+    { "name": "truck entities", "cmd": "dump", "what": "entities", "all": [ "CFtfTruck" ], "include": [ "CFtfReputation", "CFtfCrewSize" ], "save": "trucks",
+      "expect": [ { "path": "count", "op": "==", "value": 2 } ] },
+    { "name": "crews", "cmd": "dump", "what": "entities", "all": [ "CPlayer", "CFtfCrew" ], "save": "crews",
+      "expect": [ { "path": "count", "op": "==", "value": 2 } ] },
+    { "name": "player positions before", "cmd": "dump", "what": "players", "save": "before",
+      "expect": [
+        { "path": "players[0].pos.x", "op": ">=", "value": "$geo.trucks[0].outer.minX" }, { "path": "players[0].pos.x", "op": "<=", "value": "$geo.trucks[0].outer.maxX" }, { "path": "players[0].pos.z", "op": ">=", "value": "$geo.trucks[0].outer.minZ" }, { "path": "players[0].pos.z", "op": "<=", "value": "$geo.trucks[0].outer.maxZ" },
+        { "path": "players[1].pos.x", "op": ">=", "value": "$geo.trucks[1].outer.minX" }, { "path": "players[1].pos.x", "op": "<=", "value": "$geo.trucks[1].outer.maxX" }, { "path": "players[1].pos.z", "op": ">=", "value": "$geo.trucks[1].outer.minZ" }, { "path": "players[1].pos.z", "op": "<=", "value": "$geo.trucks[1].outer.maxZ" }
+      ] },
+
+    { "name": "mark log (teleport)", "cmd": "log_mark" },
+    { "name": "teleport player 0 into the customer area", "cmd": "teleport", "player": 0, "pos": [ "$geo.trucks[0].customerSpot.x", "$geo.trucks[0].customerSpot.z" ] },
+    { "name": "FTF put player 0 back", "cmd": "wait_log", "match": "\\[FTF\\] Player \\d+ was outside truck (\\d+)'s area", "timeout": 10 },
+    { "name": "settle", "cmd": "wait_frames", "n": 10 },
+    { "name": "player 0 back on its spawn", "cmd": "dump", "what": "players", "save": "after_teleport",
+      "expect": [ { "path": "players[0].pos", "op": "near", "value": "$geo.trucks[0].spawn", "tol": 0.6 } ] },
+
+    { "name": "player 1 walks toward the customer area", "cmd": "walk_to", "player": 1,
+      "pos": [ "$geo.trucks[1].beyondFront.x", "$geo.trucks[1].beyondFront.z" ], "stuck": 1.5, "timeout": 20, "save": "walk",
+      "expect": [ { "path": "reached", "op": "==", "value": false } ] },
+    { "name": "settle after walk", "cmd": "wait_frames", "n": 10 },
+    { "name": "player 1 inside its area", "cmd": "dump", "what": "players", "save": "after_walk",
+      "expect": [ { "path": "players[1].pos.x", "op": ">=", "value": "$geo.trucks[1].outer.minX" }, { "path": "players[1].pos.x", "op": "<=", "value": "$geo.trucks[1].outer.maxX" }, { "path": "players[1].pos.z", "op": ">=", "value": "$geo.trucks[1].outer.minZ" }, { "path": "players[1].pos.z", "op": "<=", "value": "$geo.trucks[1].outer.maxZ" } ] },
+    { "name": "player 1 goes to the back door", "cmd": "walk_to", "player": 1,
+      "pos": [ "$geo.trucks[1].doorInside.x", "$geo.trucks[1].doorInside.z" ], "tolerance": 0.35, "stuck": 1.5, "timeout": 20 },
+    { "name": "player 1 walks out the back door toward the lot's back edge", "cmd": "walk_to", "player": 1,
+      "pos": [ "$geo.trucks[1].beyondBack.x", "$geo.trucks[1].beyondBack.z" ], "stuck": 1.5, "timeout": 25, "save": "walk_back",
+      "expect": [ { "path": "reached", "op": "==", "value": false }, { "path": "moved", "op": ">", "value": 2 } ] },
+    { "name": "stopped by the invisible wall at the back edge", "cmd": "dump", "what": "players", "save": "after_walk_back",
+      "expect": [ { "path": "players[1].pos.x", "op": ">=", "value": "$geo.trucks[1].outer.minX" }, { "path": "players[1].pos.x", "op": "<=", "value": "$geo.trucks[1].outer.maxX" }, { "path": "players[1].pos.z", "op": ">=", "value": "$geo.trucks[1].outer.minZ" }, { "path": "players[1].pos.z", "op": "<=", "value": "$geo.trucks[1].outer.maxZ" }, { "path": "players[1].pos", "op": "far", "value": "$geo.trucks[1].doorInside", "tol": 0.9 } ] },
+    { "name": "player 1 walks sideways off the lot", "cmd": "walk_to", "player": 1,
+      "pos": [ "$geo.trucks[1].beyondRight.x", "$geo.trucks[1].beyondRight.z" ], "stuck": 1.5, "timeout": 25, "save": "walk_side",
+      "expect": [ { "path": "reached", "op": "==", "value": false } ] },
+    { "name": "stopped at the lot's side edge", "cmd": "dump", "what": "players", "save": "after_walk_side",
+      "expect": [ { "path": "players[1].pos.x", "op": ">=", "value": "$geo.trucks[1].outer.minX" }, { "path": "players[1].pos.x", "op": "<=", "value": "$geo.trucks[1].outer.maxX" }, { "path": "players[1].pos.z", "op": ">=", "value": "$geo.trucks[1].outer.minZ" }, { "path": "players[1].pos.z", "op": "<=", "value": "$geo.trucks[1].outer.maxZ" } ] },
+    { "name": "screenshot after", "cmd": "screenshot", "file": "ftf-after", "timeout": 20 },
+    { "name": "no errors since the teleport", "cmd": "status", "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] }
+  ]
+}
