@@ -8,8 +8,10 @@ The plan for a collection of PlateUp! mods built on KitchenLib. Each mod has a t
 | Advanced Restaurant Mechanics (ARM) | `mods/AdvancedRestaurantMechanics/` | New systems for running the restaurant |
 | Restaurants of Texas (RoT) | `mods/RestaurantsOfTexas/` | Everything bigger: more players, bigger restaurants |
 | Food Truck Frenzy (working name) | `mods/FoodTruckFrenzy/` | PvP food trucks. Needs RoT for more than 4 players |
+| Chef's Eye View (CEV, working name) | `mods/ChefsEyeView/` | Client-only first-person camera during service, with a ticket-rail HUD. Standalone, works with any of the others (see [FIRST_PERSON_PROPOSAL.md](FIRST_PERSON_PROPOSAL.md)) |
 | ModCommon | `mods/ModCommon/` | Shared source compiled into each mod. You don't install it on its own |
 | DevTools | `mods/DevTools/` | Unchanged. Testing aid |
+| TestHarness | `mods/TestHarness/` | Test-only: lets a script launch the game, drive it and check results (see [TEST_HARNESS_PROPOSAL.md](TEST_HARNESS_PROPOSAL.md)). Never released |
 
 `mods/PlateReturn/` has moved into AP2 and been deleted. It was never released, so we don't need to keep old saves working.
 

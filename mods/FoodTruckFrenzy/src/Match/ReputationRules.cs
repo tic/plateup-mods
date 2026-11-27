@@ -2,38 +2,39 @@ using UnityEngine;
 
 namespace FoodTruckFrenzy.Match
 {
-    public enum WalkAwayOutcome
-    {
-        // Walk to another live truck and queue there with a fresh patience bar.
-        GoToAnotherTruck,
-        // Leave the lot.
-        Leave,
-    }
-
-    // The reputation numbers, kept free of ECS so the rules are easy to read and check.
+    // The reputation numbers and the lost-customer rule (roadmap "Reputation and elimination", "Customers, lines and
+    // patience"), kept free of ECS so the rules are easy to read and check. FtfLines.Lose applies the transfer rule where
+    // a loss is detected; ApplyReputationEvents applies the reputation change.
     public static class ReputationRules
     {
-        // Q-B: the first truck whose queue a customer gives up on loses FirstWalkAwayPenalty (10) and the customer
-        // walks to another truck. The second truck loses SecondWalkAwayPenalty (5) and the customer leaves, even if
-        // more trucks remain.
-        public static WalkAwayOutcome OnQueuePatienceExpired(int priorWalkAways, int otherLiveTrucks, out int reputationLoss)
-        {
-            if (priorWalkAways <= 0)
-            {
-                reputationLoss = FtfConfig.FirstWalkAwayPenalty;
-                return otherLiveTrucks > 0 ? WalkAwayOutcome.GoToAnotherTruck : WalkAwayOutcome.Leave;
-            }
-            reputationLoss = priorWalkAways == 1 ? FtfConfig.SecondWalkAwayPenalty : 0;
-            return WalkAwayOutcome.Leave;
-        }
+        // Serving a customer: +ReputationPerServe (1), whatever the recipe, times the uneven-teams reward factor
+        // (FtfHandicap.RewardFactor: 2 for a solo truck against duos), capped at MaxReputation.
+        public static int AfterServe(int reputation, float rewardFactor) =>
+            Mathf.Min(FtfConfig.MaxReputation, reputation + FtfHandicap.Scale(FtfConfig.ReputationPerServe, rewardFactor));
 
-        public static int AfterServe(int reputation) => Mathf.Min(FtfConfig.MaxReputation, reputation + FtfConfig.ReputationPerServe);
+        // Losing a customer costs CustomerLostPenalty (10), or TransferredCustomerLostPenalty (5) if it had transferred in
+        // from another truck's line.
+        public static int LossPenalty(bool transferredIn) =>
+            transferredIn ? FtfConfig.TransferredCustomerLostPenalty : FtfConfig.CustomerLostPenalty;
 
         public static int AfterLoss(int reputation, int loss) => Mathf.Max(0, reputation - loss);
 
+        // Where a lost customer goes: a customer that has already transferred once always leaves the lot; otherwise it
+        // tries another truck with chance TransferChance (35%, 25..50). roll is FtfLines.Roll() (0..1). The caller still needs a
+        // running truck to send it to (none: it leaves).
+        public static bool TriesTransfer(int priorTransfers, float roll) => priorTransfers <= 0 && roll < FtfConfig.TransferChance;
+
         public static bool IsEliminated(int reputation) => reputation <= 0;
 
-        // Q-C: the match ends the moment one truck (or none) is left, even mid-day.
-        public static bool MatchOver(int truckCount, int liveTrucks) => truckCount >= 2 && liveTrucks <= 1;
+        // Q-C: the match ends the moment one truck (or none) is left, even mid-day. Only contestants count (trucks that have
+        // had crew): a dev match's never-crewed trucks are inert, not opponents. A solo dev match (one contestant) only
+        // ends early when that truck is out.
+        public static bool MatchOver(int contestants, int contestantsLeft) =>
+            (contestants >= 2 && contestantsLeft <= 1) || (contestants == 1 && contestantsLeft == 0);
+
+        // Sudden death: patience shrinks by a fixed step every StepSeconds of service, never below the minimum.
+        public static float SuddenDeathPatienceScale(float elapsed) =>
+            Mathf.Max(FtfConfig.SuddenDeathMinPatience,
+                1f - (FtfConfig.SuddenDeathPatienceStep * Mathf.Floor(elapsed / FtfConfig.SuddenDeathStepSeconds)));
     }
 }

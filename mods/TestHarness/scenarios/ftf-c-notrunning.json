@@ -1,0 +1,509 @@
+{
+    "name":  "ftf-c-notrunning",
+    "description":  "FTF milestone C, windows of trucks that aren\u0027t running (3 trucks, 2 players: truck 2 is uncrewed from the start). Truck 2 still has a hatch but never gets a customer. Truck 1\u0027s only crew member leaves mid-day while its window customer waits: that customer is sent away at no cost and truck 1 gets no more customers. Then losses are made fatal (customerLostPenalty 100, set mid-run) so truck 0 is eliminated by a line loss while its window customer waits: that customer is sent away and is not counted as a second loss. Line patience is short (8 s) to cause line losses; the penalty is 0 until the elimination part. Since milestone E a truck whose crew all left is eliminated after a grace period; it is 600 s here, so truck 1 stays merely uncrewed (inert) for the whole scenario, and eliminating truck 0 ends the match (truck 1, still in, is the last truck running).",
+    "mods":  [
+                 "FoodTruckFrenzy"
+             ],
+    "prefs":  {
+                  "gmf.foodtruckfrenzy":  {
+                                              "match":  true
+                                          },
+                  "gmf.foodtruckfrenzy.config":  {
+                                                     "truckCount":  3,
+                                                     "startingReputation":  50,
+                                                     "customerLostPenalty":  0,
+                                                     "windowPatienceSeconds":  300,
+                                                     "linePatienceSeconds":  8,
+                                                     "baseCustomersPerTruck":  30,
+                                                     "devTransferChancePercent":  0,
+                                                     "crewLeftGraceSeconds":  600
+                                                 }
+              },
+    "steps":  [
+                  {
+                      "name":  "new game",
+                      "cmd":  "new_game",
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "HQ loaded",
+                      "cmd":  "wait_scene",
+                      "scene":  "Franchise",
+                      "timeout":  90
+                  },
+                  {
+                      "name":  "player 0 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "player 1 joins (dummy)",
+                      "cmd":  "add_player",
+                      "kind":  "dummy",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "start seeded run (FTF dev match)",
+                      "cmd":  "start_run",
+                      "seed":  "ftfnorun",
+                      "dish":  "Salad",
+                      "timeout":  120,
+                      "save":  "run"
+                  },
+                  {
+                      "name":  "hatch seat truck 2 (uncrewed truck has a hatch)",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Hatch seat truck 2",
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "let the scene fade in",
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "three hatches",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "include":  [
+                                      "CPartOfTableSet",
+                                      "CPosition"
+                                  ],
+                      "save":  "hatches",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  3
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 0 (the shelf) at x -3, z -3 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  0
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  -3,
+                                                       "z":  -3
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 1 (the shelf) at x 3, z -3 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  1
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  3,
+                                                       "z":  -3
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "G independent geometry: hatch 2 (the shelf) at x 0, z 3 (court layout, docs/GAME_INTERNALS.md \u0027Lot layouts\u0027)",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfHatch"
+                              ],
+                      "where":  {
+                                    "CFtfHatch.Truck":  2
+                                },
+                      "expect":  [
+                                     {
+                                         "path":  "entities[0].pos",
+                                         "op":  "near",
+                                         "value":  {
+                                                       "x":  0,
+                                                       "z":  3
+                                                   },
+                                         "tol":  0.1
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "crews",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfTruck"
+                              ],
+                      "include":  [
+                                      "CFtfCrewSize",
+                                      "CFtfReputation"
+                                  ],
+                      "save":  "trucks_setup"
+                  },
+                  {
+                      "name":  "screenshot setup 3 trucks",
+                      "cmd":  "screenshot",
+                      "file":  "notrun-setup",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "no popup open",
+                      "cmd":  "wait_until",
+                      "path":  "popupsOpen",
+                      "value":  0,
+                      "timeout":  15,
+                      "optional":  true
+                  },
+                  {
+                      "name":  "player 0 opens every parcel",
+                      "cmd":  "open_parcels",
+                      "player":  0,
+                      "timeout":  120,
+                      "expect":  [
+                                     {
+                                         "path":  "remaining",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "mark log (day)",
+                      "cmd":  "log_mark",
+                      "save":  "daymark"
+                  },
+                  {
+                      "name":  "start day 1",
+                      "cmd":  "start_day",
+                      "timeout":  30,
+                      "expect":  [
+                                     {
+                                         "path":  "isDay",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "no game over during the day",
+                      "cmd":  "dump",
+                      "what":  "scene",
+                      "save":  "scene_day",
+                      "expect":  [
+                                     {
+                                         "path":  "gameOver",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "truck 1\u0027s window customer seated",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Seat truck 1: group",
+                      "timeout":  120
+                  },
+                  {
+                      "name":  "let it arrive and order",
+                      "cmd":  "wait_seconds",
+                      "seconds":  8,
+                      "timeout":  15
+                  },
+                  {
+                      "name":  "truck 1 window group before the crew leaves",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer",
+                                  "CFtfAtWindow"
+                              ],
+                      "include":  [
+                                      "CGroupAwaitingOrder",
+                                      "CPatience"
+                                  ],
+                      "where":  {
+                                    "CFtfCustomer.Truck":  1
+                                },
+                      "save":  "t1_window_before"
+                  },
+                  {
+                      "name":  "trucks before the crew leaves",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfTruck"
+                              ],
+                      "include":  [
+                                      "CFtfCrewSize",
+                                      "CFtfReputation",
+                                      "CFtfLine"
+                                  ],
+                      "save":  "trucks_before_leave"
+                  },
+                  {
+                      "name":  "mark log (crew leaves)",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "name":  "truck 1\u0027s only crew member leaves",
+                      "cmd":  "remove_player",
+                      "player":  1,
+                      "timeout":  20,
+                      "save":  "removed"
+                  },
+                  {
+                      "name":  "truck 1\u0027s window customer is sent away",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Customer group \\S+ of truck 1 sent away: (.*)",
+                      "timeout":  20,
+                      "save":  "t1_sent_away"
+                  },
+                  {
+                      "name":  "truck 1 waits out the grace period (not eliminated)",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Truck 1 has no crew left: eliminated in 600s",
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "screenshot after the crew left",
+                      "cmd":  "screenshot",
+                      "file":  "notrun-crew-left",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "wait 15 s",
+                      "cmd":  "wait_seconds",
+                      "seconds":  15,
+                      "timeout":  25
+                  },
+                  {
+                      "name":  "truck 1: no window loss, no new customer since the crew left",
+                      "cmd":  "log",
+                      "match":  "\\[FTF\\] (Customer lost at truck 1 \\(window|Seat truck 1|Arrival: customer \\S+ for truck 1|Served truck 1)",
+                      "save":  "t1_after",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "trucks after the crew left",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfTruck"
+                              ],
+                      "include":  [
+                                      "CFtfCrewSize",
+                                      "CFtfReputation",
+                                      "CFtfLine"
+                                  ],
+                      "save":  "trucks_after_leave"
+                  },
+                  {
+                      "name":  "uncrewed truck 2 never got a customer",
+                      "cmd":  "log",
+                      "since":  "$daymark.mark",
+                      "match":  "\\[FTF\\] (Seat truck 2|Arrival: customer \\S+ for truck 2)",
+                      "save":  "t2_never",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "truck 0 window state before the elimination",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer"
+                              ],
+                      "include":  [
+                                      "CFtfAtWindow",
+                                      "CFtfInLine",
+                                      "CGroupAwaitingOrder"
+                                  ],
+                      "where":  {
+                                    "CFtfCustomer.Truck":  0
+                                },
+                      "save":  "t0_before_elim"
+                  },
+                  {
+                      "name":  "mark log (elimination)",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "name":  "losses now cost 100",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "customerLostPenalty",
+                      "value":  100
+                  },
+                  {
+                      "name":  "truck 0 is eliminated by a loss",
+                      "cmd":  "wait_log",
+                      "match":  "\\[FTF\\] Truck 0 eliminated",
+                      "timeout":  120,
+                      "save":  "elim"
+                  },
+                  {
+                      "name":  "settle",
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "what happened to truck 0\u0027s customers",
+                      "cmd":  "log",
+                      "match":  "\\[FTF\\] (Customer lost at truck 0|Customer group \\S+ of truck 0 sent away|Truck \\d+ eliminated|Match over|Served truck 0|Customer of truck 0)",
+                      "save":  "elim_lines"
+                  },
+                  {
+                      "name":  "trucks after the elimination",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfTruck"
+                              ],
+                      "include":  [
+                                      "CFtfCrewSize",
+                                      "CFtfReputation",
+                                      "CFtfLine",
+                                      "CFtfEliminated"
+                                  ],
+                      "save":  "trucks_elim"
+                  },
+                  {
+                      "name":  "truck 0 customers left",
+                      "cmd":  "dump",
+                      "what":  "entities",
+                      "all":  [
+                                  "CFtfCustomer"
+                              ],
+                      "include":  [
+                                      "CFtfAtWindow",
+                                      "CFtfInLine",
+                                      "CFtfLeaving",
+                                      "CGroupLeaving"
+                                  ],
+                      "save":  "customers_elim"
+                  },
+                  {
+                      "name":  "screenshot after the elimination",
+                      "cmd":  "screenshot",
+                      "file":  "notrun-eliminated",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "no errors",
+                      "cmd":  "status",
+                      "expect":  [
+                                     {
+                                         "path":  "errorsSinceMark",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "restore default truckCount (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "truckCount",
+                      "value":  2,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default startingReputation (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "startingReputation",
+                      "value":  100,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default windowPatienceSeconds (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "windowPatienceSeconds",
+                      "value":  60,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default linePatienceSeconds (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "linePatienceSeconds",
+                      "value":  75,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default baseCustomersPerTruck (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "baseCustomersPerTruck",
+                      "value":  5,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default devTransferChancePercent (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "devTransferChancePercent",
+                      "value":  -1,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default customerLostPenalty (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "customerLostPenalty",
+                      "value":  10,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "transferredCustomerLostPenalty",
+                      "value":  5,
+                      "always":  true
+                  },
+                  {
+                      "name":  "restore default crewLeftGraceSeconds (preferences outlive the scenario)",
+                      "cmd":  "set_pref",
+                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "key":  "crewLeftGraceSeconds",
+                      "value":  30,
+                      "always":  true
+                  }
+              ]
+}

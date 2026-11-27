@@ -1,0 +1,1686 @@
+{
+    "name":  "ftf-b-geometry-confine",
+    "description":  "FTF milestone B, 2-truck lot. Geometry API vs reality, confinement on all sides and corners, and the unwalkable buffer between teams (an appliance on the buffer tile next to truck 0\u0027s ring can\u0027t be reached by truck 1\u0027s crew, straight or diagonally). Player 0 (dummy) crews truck 0, player 1 (local, walks with physics) crews truck 1. Every position comes from the game\u0027s geometry hook (FoodTruckFrenzy.Lot.FtfLotReport.Host, saved as geo), so a geometry change needs no edit. Since milestone I (court layouts) the two trucks face each other across the court, so the buffer reach test between neighbouring teams moved to ftf-milestone-i-layout4 (trucks 0 and 2, RingGap apart); the reach test (drop on the buffer, the other team tries, the owner picks it up) is there too: in the 2-truck lot the tile past truck 0\u0027s ring side is outside the lot, where vanilla allows no drop.",
+    "mods":  [
+                 "FoodTruckFrenzy"
+             ],
+    "prefs":  {
+                  "gmf.foodtruckfrenzy":  {
+                                              "match":  true
+                                          },
+                  "gmf.foodtruckfrenzy.config":  {
+                                                     "truckCount":  2
+                                                 }
+              },
+    "steps":  [
+                  {
+                      "cmd":  "new_game",
+                      "name":  "new game",
+                      "timeout":  30
+                  },
+                  {
+                      "cmd":  "wait_scene",
+                      "timeout":  90,
+                      "name":  "HQ loaded",
+                      "scene":  "Franchise"
+                  },
+                  {
+                      "cmd":  "add_player",
+                      "timeout":  20,
+                      "name":  "player 0 joins (dummy)",
+                      "kind":  "dummy"
+                  },
+                  {
+                      "cmd":  "add_player",
+                      "timeout":  20,
+                      "name":  "player 1 joins (local)",
+                      "kind":  "local"
+                  },
+                  {
+                      "cmd":  "log_mark",
+                      "save":  "mark0",
+                      "name":  "mark log"
+                  },
+                  {
+                      "dish":  "Salad",
+                      "cmd":  "start_run",
+                      "name":  "start seeded run (FTF dev match)",
+                      "seed":  "ftfgeom1",
+                      "timeout":  120
+                  },
+                  {
+                      "match":  "\\[FTF\\] Match start: FTF lot replaces the chosen layout",
+                      "cmd":  "wait_log",
+                      "save":  "matchstart",
+                      "name":  "match start line (truck rectangles)",
+                      "timeout":  30
+                  },
+                  {
+                      "match":  "\\[FTF\\] Match lot view built",
+                      "cmd":  "wait_log",
+                      "save":  "lotview",
+                      "name":  "lot view built",
+                      "timeout":  30
+                  },
+                  {
+                      "cmd":  "wait_entities",
+                      "timeout":  30,
+                      "name":  "both players crewed",
+                      "all":  [
+                                  "CPlayer",
+                                  "CFtfCrew"
+                              ],
+                      "min":  2
+                  },
+                  {
+                      "method":  "Host",
+                      "name":  "lot geometry (FTF test hook)",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Lot.FtfLotReport",
+                      "save":  "geo",
+                      "expect":  [
+                                     {
+                                         "path":  "truckCount",
+                                         "op":  "==",
+                                         "value":  2
+                                     }
+                                 ]
+                  },
+                  {
+                      "all":  [
+                                  "CPlayer",
+                                  "CFtfCrew"
+                              ],
+                      "name":  "crews",
+                      "cmd":  "dump",
+                      "save":  "crews",
+                      "what":  "entities",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  2
+                                     }
+                                 ]
+                  },
+                  {
+                      "cmd":  "wait_seconds",
+                      "seconds":  3,
+                      "name":  "let the scene fade in",
+                      "timeout":  10
+                  },
+                  {
+                      "cmd":  "screenshot",
+                      "name":  "screenshot night",
+                      "file":  "geom-night",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "G mark",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].spawn.x",
+                                  "$geo.trucks[0].spawn.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 spawn"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (spawn)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at spawn",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].spawn"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].hatchStand.x",
+                                  "$geo.trucks[0].hatchStand.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 hatchStand"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (hatchStand)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at hatchStand",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].hatchStand"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].doorInside.x",
+                                  "$geo.trucks[0].doorInside.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 doorInside"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (doorInside)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at doorInside",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].doorInside"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].doorOutside.x",
+                                  "$geo.trucks[0].doorOutside.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 doorOutside"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (doorOutside)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at doorOutside",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].doorOutside"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].apronLeft.x",
+                                  "$geo.trucks[0].apronLeft.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 apronLeft"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (apronLeft)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at apronLeft",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].apronLeft"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].apronRight.x",
+                                  "$geo.trucks[0].apronRight.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 apronRight"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (apronRight)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at apronRight",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].apronRight"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].readyPad0.x",
+                                  "$geo.trucks[0].readyPad0.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 readyPad0"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (readyPad0)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at readyPad0",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].readyPad0"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].ringBackLeft.x",
+                                  "$geo.trucks[0].ringBackLeft.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 ringBackLeft"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (ringBackLeft)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at ringBackLeft",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].ringBackLeft"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].ringBackRight.x",
+                                  "$geo.trucks[0].ringBackRight.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 ringBackRight"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (ringBackRight)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at ringBackRight",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].ringBackRight"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].ringFrontLeft.x",
+                                  "$geo.trucks[0].ringFrontLeft.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 ringFrontLeft"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (ringFrontLeft)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at ringFrontLeft",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].ringFrontLeft"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].ringFrontRight.x",
+                                  "$geo.trucks[0].ringFrontRight.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 ringFrontRight"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (ringFrontRight)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at ringFrontRight",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].ringFrontRight"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].window.x",
+                                  "$geo.trucks[0].window.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy to truck 0 window"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "G settle (window)",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "G dummy stays at window",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.3,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].window"
+                                     }
+                                 ]
+                  },
+                  {
+                      "match":  "\\[FTF\\] Player \\d+ was outside",
+                      "cmd":  "log",
+                      "save":  "g_snaps",
+                      "name":  "G no snap-back for in-area teleports",
+                      "expect":  [
+                                     {
+                                         "path":  "count",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].spawn.x",
+                                  "$geo.trucks[0].spawn.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "G dummy back to its spawn"
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[1].spawn.x",
+                                  "$geo.trucks[1].spawn.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  1,
+                      "name":  "W local to truck 1 spawn"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "W settle",
+                      "n":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].hatchStand.x",
+                                  "$geo.trucks[1].hatchStand.z"
+                              ],
+                      "name":  "W walk to hatchStand",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].doorInside.x",
+                                  "$geo.trucks[1].doorInside.z"
+                              ],
+                      "name":  "W walk to doorInside",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].doorOutside.x",
+                                  "$geo.trucks[1].doorOutside.z"
+                              ],
+                      "name":  "W walk to doorOutside",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].apronRight.x",
+                                  "$geo.trucks[1].apronRight.z"
+                              ],
+                      "name":  "W walk to apronRight",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].apronLeft.x",
+                                  "$geo.trucks[1].apronLeft.z"
+                              ],
+                      "name":  "W walk to apronLeft",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBackLeft.x",
+                                  "$geo.trucks[1].ringBackLeft.z"
+                              ],
+                      "name":  "W walk to ringBackLeft",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBack.x",
+                                  "$geo.trucks[1].ringBack.z"
+                              ],
+                      "name":  "W walk to ringBack",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBackRight.x",
+                                  "$geo.trucks[1].ringBackRight.z"
+                              ],
+                      "name":  "W walk to ringBackRight",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringRight.x",
+                                  "$geo.trucks[1].ringRight.z"
+                              ],
+                      "name":  "W walk to ringRight",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringFrontRight.x",
+                                  "$geo.trucks[1].ringFrontRight.z"
+                              ],
+                      "name":  "W walk to ringFrontRight",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].window.x",
+                                  "$geo.trucks[1].window.z"
+                              ],
+                      "name":  "W walk to window",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringFrontLeft.x",
+                                  "$geo.trucks[1].ringFrontLeft.z"
+                              ],
+                      "name":  "W walk to ringFrontLeft",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "player":  1,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  true
+                                     }
+                                 ],
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringLeft.x",
+                                  "$geo.trucks[1].ringLeft.z"
+                              ],
+                      "name":  "W walk to ringLeft",
+                      "cmd":  "walk_to",
+                      "tolerance":  0.35,
+                      "timeout":  20
+                  },
+                  {
+                      "cmd":  "screenshot",
+                      "name":  "W screenshot on the ring",
+                      "file":  "geom-ring-walk",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "C mark",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C1 go to ringLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringLeft.x",
+                                  "$geo.trucks[1].ringLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C1 walk out toward beyondLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondLeft.x",
+                                  "$geo.trucks[1].beyondLeft.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c1",
+                      "name":  "C1 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C2 go to ringBackLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBackLeft.x",
+                                  "$geo.trucks[1].ringBackLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C2 walk out toward beyondBackLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondBackLeft.x",
+                                  "$geo.trucks[1].beyondBackLeft.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c2",
+                      "name":  "C2 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C3 go to ringBack",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBack.x",
+                                  "$geo.trucks[1].ringBack.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C3 walk out toward beyondBack",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondBack.x",
+                                  "$geo.trucks[1].beyondBack.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c3",
+                      "name":  "C3 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C4 go to ringBackRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBackRight.x",
+                                  "$geo.trucks[1].ringBackRight.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C4 walk out toward beyondBackRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondBackRight.x",
+                                  "$geo.trucks[1].beyondBackRight.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c4",
+                      "name":  "C4 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C5 go to ringRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringRight.x",
+                                  "$geo.trucks[1].ringRight.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C5 walk out toward beyondRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondRight.x",
+                                  "$geo.trucks[1].beyondRight.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c5",
+                      "name":  "C5 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C6 go to ringFrontRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringFrontRight.x",
+                                  "$geo.trucks[1].ringFrontRight.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C6 walk out toward beyondFrontRight",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondFrontRight.x",
+                                  "$geo.trucks[1].beyondFrontRight.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c6",
+                      "name":  "C6 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C7 go to window",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].window.x",
+                                  "$geo.trucks[1].window.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C7 walk out toward beyondFront",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondFront.x",
+                                  "$geo.trucks[1].beyondFront.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c7",
+                      "name":  "C7 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C8 go to ringFrontLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringFrontLeft.x",
+                                  "$geo.trucks[1].ringFrontLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C8 walk out toward beyondFrontLeft",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondFrontLeft.x",
+                                  "$geo.trucks[1].beyondFrontLeft.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c8",
+                      "name":  "C8 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C9 back to the ring left side",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringLeft.x",
+                                  "$geo.trucks[1].ringLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C9 ring back-left",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringBackLeft.x",
+                                  "$geo.trucks[1].ringBackLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C9 onto the apron",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].apronLeft.x",
+                                  "$geo.trucks[1].apronLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  25,
+                      "name":  "C9 across the apron",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].apronRight.x",
+                                  "$geo.trucks[1].apronRight.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C9 walk from the apron off the side",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondRight.x",
+                                  "$geo.trucks[1].beyondRight.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c9",
+                      "name":  "C9 stopped at the edge",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[1].spawn.x",
+                                  "$geo.trucks[1].spawn.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  1,
+                      "name":  "C10 from inside the truck toward the customers"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "C10 settle",
+                      "n":  20
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "C10 walk out the front",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondFront.x",
+                                  "$geo.trucks[1].beyondFront.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "c10",
+                      "name":  "C10 still inside",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "match":  "\\[FTF\\] Player \\d+ was outside",
+                      "cmd":  "log",
+                      "save":  "c_snaps",
+                      "name":  "C walls stopped every walk without a snap-back"
+                  },
+                  {
+                      "name":  "T mark",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].gapFar.x",
+                                  "$geo.trucks[0].gapFar.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  1,
+                      "name":  "T teleport player 1 into the buffer (gapFar of truck 0)"
+                  },
+                  {
+                      "match":  "\\[FTF\\] Player \\d+ was outside truck 1\u0027s area",
+                      "cmd":  "wait_log",
+                      "name":  "T snap-back logged (gap)",
+                      "timeout":  10
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "T settle 1",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "T back at truck 1 spawn",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.6,
+                                         "path":  "players[1].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[1].spawn"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].spawn.x",
+                                  "$geo.trucks[0].spawn.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  1,
+                      "name":  "T teleport player 1 into truck 0"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "T settle 2",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "T not allowed in truck 0",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.6,
+                                         "path":  "players[1].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[1].spawn"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[1].ringLeft.x",
+                                  "$geo.trucks[1].ringLeft.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "T teleport player 0 onto truck 1\u0027s ring"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "T settle 3",
+                      "n":  10
+                  },
+                  {
+                      "cmd":  "dump",
+                      "name":  "T player 0 not allowed on truck 1\u0027s ring",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "tol":  0.6,
+                                         "path":  "players[0].pos",
+                                         "op":  "near",
+                                         "value":  "$geo.trucks[0].spawn"
+                                     }
+                                 ]
+                  },
+                  {
+                      "name":  "milestone F: post a counter parcel for truck 0 (vanilla parcels are dropped in a match); FTF moves it to the apron\u0027s front-left tile",
+                      "cmd":  "call",
+                      "type":  "FoodTruckFrenzy.Economy.EconomyTestHooks",
+                      "method":  "PostParcel",
+                      "args":  [
+                                   0,
+                                   -1248669347
+                               ]
+                  },
+                  {
+                      "name":  "let it be moved",
+                      "cmd":  "wait_seconds",
+                      "seconds":  2,
+                      "timeout":  10
+                  },
+                  {
+                      "name":  "D player 0 opens every parcel",
+                      "cmd":  "open_parcels",
+                      "player":  0,
+                      "save":  "parcels",
+                      "expect":  [
+                                     {
+                                         "path":  "remaining",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ],
+                      "timeout":  120
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "appl_after",
+                      "name":  "appliances after opening",
+                      "what":  "appliances"
+                  },
+                  {
+                      "cmd":  "start_day",
+                      "name":  "D start day 1",
+                      "timeout":  30
+                  },
+                  {
+                      "value":  true,
+                      "name":  "D day running",
+                      "cmd":  "wait_until",
+                      "path":  "isDay",
+                      "what":  "scene",
+                      "timeout":  20
+                  },
+                  {
+                      "name":  "D mark",
+                      "cmd":  "log_mark"
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[1].window.x",
+                                  "$geo.trucks[1].window.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  1,
+                      "name":  "D player 1 to its window tile"
+                  },
+                  {
+                      "cmd":  "wait_frames",
+                      "name":  "D settle",
+                      "n":  20
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "D walk into the customer area by day",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondFront.x",
+                                  "$geo.trucks[1].beyondFront.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "d_front",
+                      "name":  "D stopped at the front by day",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "timeout":  20,
+                      "name":  "D go to the ring front-left corner",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringFrontLeft.x",
+                                  "$geo.trucks[1].ringFrontLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  20,
+                      "name":  "D go up the ring left side",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "tolerance":  0.35,
+                      "stuck":  2,
+                      "pos":  [
+                                  "$geo.trucks[1].ringLeft.x",
+                                  "$geo.trucks[1].ringLeft.z"
+                              ]
+                  },
+                  {
+                      "timeout":  15,
+                      "name":  "D walk toward truck 0 by day",
+                      "cmd":  "walk_to",
+                      "player":  1,
+                      "stuck":  1.5,
+                      "expect":  [
+                                     {
+                                         "path":  "reached",
+                                         "op":  "==",
+                                         "value":  false
+                                     }
+                                 ],
+                      "pos":  [
+                                  "$geo.trucks[1].beyondLeft.x",
+                                  "$geo.trucks[1].beyondLeft.z"
+                              ]
+                  },
+                  {
+                      "cmd":  "dump",
+                      "save":  "d_left",
+                      "name":  "D stopped at the left edge by day",
+                      "what":  "players",
+                      "expect":  [
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.x",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxX"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003e=",
+                                         "value":  "$geo.trucks[1].outer.minZ"
+                                     },
+                                     {
+                                         "path":  "players[1].pos.z",
+                                         "op":  "\u003c=",
+                                         "value":  "$geo.trucks[1].outer.maxZ"
+                                     }
+                                 ]
+                  },
+                  {
+                      "pos":  [
+                                  "$geo.trucks[0].customerSpot.x",
+                                  "$geo.trucks[0].customerSpot.z"
+                              ],
+                      "cmd":  "teleport",
+                      "player":  0,
+                      "name":  "D teleport player 0 into the customer area"
+                  },
+                  {
+                      "match":  "\\[FTF\\] Player \\d+ was outside truck 0\u0027s area",
+                      "cmd":  "wait_log",
+                      "name":  "D snap-back by day",
+                      "timeout":  10
+                  },
+                  {
+                      "cmd":  "wait_seconds",
+                      "seconds":  15,
+                      "name":  "D wait for customers and the camera",
+                      "timeout":  25
+                  },
+                  {
+                      "cmd":  "screenshot",
+                      "name":  "D screenshot by day",
+                      "file":  "geom-day",
+                      "timeout":  20
+                  },
+                  {
+                      "cmd":  "status",
+                      "name":  "no errors",
+                      "always":  true,
+                      "expect":  [
+                                     {
+                                         "path":  "errorsSinceMark",
+                                         "op":  "==",
+                                         "value":  0
+                                     }
+                                 ]
+                  },
+                  {
+                      "since":  "$mark0.mark",
+                      "name":  "all FTF lines",
+                      "cmd":  "log",
+                      "always":  true,
+                      "limit":  2000,
+                      "match":  "\\[FTF\\]",
+                      "save":  "ftf_lines"
+                  }
+              ]
+}

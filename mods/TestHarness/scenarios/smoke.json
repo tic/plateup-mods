@@ -1,0 +1,39 @@
+﻿{
+  "name": "smoke",
+  "description": "Boot, HQ with two scripted players (one walks), a seeded run with a real dish, day 1 and back to night. Fails on any unexpected exception in the log. Deploy the mods you want smoke-tested with -Mods.",
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "add dummy", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "add local", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "HQ players", "cmd": "dump", "what": "players", "save": "hq_players",
+      "expect": [ { "path": "players[1].id", "op": "exists" } ] },
+    { "name": "HQ has no popup open", "cmd": "dump", "what": "scene",
+      "expect": [ { "path": "popupsOpen", "op": "==", "value": 0 } ] },
+    { "name": "local player walks", "cmd": "move", "player": 1, "dir": [ 0, -1 ], "seconds": 1.5, "timeout": 10,
+      "expect": [ { "path": "moved", "op": ">", "value": 0.5 } ] },
+    { "name": "HQ screenshot", "cmd": "screenshot", "file": "hq", "timeout": 20 },
+    { "name": "start seeded run", "cmd": "start_run", "seed": "harness1", "dish": "Salad", "timeout": 120, "save": "run",
+      "expect": [ { "path": "dishId", "op": "!=", "value": 0 } ] },
+    { "name": "restaurant settles", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "setup state", "cmd": "dump", "what": "scene", "save": "setup",
+      "expect": [
+        { "path": "scene", "op": "==", "value": "Kitchen" },
+        { "path": "players", "op": "==", "value": 2 },
+        { "path": "runDish", "op": "==", "value": "$run.dishId" },
+        { "path": "isNight", "op": "==", "value": true }
+      ] },
+    { "name": "setup screenshot", "cmd": "screenshot", "file": "setup", "timeout": 20 },
+    { "name": "no popup open", "cmd": "wait_until", "path": "popupsOpen", "value": 0, "timeout": 15 },
+    { "name": "open parcels (as a player)", "cmd": "open_parcels", "player": 1, "timeout": 60, "save": "parcels",
+      "expect": [ { "path": "remaining", "op": "==", "value": 0 } ] },
+    { "name": "after parcels screenshot", "cmd": "screenshot", "file": "parcels-open", "timeout": 20 },
+    { "name": "start day 1", "cmd": "start_day", "timeout": 20, "save": "day",
+      "expect": [ { "path": "isDay", "op": "==", "value": true }, { "path": "day", "op": "==", "value": 1 } ] },
+    { "name": "day runs", "cmd": "wait_seconds", "seconds": 5, "timeout": 10 },
+    { "name": "day screenshot", "cmd": "screenshot", "file": "day1", "timeout": 20 },
+    { "name": "end day", "cmd": "end_day", "timeout": 30,
+      "expect": [ { "path": "isNight", "op": "==", "value": true } ] },
+    { "name": "no errors", "cmd": "status", "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] }
+  ]
+}

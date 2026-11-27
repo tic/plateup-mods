@@ -39,6 +39,8 @@ namespace FoodTruckFrenzy.Lobby
         // planting (visual only, outside the fence, not part of the floor plan) are drawn and kept in camera view.
         public const int MinDepth = 2;
         public const int FoliageDepth = 2;
+        // Camera margin in front of the lot (low z, the bottom of the screen, where the player bar is), in tiles.
+        public const float BottomMargin = 2.5f;
 
         public static bool IsLot(Room room) => room.ID == RoomId;
 
@@ -347,7 +349,9 @@ namespace FoodTruckFrenzy.Lobby
                 Debug.LogWarning($"[FTF] Parking lot: no exterior wall on the {ParkingLotLayout.ExitRoomType} room (loading bay); lot not built");
                 return;
             }
-            if (!ParkingLotLayout.TryPlan(bp, exit, FtfConfig.ParkingLotDepth, out ParkingLotLayout.Plan plan, out string planDescribe))
+            // Never shallower than the lobby needs (a saved preference may still hold the old default of 9).
+            int depth = Mathf.Max(FtfConfig.ParkingLotDepth, LobbyLayout.Depth);
+            if (!ParkingLotLayout.TryPlan(bp, exit, depth, out ParkingLotLayout.Plan plan, out string planDescribe))
             {
                 EntityManager.AddComponentData(marker, new SFtfParkingLot());
                 Debug.LogWarning($"[FTF] Parking lot: no room outside the loading-bay wall at ({exit.Outside.x},{exit.Outside.y})"
@@ -384,16 +388,38 @@ namespace FoodTruckFrenzy.Lobby
             {
                 EntityManager.SetComponentData(layout, new CBounds { Bounds = bp.GetWorldBounds() });
             }
+            int hqPoints = TagHqBoundPoints();
+            // Extra room at the front (low z): the player bar along the bottom of the screen would cover truck 0's zone.
             // Camera bounds cover the lot plus the foliage strip beyond its far fence.
             ParkingLotLayout.WorldRect(plan, out Vector3 viewMin, out Vector3 viewMax, ParkingLotLayout.FoliageDepth);
-            AddBoundPoint(new Vector3(viewMin.x - 0.5f, 0f, viewMin.z - 0.5f));
+            AddBoundPoint(new Vector3(viewMin.x - 0.5f, 0f, viewMin.z - ParkingLotLayout.BottomMargin));
             AddBoundPoint(new Vector3(viewMin.x - 0.5f, 0f, viewMax.z + 0.5f));
-            AddBoundPoint(new Vector3(viewMax.x + 0.5f, 0f, viewMin.z - 0.5f));
+            AddBoundPoint(new Vector3(viewMax.x + 0.5f, 0f, viewMin.z - ParkingLotLayout.BottomMargin));
             AddBoundPoint(new Vector3(viewMax.x + 0.5f, 0f, viewMax.z + 0.5f));
             Debug.Log($"[FTF] Parking lot built outside the loading-bay wall ({plan.Inside.x},{plan.Inside.y})->({plan.Origin.x},{plan.Origin.y}),"
                 + $" facing ({plan.Forward.x},{plan.Forward.y}), opening lateral {plan.GapFrom}..{plan.GapTo}; {planDescribe}:"
                 + $" {plan.Left + plan.RightExtent + 1}x{plan.Depth} tiles ({lotTiles} lot tiles), lateral {-plan.Left}..{plan.RightExtent},"
-                + $" world x {min.x}..{max.x}, z {min.z}..{max.z}; camera bounds with foliage x {viewMin.x}..{viewMax.x}, z {viewMin.z}..{viewMax.z}");
+                + $" world x {min.x}..{max.x}, z {min.z}..{max.z}; camera bounds with foliage x {viewMin.x}..{viewMax.x}, z {viewMin.z}..{viewMax.z};"
+                + $" {hqPoints} HQ bound markers tagged");
+        }
+
+        // The four camera bound markers FM CreateFranchise.AddBoundPoint just made (CRequiresView Marker + CMaintainInView;
+        // nothing else in HQ has both at this point), tagged so FollowPlayersIntoLot can frame the lot alone.
+        private int TagHqBoundPoints()
+        {
+            using EntityQuery markers = EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly<CRequiresView>(), ComponentType.ReadOnly<CMaintainInView>(), ComponentType.Exclude<CFtfLotBoundPoint>());
+            using NativeArray<Entity> entities = markers.ToEntityArray(Allocator.Temp);
+            int tagged = 0;
+            foreach (Entity e in entities)
+            {
+                if (EntityManager.GetComponentData<CRequiresView>(e).Type == ViewType.Marker)
+                {
+                    EntityManager.AddComponentData(e, new CFtfHqBoundPoint());
+                    tagged++;
+                }
+            }
+            return tagged;
         }
 
         // Rewrites the room-tile buffer from the blueprint, like LayoutExtensions.ToEntity, so the HQ tiles next to the
@@ -430,17 +456,23 @@ namespace FoodTruckFrenzy.Lobby
     }
 
     // The HQ camera frames fixed bound points around the HQ (CreateFranchise). The lot's corner points join them only while
-    // a player is in the lot, so the camera widens to follow players out and settles back when everyone is inside.
+    // a player is in the lot, so the camera widens to follow players out and settles back when everyone is inside. While
+    // every player is in the lot (the lobby), the HQ's own markers (CFtfHqBoundPoint) leave the frame.
     public class FollowPlayersIntoLot : FranchiseSystem, IModSystem
     {
         private EntityQuery _players;
         private EntityQuery _points;
+        private EntityQuery _hqPoints;
+        private EntityQuery _startPad;
+        private const float StartPadRadius = 4f;
 
         protected override void Initialise()
         {
             base.Initialise();
             _players = GetEntityQuery(typeof(CPlayer), typeof(CPosition));
             _points = GetEntityQuery(typeof(CFtfLotBoundPoint));
+            _hqPoints = GetEntityQuery(typeof(CFtfHqBoundPoint));
+            _startPad = GetEntityQuery(typeof(SBeginGameSelector));
             RequireSingletonForUpdate<SFtfParkingLot>();
         }
 
@@ -448,29 +480,38 @@ namespace FoodTruckFrenzy.Lobby
         {
             SFtfParkingLot lot = GetSingleton<SFtfParkingLot>();
             bool anyInLot = false;
+            bool allInLot = false;
             if (lot.Max.x > lot.Min.x)
             {
                 using NativeArray<CPosition> positions = _players.ToComponentDataArray<CPosition>(Allocator.Temp);
+                allInLot = positions.Length > 0;
                 foreach (CPosition pos in positions)
                 {
                     Vector3 p = pos.Position;
                     // A little slack so the camera starts widening as a player reaches the doorway.
-                    if (p.x >= lot.Min.x - 1f && p.x <= lot.Max.x + 1f && p.z >= lot.Min.z - 1f && p.z <= lot.Max.z + 1f)
-                    {
-                        anyInLot = true;
-                        break;
-                    }
+                    anyInLot |= p.x >= lot.Min.x - 1f && p.x <= lot.Max.x + 1f && p.z >= lot.Min.z - 1f && p.z <= lot.Max.z + 1f;
+                    allInLot &= p.x >= lot.Min.x && p.x <= lot.Max.x && p.z >= lot.Min.z && p.z <= lot.Max.z;
                 }
             }
-            using NativeArray<Entity> points = _points.ToEntityArray(Allocator.Temp);
+            Maintain(_points, anyInLot);
+            // With everyone out in the lot the HQ's own markers leave the frame, so the camera frames the lot (and the
+            // loading bay's start pad, which keeps its own CMaintainInView) instead of the HQ and the lot together.
+            Maintain(_hqPoints, !allInLot);
+            // So does the loading bay's start pad (FM CreateFranchise.CreateStartSelector: CMaintainInView { Radius 4 }).
+            Maintain(_startPad, !allInLot, StartPadRadius);
+        }
+
+        private void Maintain(EntityQuery query, bool maintain, float radius = 0f)
+        {
+            using NativeArray<Entity> points = query.ToEntityArray(Allocator.Temp);
             foreach (Entity point in points)
             {
                 bool has = EntityManager.HasComponent<CMaintainInView>(point);
-                if (anyInLot && !has)
+                if (maintain && !has)
                 {
-                    EntityManager.AddComponentData(point, new CMaintainInView());
+                    EntityManager.AddComponentData(point, new CMaintainInView { Radius = radius });
                 }
-                else if (!anyInLot && has)
+                else if (!maintain && has)
                 {
                     EntityManager.RemoveComponent<CMaintainInView>(point);
                 }
