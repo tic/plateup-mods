@@ -3,8 +3,8 @@
   "description": "FTF milestone D, lines: two trucks with different dishes (truck 0 the run's Salad, truck 1 Burger as a dev dish). Parcels are never left on reserved truck tiles. Volume is raised (40 customers per truck per 100 s) and patience is long, so lines grow: they form in front of each hatch, both bars show, each truck's customers order only its dish, serving advances the line. Arrivals over day 1 match ArrivalRules (2 x 40 = 80). Then days 2 and 3: vanilla's end-of-day summary never opens in a match (milestone E); no table or chair ever exists; customers are still seated and served. Coordinates hard-coded for the current 3-wide x 5-deep truck: the three 'no parcel on truck 0's ... tile' steps and the line position checks (x -1.5..1.5, z -3.6..1.6).",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 90, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
       "baseCustomersPerTruck": 40, "dailyCustomerIncreasePercent": 40, "devTransferChancePercent": -1,
       "devDishTruck0": 0, "devDishTruck1": -1778969928

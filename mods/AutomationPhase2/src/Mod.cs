@@ -12,10 +12,10 @@ namespace AutomationPhase2
 {
     public class Mod : BaseMod
     {
-        public const string MOD_GUID = "gmf.automationphase2";
+        public const string MOD_GUID = "tic.automationphase2";
         public const string MOD_NAME = "Automation: Phase 2";
         public const string MOD_VERSION = "0.1.0";
-        public const string MOD_AUTHOR = "gmf";
+        public const string MOD_AUTHOR = "tic";
         public const string MOD_GAMEVERSION = ">=1.1.0";
 
         public static PlateReturnAppliance PlateReturnAppliance { get; private set; }

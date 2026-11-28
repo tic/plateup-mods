@@ -2,7 +2,7 @@
   "name": "fp-targeting",
   "description": "Chef's Eye View stage 1: view-relative walking at four yaws plus strafes, the host's interaction direction for 8 look directions standing and while strafing, a real Grab/place/Act chop driven by look direction, screenshots of held item, chopping and customers.",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": true } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": true } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

@@ -3,8 +3,8 @@
   "description": "FTF milestone B, 4-truck lot, the largest. Four players round-robin onto trucks 0..3. Checks the lot and every window, line slot, the front door and the customer spawn fit the navmesh box (x -30..10, z -10..10), the camera frames the whole lot by night and by day (screenshots: look at them), the walls of the leftmost truck (player 0, local) at the lot's left edge and toward truck 1, and that customers reach all four windows. Positions come from the game's geometry hook (FtfLotReport.Host, saved as geo).",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 4 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 4 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

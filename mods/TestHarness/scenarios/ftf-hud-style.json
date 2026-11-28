@@ -3,8 +3,8 @@
   "description": "Earned is the host's takings (truck 1 serves its day-1 customer, then spends all its money during service: Earned still shows what it took). FTF HUD in vanilla's look (Hud/Style), 2 trucks at 1280x720 (player 0 dummy on truck 0, player 1 local on truck 1), final day 2, long banner and results. The styled HUD is built from vanilla's UI prefabs (not the IMGUI fallback): truck cards with names, line and reputation; the setup notice; the countdown; the night summary with one row per truck (served, lost, change, reputation, coins taken today), the local truck's row marked; the final day's tag; the tie summary and sudden death; the results (places, winner). Then a normal run: nothing of it shows, and vanilla's own end-of-day summary is photographed for comparison.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 50, "maxReputation": 100, "windowPatienceSeconds": 6, "linePatienceSeconds": 8,
       "baseCustomersPerTruck": 0, "dailyCustomerIncreasePercent": 40, "devTransferChancePercent": 0,
       "finalDay": 2, "devSetupSeconds": 25, "dayBannerSeconds": 10, "resultsSeconds": 12, "countdownSeconds": 3,
@@ -106,7 +106,7 @@
         { "path": "cards[0].rep", "op": "==", "value": "?" }
       ] },
     { "name": "screenshot tie summary", "cmd": "screenshot", "file": "style-summary-tie", "timeout": 20 },
-    { "name": "customers keep coming in sudden death", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 60 },
+    { "name": "customers keep coming in sudden death", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 60 },
     { "name": "setup before sudden death", "cmd": "wait_log", "match": "\\[FTF\\] Phase: setup for day 3 \\(25s\\), sudden death next", "timeout": 20 },
     { "name": "settle", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
     { "name": "sudden death tag in setup", "cmd": "call", "type": "FoodTruckFrenzy.Hud.Style.StyledHud", "method": "Report",
@@ -137,7 +137,7 @@
     { "name": "styled HUD off in HQ", "cmd": "call", "type": "FoodTruckFrenzy.Hud.Style.StyledHud", "method": "Report",
       "expect": [ { "path": "rootActive", "op": "==", "value": false }, { "path": "look", "op": "==", "value": "none" } ] },
 
-    { "name": "next run is a normal one", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false },
+    { "name": "next run is a normal one", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false },
     { "name": "start a normal run", "cmd": "start_run", "seed": "ftftest2", "dish": "Salad", "timeout": 120 },
     { "name": "settle in the normal run", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
     { "name": "no styled HUD in a normal run", "cmd": "call", "type": "FoodTruckFrenzy.Hud.Style.StyledHud", "method": "Report",
@@ -153,17 +153,17 @@
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "no FTF warnings from the HUD style", "cmd": "log", "since": "$mark0.mark", "match": "\\[FTF\\] HUD style: .*(missing|threw|not found)", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
 
-    { "name": "restore the dev toggle to its default (off)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false, "always": true },
-    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
-    { "name": "restore finalDay", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "finalDay", "value": 6, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
-    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
-    { "name": "restore suddenDeathStepSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "suddenDeathStepSeconds", "value": 30, "always": true },
-    { "name": "restore suddenDeathPatienceStepPercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "suddenDeathPatienceStepPercent", "value": 10, "always": true }
+    { "name": "restore the dev toggle to its default (off)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false, "always": true },
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore finalDay", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "finalDay", "value": 6, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
+    { "name": "restore suddenDeathStepSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "suddenDeathStepSeconds", "value": 30, "always": true },
+    { "name": "restore suddenDeathPatienceStepPercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "suddenDeathPatienceStepPercent", "value": 10, "always": true }
   ]
 }

@@ -4,8 +4,8 @@
   "mods": [ "FoodTruckFrenzy", "AutomationPhase2" ],
   "allowLog": [ "Assigning fallback side prefab" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2, "devSetupSeconds": 900, "baseCustomersPerTruck": 0 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2, "devSetupSeconds": 900, "baseCustomersPerTruck": 0 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
@@ -49,7 +49,7 @@
     { "name": "match still running", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "ended", "op": "==", "value": false } ] },
     { "name": "screenshot night 3", "cmd": "screenshot", "file": "shop-night3", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
   ]
 }

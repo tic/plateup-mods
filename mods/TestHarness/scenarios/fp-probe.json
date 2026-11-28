@@ -2,7 +2,7 @@
   "name": "fp-probe",
   "description": "Chef's Eye View stage 0 + first look: HQ and night stay top-down, probe camera/rigidbody/wall heights, first person at day start, screenshots at four yaws, pitches and eye heights, toggle off/on, back to top-down at night.",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": true } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": true } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

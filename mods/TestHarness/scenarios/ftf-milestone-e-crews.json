@@ -3,8 +3,8 @@
   "description": "FTF milestone E, crews and spectators: 3 trucks, 4 players (player 0 dummy and player 3 dummy on truck 0, player 1 local on truck 1, player 2 dummy on truck 2). Day 1 starts through the harness's start_day (FTF treats vanilla's start-day trigger as 'skip the setup'). A serve on the local player's truck shows a green +1. A truck that loses one of two players carries on and the player comes back to it. At night: a player leaving while carrying an appliance gets it put back in their truck (not vanilla's item return in the customer area); both players of truck 0 leaving and one coming back within the grace period keeps it in. A player joining after the roster closed spectates (no vanilla CIsInteractor, crane view) and can't pick up the appliance a crew member then picks up from the same tile. Truck 0 eliminated: its player spectates, the appliance it carried is put down, the truck goes dark, the match goes on; a truck-0 player rejoining spectates. Truck 2's only player leaving makes it inert for the grace period, then it is eliminated and truck 1 wins. Back in HQ every player can interact again.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 3, "startingReputation": 50, "maxReputation": 100, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
       "baseCustomersPerTruck": 0, "devTransferChancePercent": 0, "finalDay": 6, "devSetupSeconds": 600, "dayBannerSeconds": 3,
       "resultsSeconds": 6, "crewLeftGraceSeconds": 12, "devDishTruck0": 0, "devDishTruck1": 0, "devDishTruck2": 0
@@ -132,15 +132,15 @@
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "no ignored ordering attributes", "cmd": "log", "match": "Ignoring invalid \\[Update", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
 
-    { "name": "restore truckCount", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
-    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
-    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
-    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true }
+    { "name": "restore truckCount", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
+    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true }
   ]
 }

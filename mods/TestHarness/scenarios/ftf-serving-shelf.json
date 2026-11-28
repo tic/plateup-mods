@@ -3,8 +3,8 @@
   "description": "User decisions 2026-11-26, the serving shelf (2-truck court lot, Salad): each truck's serving hatch is a thin shelf on the ring tile outside its window (not on the inside tile); the inside tile at the window is free; the window customer stands in the shelf's tile right at it; a crew member serves from the inside tile through the window, and another serve is put on the shelf from the ring tile beside it. Screenshots: the shelf with its customer, and after the ring serve.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "baseCustomersPerTruck": 20, "devTransferChancePercent": 0, "devDishTruck0": 0, "devDishTruck1": 0 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "baseCustomersPerTruck": 20, "devTransferChancePercent": 0, "devDishTruck0": 0, "devDishTruck1": 0 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
@@ -43,10 +43,10 @@
     { "name": "served from the ring", "cmd": "wait_log", "match": "\\[FTF\\] Served truck 0", "timeout": 20 },
     { "name": "screenshot after the ring serve", "cmd": "screenshot", "file": "shelf-ring-serve", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore match", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
+    { "name": "restore match", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
   ]
 }

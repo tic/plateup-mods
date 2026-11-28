@@ -266,7 +266,7 @@ Until M1 exists, an FTF match is any run started while **FTF Features → "Next 
 
 | # | Milestone | Status | Contents |
 |---|---|---|---|
-| M0a | Foundations | **Built** | Project scaffold, run lock with the dev match toggle, `FtfConfig` (all numbers in KitchenLib's preference file `gmf.foodtruckfrenzy.config`), DevUI tab "Food Truck Frenzy" |
+| M0a | Foundations | **Built** | Project scaffold, run lock with the dev match toggle, `FtfConfig` (all numbers in KitchenLib's preference file `tic.foodtruckfrenzy.config`), DevUI tab "Food Truck Frenzy" |
 | M0b | Match state and reputation rules | **Built** | `SFtfMatch`, one `CFtfTruck` + `CFtfReputation` entity per truck (count from config, 2–4). Served (+1, cap 100) and walk-away events (Q-B: −10 and move to another live truck, then −5 and leave) applied to trucks and `CFtfCustomer`. Elimination at 0. Match ends at once when one truck is left (Q-C), interim vanilla game-over screen. Vanilla lives suppressed. Testable now only through the dev tab's buttons |
 | M0c | No cards | **Built** | `RemoveCardOptions` drops every card option before the popup |
 | M0d | To-go serving, data side | **Built** | Every item's `DirtiesTo` cleared during an FTF match and restored on leaving it, so nothing dirty comes back. No to-go box art yet |

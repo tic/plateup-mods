@@ -3,8 +3,8 @@
   "description": "FTF milestone F starting kits on the 4-truck lot, one crew member per truck (players 0, 2, 3 dummies, player 1 local), four different dishes: Pizza (the pool's largest kit, 9), Fajitas (8), Salad (the run's dish, 6), Steak (5). Each truck gets exactly its own kit, unpacked on its kit tiles, every kit appliance with a free orthogonal side, nothing on the aisle, door, ready-pad or shop-stand tiles, one to-go dispenser each, no vanilla parcel left, 3 letters each. By day truck 0's crew takes an ingredient from each of its four providers (three kitchen corners and one apron tile) and puts it back (at night a grab would lift the appliance). Screenshots by night and by day.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 4, "devDishTruck0": 550743424, "devDishTruck1": 544487102, "devDishTruck2": 0, "devDishTruck3": -959076098,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 0
     }
@@ -70,11 +70,11 @@
     { "name": "no unenforced system order", "cmd": "log", "since": "$mark0.mark", "match": "Ignoring invalid", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "FTF warnings", "cmd": "log", "since": "$mark0.mark", "match": "\\[FTF\\].*(No free tile|no tile|left out|has no free tile|not booked)", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore truckCount", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
-    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
-    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
-    { "name": "restore devDishTruck3", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck3", "value": 0, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
+    { "name": "restore truckCount", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
+    { "name": "restore devDishTruck3", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck3", "value": 0, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
   ]
 }

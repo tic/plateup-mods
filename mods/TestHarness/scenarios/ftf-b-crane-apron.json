@@ -3,8 +3,8 @@
   "description": "FTF milestone B, 2-truck lot. Player 0 (local) crews truck 0; positions come from the game's geometry hook (FtfLotReport.Host, saved as geo). (1) No vanilla table or chairs in a match. (2) Advanced build (crane) mode at night, if this save has the upgrade: hold Ping (secondary2) to enter, fly out of the area, check what confinement does.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

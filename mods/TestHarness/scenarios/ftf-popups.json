@@ -3,8 +3,8 @@
   "description": "User decisions 2026-11-26 on the match popups (2 trucks, Salad, reputation 50 so a serve shows +1). A serve at truck 0: in the same dump both popups exist with their views, coins left and reputation right (3.4 apart along the screen), same height and depth, neither over the kitchen, each living about a second; 1.5 s later both are gone. A loss (test hook, the same Create path every reputation change takes) shows alone over the hatch (over the window for a side-facing truck), not over the kitchen and is gone 1.5 s later. Screenshot with the serve's pair visible.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2, "startingReputation": 50, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "baseCustomersPerTruck": 20, "devTransferChancePercent": 0, "devDishTruck0": 0, "devDishTruck1": 0 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2, "startingReputation": 50, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "baseCustomersPerTruck": 20, "devTransferChancePercent": 0, "devDishTruck0": 0, "devDishTruck1": 0 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
@@ -50,11 +50,11 @@
     { "name": "loss popup gone", "cmd": "wait_entities", "all": [ "CMoneyPopup" ], "max": 0, "timeout": 1 },
     { "name": "popup timing logged", "cmd": "log", "since": "$mark0.mark", "match": "\\[FTF\\] Reputation popup animation: .* -> 1\\.0s on screen", "expect": [ { "path": "count", "op": ">=", "value": 1 } ] },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore match", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false, "always": true },
-    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
+    { "name": "restore match", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false, "always": true },
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
   ]
 }

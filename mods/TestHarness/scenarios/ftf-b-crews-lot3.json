@@ -3,8 +3,8 @@
   "description": "FTF milestone B, 3-truck lot (x -9..9; trucks' centre columns -7, 0, 7; outers x -9..-5, -2..2, 5..9, z 2..10). Starts solo (trucks 1 and 2 uncrewed), then late joiners mid-match (round-robin slots 1, 2, 3 -> trucks 1, 2, 0), then player 1 leaves and a player rejoins (the harness reuses the freed scripted-player ID, so the roster should match by player ID). Night and day screenshots.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 3 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 3 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

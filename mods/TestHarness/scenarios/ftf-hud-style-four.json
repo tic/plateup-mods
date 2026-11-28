@@ -3,8 +3,8 @@
   "description": "FTF HUD in vanilla's look with 4 trucks (players 0-2 dummies, player 3 local), at 4:3 (1024x768) and 16:9 (1280x720): four truck cards fit between the screen edges under vanilla's day bar, money box and day label; truck 2 eliminated during setup shows dimmed with OUT on its card and in the night summary; the local truck's summary row is marked; the results list four places.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 4, "startingReputation": 80, "maxReputation": 100, "windowPatienceSeconds": 120, "linePatienceSeconds": 120,
       "baseCustomersPerTruck": 0, "devTransferChancePercent": 0, "finalDay": 3, "devSetupSeconds": 60, "dayBannerSeconds": 14,
       "resultsSeconds": 12, "countdownSeconds": 3, "crewLeftGraceSeconds": 30
@@ -63,16 +63,16 @@
     { "name": "screenshot results 16:9", "cmd": "screenshot", "file": "style4-results-169", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
 
-    { "name": "restore the dev toggle to its default (off)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false, "always": true },
-    { "name": "restore default truckCount", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
-    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
-    { "name": "restore finalDay", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "finalDay", "value": 6, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
-    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true }
+    { "name": "restore the dev toggle to its default (off)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false, "always": true },
+    { "name": "restore default truckCount", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore finalDay", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "finalDay", "value": 6, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore dayBannerSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "dayBannerSeconds", "value": 5, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true }
   ]
 }

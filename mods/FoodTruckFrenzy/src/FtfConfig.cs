@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FoodTruckFrenzy
 {
     // Every tunable FTF number. Stored through a KitchenLib PreferenceManager of its own, so the values live in
-    // KitchenLib's preference file for "gmf.foodtruckfrenzy.config" and can be edited there (the roadmap's
+    // KitchenLib's preference file for "tic.foodtruckfrenzy.config" and can be edited there (the roadmap's
     // "config file"). In game: the setup timer and final day in "Food Truck Frenzy Match" (Lobby/MatchSettingsMenu.cs) and the dev menu's dev-match dishes.
     public static class FtfConfig
     {

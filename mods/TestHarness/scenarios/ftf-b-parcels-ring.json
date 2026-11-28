@@ -3,8 +3,8 @@
   "description": "FTF milestone B, 2-truck lot, vanilla 'letters spawn inside' at its default (on; the harness can't change vanilla preferences). Player 0 (local) crews truck 0. Since milestone F vanilla parcels are dropped in a match, so FTF's test hook posts three counter parcels on truck 0's back-door apron tile (a reserved tile) and MoveLettersIntoTrucks has to move them. Checks where parcels land (never on a reserved tile: hatch row and stand row of the kitchen, back door, apron back row with the ready pad), that they open and day 1 starts, the start-day warnings, then ring clearing: the appliance on the apron's front-left tile is carried onto the ring at night and must be gone at day start, the rest (apron and kitchen) must stay. Positions come from the game's geometry hook (FtfLotReport.Host, saved as geo).",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

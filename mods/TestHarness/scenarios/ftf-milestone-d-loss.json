@@ -3,8 +3,8 @@
   "description": "FTF milestone D, losing customers: both bars are short (8 s) and nobody serves, so window and line bars expire. The transfer chance is forced to 100% (devTransferChancePercent, tests only), so every first loss moves the customer to the other truck. Checks: a window loss transfers and costs -10, a transferred customer is seated at the other truck and can be served there, a transferred customer lost again leaves and costs -5, the line bar expires too, every loss is one event (log count = LostTotal), and at closing nobody new arrives and the day ends on its own once the lines are gone. Reputation starts at 1000 so nobody is eliminated.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 1000, "maxReputation": 1000, "windowPatienceSeconds": 8, "linePatienceSeconds": 8,
       "baseCustomersPerTruck": 12, "dailyCustomerIncreasePercent": 40, "devTransferChancePercent": 100,
       "devDishTruck0": 0, "devDishTruck1": 0
@@ -54,11 +54,11 @@
       "expect": [ { "path": "entities[0].CFtfLine.LostTotal", "op": "==", "value": "$lost1.count" } ] },
     { "name": "screenshot night", "cmd": "screenshot", "file": "d-loss-night", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$daymark.mark", "errors": true, "save": "errors", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore startingReputation (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore maxReputation (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "maxReputation", "value": 100, "always": true },
-    { "name": "restore windowPatienceSeconds (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore baseCustomersPerTruck (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devTransferChancePercent (preferences outlive the scenario)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
+    { "name": "restore startingReputation (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore maxReputation (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "maxReputation", "value": 100, "always": true },
+    { "name": "restore windowPatienceSeconds (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devTransferChancePercent (preferences outlive the scenario)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
   ]
 }

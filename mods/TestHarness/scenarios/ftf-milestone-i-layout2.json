@@ -3,8 +3,8 @@
   "description": "FTF milestone I, 2-truck court layout (user decision 2026-11-26): truck 0 left of the court facing +x, truck 1 right of it facing -x, both standing along z, customers in from the bottom. Pins the design's coordinates (docs/GAME_INTERNALS.md 'Lot layouts'), then checks kits and shop letters in the rotated trucks, confinement, a kit appliance used in a rotated truck, lines forming in the court and a customer served at each vertical truck's window.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 90, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
       "baseCustomersPerTruck": 40, "dailyCustomerIncreasePercent": 40, "devTransferChancePercent": -1,
       "devDishTruck0": 0, "devDishTruck1": 0

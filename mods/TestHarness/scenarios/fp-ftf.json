@@ -3,9 +3,9 @@
   "description": "Chef's Eye View coexisting with Food Truck Frenzy (its bin DLL as is): an FTF dev match with one remote dummy (truck 0) and one local player (truck 1). First person stays off at night, turns on by day for the one local player, aims where it looks inside the truck (the truck's serving hatch), places a plate there, and nothing throws.",
   "mods": [ "FoodTruckFrenzy", "ChefsEyeView" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300 },
-    "gmf.chefseyeview": { "firstPerson": true }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300 },
+    "tic.chefseyeview": { "firstPerson": true }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

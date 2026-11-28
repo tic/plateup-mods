@@ -3,8 +3,8 @@
   "description": "FTF milestone F, the real two-truck economy test (2 trucks: truck 0 Hot Dogs crewed by player 0, a dummy; truck 1 Burgers crewed by player 1, local). Night 0: each truck has its own unpacked kit (standard four + its dish's providers), vanilla's parcels and the booking-desk letter are dropped, each truck gets 3 blueprint letters on its own shop tiles, nothing removed is offered, no hatch is affected by another truck's appliance, the shared money is 0. Day 1: both crews cook their dish from their own kit (plate from their dispenser on their counter, bun from their source, raw meat from their source cooked on their hob, plated, served at their hatch); each payment goes to that truck only, the shared money stays 0, the payment popup is shown only to its own team, the money HUD shows the local truck's money. Night 1: a letter its truck can't afford doesn't sell; truck 0 rerolls with its own money and cost (10, then 20; a second reroll it can't afford doesn't happen) while truck 1's letters and cost are untouched; each truck buys a letter with exactly its price, the other truck's money unchanged; a crew member can't reach the other truck's shop. Day 2: unbought letters are gone, bought appliances are put down in their own truck.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 100, "devDishTruck0": 1626323920, "devDishTruck1": -1778969928,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "devTransferChancePercent": 0
     }
@@ -263,12 +263,12 @@
     { "name": "no unenforced system order", "cmd": "log", "since": "$mark0.mark", "match": "Ignoring invalid", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "FTF warnings", "cmd": "log", "since": "$mark0.mark", "match": "\\[FTF\\].*(No free tile|no tile|not booked|left out|no to-go dispenser|has no free tile)", "always": true, "save": "warnings", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
-    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true }
   ]
 }

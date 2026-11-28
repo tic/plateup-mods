@@ -156,7 +156,7 @@ Scenario format: JSON (PowerShell reads it natively with `ConvertFrom-Json`; no 
 ```json
 {
   "name": "ftf-confinement",
-  "prefs": { "gmf.foodtruckfrenzy": { "devMatchNextRun": true }, "gmf.foodtruckfrenzy.config": { "truckCount": 2 } },
+  "prefs": { "tic.foodtruckfrenzy": { "devMatchNextRun": true }, "tic.foodtruckfrenzy.config": { "truckCount": 2 } },
   "steps": [
     { "cmd": "new_game" },
     { "cmd": "wait_scene", "scene": "Franchise", "timeout": 60 },

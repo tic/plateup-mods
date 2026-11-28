@@ -2,7 +2,7 @@
   "name": "fp-service",
   "description": "Chef's Eye View stages 2-4 in a day of service: held item out of the way, target marker on counter and floor, hold-to-peek (vanilla movement and aim while peeking, yaw kept), day sky, indicators turned to the eye (bell, order bubbles, progress bar, ping; compared with turning off), the ticket rail and edge markers, then everything restored when first person turns off.",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": true } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": true } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

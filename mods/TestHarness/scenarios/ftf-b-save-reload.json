@@ -3,8 +3,8 @@
   "description": "FTF milestone B (updated for milestone E: matches are never saved), 2-truck lot. Player 0 (dummy) crews truck 0, player 1 (local) crews truck 1; positions come from the game's geometry hook (FtfLotReport.Host, saved as geo). Day 1 starts with its morning save skipped, then restart_day is refused (there is no save to go back to): trucks, crews, the lot tag and confinement hold, the day goes on. Then day 1 runs to night (no end-of-day summary), and day 2 starts and is checked again.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2, "devSetupSeconds": 3600 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2, "devSetupSeconds": 3600 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

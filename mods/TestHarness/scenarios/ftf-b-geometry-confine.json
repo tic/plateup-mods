@@ -5,10 +5,10 @@
                  "FoodTruckFrenzy"
              ],
     "prefs":  {
-                  "gmf.foodtruckfrenzy":  {
+                  "tic.foodtruckfrenzy":  {
                                               "match":  true
                                           },
-                  "gmf.foodtruckfrenzy.config":  {
+                  "tic.foodtruckfrenzy.config":  {
                                                      "truckCount":  2
                                                  }
               },

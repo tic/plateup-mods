@@ -3,8 +3,8 @@
   "description": "FTF milestone D, inert and eliminated trucks: 3 trucks and 2 players, so truck 2 is uncrewed: it gets no customers and the day's volume counts 2 trucks. A third player joining mid-match spectates (milestone E: the roster closes when day 1 starts) and truck 2 stays inert. Truck 0 is eliminated by setting its reputation to 0 (FtfDevMenu.SetReputation, the dev menu's test hook): its line and window customers leave at no cost and it gets no more; since the never-crewed truck 2 is no opponent, truck 1 wins at once.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 3, "startingReputation": 100, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
       "baseCustomersPerTruck": 30, "devTransferChancePercent": -1, "devDishTruck0": 0, "devDishTruck1": 0, "devDishTruck2": 0
     }

@@ -274,7 +274,7 @@ namespace FoodTruckFrenzy.Economy
 
         private static string Ap2(string name)
         {
-            KitchenLib.Customs.CustomGameDataObject gdo = ShopRules.FindModGdo("gmf.automationphase2", name);
+            KitchenLib.Customs.CustomGameDataObject gdo = ShopRules.FindModGdo("tic.automationphase2", name);
             if (gdo == null)
             {
                 return "absent";

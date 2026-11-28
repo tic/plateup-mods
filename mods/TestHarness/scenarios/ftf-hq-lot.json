@@ -2,7 +2,7 @@
   "name": "ftf-hq-lot",
   "description": "FTF milestone A leftover, the HQ parking lot as built (12 deep since milestone G): lot and view built with the loading-bay wall opened, the rolled-up shutter, the vanilla start pad's fill and border still drawn (ShutterProbe once hid the fill), a local player walks out through the opening, the camera follows (lot markers in view) and frames only the lot once every player is out (HQ markers out of view), the far fence, both side fences and a parked truck stop a walking player, and walking back in restores the HQ framing. Lobby: both players in one truck's zone is refused (NeedTwoTrucks, status sign says so). Screenshots: HQ with one player out, everyone out, back inside.",
   "mods": [ "FoodTruckFrenzy" ],
-  "prefs": { "gmf.foodtruckfrenzy": { "match": false } },
+  "prefs": { "tic.foodtruckfrenzy": { "match": false } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

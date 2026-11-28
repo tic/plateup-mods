@@ -3,15 +3,15 @@
   "description": "FTF must not touch normal runs. Run it after an FTF scenario in the same game process (-Scenario a.json,ftf-b-normal-after.json). The dev toggle is off: a seeded Salad run must show no FTF match lines, no lot, no FTF components on players or anywhere else, the vanilla layout and setting, and play day 1 into night with no errors.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": false },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+    "tic.foodtruckfrenzy": { "match": false },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
     { "name": "HQ: camera zoom-out cap and far clip are vanilla, no FTF camera active", "cmd": "call", "type": "FoodTruckFrenzy.Lot.MatchCamera", "method": "CameraReport", "save": "camera_hq",
       "expect": [ { "path": "", "op": "matches", "value": "^maxDistance 40, farClip (?!250)[0-9.]+, active 0" } ] },
-    { "name": "toggle is off", "cmd": "prefs", "mod": "gmf.foodtruckfrenzy", "save": "prefs" },
+    { "name": "toggle is off", "cmd": "prefs", "mod": "tic.foodtruckfrenzy", "save": "prefs" },
     { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
     { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
     { "name": "HQ: no crew tags on players", "cmd": "dump", "what": "entities", "all": [ "CFtfCrew" ], "save": "hq_crews", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },

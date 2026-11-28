@@ -2,7 +2,7 @@
   "name": "fp-off",
   "description": "Chef's Eye View installed but its preference off: the run must behave like vanilla (top-down camera, stick right walks world +x, the host aims along the stick, nothing hidden, no errors).",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": false } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": false } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

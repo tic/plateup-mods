@@ -2,7 +2,7 @@
   "name": "fp-hob",
   "description": "Chef's Eye View alerts from a hob: a seeded Steak run with patience loss off (vanilla SCheatNoPatienceDecrease, so no customer can end the day in a game over), a steak left on the hob until it really burns. The rail's BURNING alert must appear exactly when vanilla's progress bar shows its warning sign, with an edge marker when looking away; then the FIRE alert. Asserts no game over happened.",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": true } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": true } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

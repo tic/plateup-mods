@@ -2,7 +2,7 @@
   "name": "fp-smooth",
   "description": "Chef's Eye View frame pacing: CEVSmooth records every frame while the look turns at a steady rate (standing, then walking in a circle) with first person on, the same walk with the first version's eye smoothing (to show the metric catches judder), then with first person switched off as the baseline. Checks CEV's per-frame cost and spikes, hitches, camera yaw steps, eye speed regularity, the view registry, and the mouse cursor (hidden and locked in first person, vanilla under a menu, a popup, a peek and with first person off).",
   "mods": [ "ChefsEyeView" ],
-  "prefs": { "gmf.chefseyeview": { "firstPerson": true } },
+  "prefs": { "tic.chefseyeview": { "firstPerson": true } },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
     { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },

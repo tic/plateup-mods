@@ -18,7 +18,7 @@ Game internals behind these features (schedule, patience, customer colour, views
 - A large tilted placard (bold black text on white) hanging from the desk's front edge shows the next fee. While the countdown runs the bar uses vanilla's burn style (yellow-to-red flashing with the warning icon, but a clock icon instead of the flame; hidden when idle) and the microwave interior pulses purple and green.
 - The fee starts at **250** and rises by **250** with each use, for the whole run. You can't start it if you can't pay the next fee: it still highlights, but Act does nothing and `Player.log` shows `[ARM] Time Machine Act ignored: the next use costs X, the restaurant has Y`. Other rejected presses (feature off for the run, not service or practice) log the reason the same way.
 - The fee is charged **after** the reload. The reload brings back the start-of-day money, which can be less than you had when you used it. If so, the charge is capped at what you have, so money never goes below 0.
-- The use count and any unpaid fee live outside the save, in `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\ModData\gmf.advancedrestaurantmechanics\timemachine.txt`. Each line holds a run ID, the use count and the unpaid fee. The run ID comes from ARM's run lock (`SARMFeatures.RunId`), which is in the save, so it survives the reload.
+- The use count and any unpaid fee live outside the save, in `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\ModData\tic.advancedrestaurantmechanics\timemachine.txt`. Each line holds a run ID, the use count and the unpaid fee. The run ID comes from ARM's run lock (`SARMFeatures.RunId`), which is in the save, so it survives the reload.
 
 ## AI Booking Desk
 

@@ -47,8 +47,8 @@ namespace FoodTruckFrenzy.Economy
         // Mod appliances removed without referencing the mod: (mod ID, UniqueNameID) through KitchenLib's registry.
         private static readonly (string Mod, string Name, string Reason)[] ModRemove =
         {
-            ("gmf.automationphase2", "PlateReturn", "AP2 Plate Return (dishes)"),
-            ("gmf.automationphase2", "GarbageDisposal", "AP2 Garbage Disposal (washing up)"),
+            ("tic.automationphase2", "PlateReturn", "AP2 Plate Return (dishes)"),
+            ("tic.automationphase2", "GarbageDisposal", "AP2 Garbage Disposal (washing up)"),
         };
 
         // Distance in tiles between two teams' kitchens or aprons on the lot (ring, buffer, ring), below which a tile-range

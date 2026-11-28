@@ -3,8 +3,8 @@
   "description": "FTF milestone B, 2-truck lot: an appliance on the apron works by day. Player 0 (local) crews truck 0; positions come from the game's geometry hook (FtfLotReport.Host, saved as geo). Milestone F: vanilla parcels no longer come (each truck's kit is unpacked), so FTF's test hook posts a plate-stack parcel (appliance 1313469794) on truck 0's back-door apron tile; FTF moves it to the apron's first free tile, player 0 opens it, day 1 starts and player 0 takes a plate from it standing on the apron's back row.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

@@ -5,10 +5,10 @@ namespace DevTools
 {
     public class Mod : BaseMod
     {
-        public const string MOD_GUID = "gmf.devtools";
+        public const string MOD_GUID = "tic.devtools";
         public const string MOD_NAME = "Dev Tools";
         public const string MOD_VERSION = "0.1.0";
-        public const string MOD_AUTHOR = "gmf";
+        public const string MOD_AUTHOR = "tic";
         public const string MOD_GAMEVERSION = ">=1.1.0";
 
         public Mod() : base(MOD_GUID, MOD_NAME, MOD_AUTHOR, MOD_VERSION, MOD_GAMEVERSION, Assembly.GetExecutingAssembly())

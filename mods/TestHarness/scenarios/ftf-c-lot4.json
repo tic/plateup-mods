@@ -5,10 +5,10 @@
                  "FoodTruckFrenzy"
              ],
     "prefs":  {
-                  "gmf.foodtruckfrenzy":  {
+                  "tic.foodtruckfrenzy":  {
                                               "match":  true
                                           },
-                  "gmf.foodtruckfrenzy.config":  {
+                  "tic.foodtruckfrenzy.config":  {
                                                      "truckCount":  4,
                                                      "startingReputation":  90,
                                                      "windowPatienceSeconds":  120,
@@ -672,28 +672,28 @@
                   {
                       "name":  "losses cost nothing from now on (so short patience cannot eliminate a truck and end the match)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "customerLostPenalty",
                       "value":  0
                   },
                   {
                       "name":  "transferred losses cost nothing either",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "transferredCustomerLostPenalty",
                       "value":  0
                   },
                   {
                       "name":  "short window and line patience from now on",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "windowPatienceSeconds",
                       "value":  5
                   },
                   {
                       "name":  "short line patience",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "linePatienceSeconds",
                       "value":  5
                   },
@@ -1013,7 +1013,7 @@
                   {
                       "name":  "restore default truckCount (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "truckCount",
                       "value":  2,
                       "always":  true
@@ -1021,7 +1021,7 @@
                   {
                       "name":  "restore default startingReputation (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "startingReputation",
                       "value":  100,
                       "always":  true
@@ -1029,7 +1029,7 @@
                   {
                       "name":  "restore default windowPatienceSeconds (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "windowPatienceSeconds",
                       "value":  60,
                       "always":  true
@@ -1037,7 +1037,7 @@
                   {
                       "name":  "restore default linePatienceSeconds (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "linePatienceSeconds",
                       "value":  75,
                       "always":  true
@@ -1045,7 +1045,7 @@
                   {
                       "name":  "restore default baseCustomersPerTruck (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "baseCustomersPerTruck",
                       "value":  5,
                       "always":  true
@@ -1053,7 +1053,7 @@
                   {
                       "name":  "restore default devTransferChancePercent (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "devTransferChancePercent",
                       "value":  -1,
                       "always":  true
@@ -1061,7 +1061,7 @@
                   {
                       "name":  "restore default customerLostPenalty (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "customerLostPenalty",
                       "value":  10,
                       "always":  true
@@ -1069,7 +1069,7 @@
                   {
                       "name":  "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
                       "cmd":  "set_pref",
-                      "mod":  "gmf.foodtruckfrenzy.config",
+                      "mod":  "tic.foodtruckfrenzy.config",
                       "key":  "transferredCustomerLostPenalty",
                       "value":  5,
                       "always":  true

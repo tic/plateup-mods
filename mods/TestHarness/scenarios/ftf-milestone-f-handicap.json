@@ -3,8 +3,8 @@
   "description": "FTF milestone F uneven teams (roadmap 'Uneven teams'): 3 players, round robin, so truck 0 (Salad) has 2 crew and truck 1 (Burgers) 1. A serve at the solo truck earns twice the reputation (+2, its popup shows +2) and twice the money (price x2); a serve at the duo earns +1 and the price. When player 2 leaves (truck 0 down to 1 crew) the handicap is recalculated at once: truck 1's next serve earns +1 and the price.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 2, "startingReputation": 50, "devDishTruck0": 0, "devDishTruck1": -1778969928,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 4, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "devTransferChancePercent": 0,
       "crewLeftGraceSeconds": 120
@@ -57,13 +57,13 @@
       "expect": [ { "path": "entities[0].CFtfReputation.Value", "op": "==", "value": 53 }, { "path": "entities[0].CFtfMoney.Amount", "op": "==", "value": 9 } ] },
     { "name": "match still running", "cmd": "call", "type": "FoodTruckFrenzy.Match.FtfPhases", "method": "Report", "expect": [ { "path": "ended", "op": "==", "value": false } ] },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
-    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
-    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
-    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
-    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true }
+    { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "startingReputation", "value": 100, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true }
   ]
 }

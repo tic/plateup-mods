@@ -130,7 +130,7 @@ JSON. The runner reads it with `ConvertFrom-Json`.
 {
   "name": "example",
   "mods": ["FoodTruckFrenzy"],
-  "prefs": { "gmf.foodtruckfrenzy": { "match": true } },
+  "prefs": { "tic.foodtruckfrenzy": { "match": true } },
   "allowLog": ["SomeKnownHarmlessException"],
   "steps": [
     { "name": "new game", "cmd": "new_game" },

@@ -3,8 +3,8 @@
   "description": "FTF milestone B: a 2-truck dev match with 2 scripted players. Waits for day 1 setup, screenshots, dumps the trucks, crews and player positions, then checks confinement two ways: player 0 (dummy) is teleported into the customer area and must be put back on its truck's spawn by FTF's ConfinePlayers; player 1 (local) walks toward the customer area, out the back door and off the lot's side and must be stopped by the walls. Every position comes from the game (FtfLotReport.Host, saved as geo), so a geometry change needs no edit here.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": { "truckCount": 2 }
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": { "truckCount": 2 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },

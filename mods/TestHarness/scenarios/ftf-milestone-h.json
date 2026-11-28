@@ -3,8 +3,8 @@
   "description": "FTF milestone H on a 4-truck dev match (Burgers, Steak, Pizza, Fish) with 2 players: every truck gets a distinct pun name from its dish's list, a nameplate (hidden: the rename spot) in front of its sign, nothing may be put down on that spot, and a body in its colour with its name on its sign drawn on this machine. Renaming through vanilla's nameplate answer (NameplateView.ResponseData, injected where a client's text box would send it): accepted in setup and carried by the HUD and the truck body; another truck's name and a blank name refused; by day the nameplate is not interactive and a late answer changes nothing. To-go look: a plate in hand is a cardboard tray, the four dispensers are boxes. Truck 1's player leaves: truck 1 goes dark. Then the match ends, and in a normal run the plate is a plate again. Screenshots at night, by day, with a dark truck, and in the normal run.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 4, "devSetupSeconds": 600, "resultsSeconds": 4, "crewLeftGraceSeconds": 3, "baseCustomersPerTruck": 0,
       "devDishTruck0": -1778969928, "devDishTruck1": -959076098, "devDishTruck2": 550743424, "devDishTruck3": 1743900205
     }
@@ -71,7 +71,7 @@
     { "name": "every body shows its name", "cmd": "call", "type": "FoodTruckFrenzy.Identity.IdentityTestHooks", "method": "Check", "expect": [ { "path": "bodiesShowNames", "op": "==", "value": true } ] },
     { "name": "screenshot night", "cmd": "screenshot", "file": "h-night", "timeout": 20 },
 
-    { "name": "customers come by day (for the window screenshot)", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5 },
+    { "name": "customers come by day (for the window screenshot)", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5 },
     { "name": "no patience loss", "cmd": "singleton", "type": "SCheatNoPatienceDecrease" },
     { "name": "start day 1", "cmd": "start_day", "timeout": 30 },
     { "name": "wait for the day", "cmd": "wait_until", "what": "scene", "path": "isDay", "value": true, "timeout": 20 },
@@ -98,7 +98,7 @@
     { "name": "match over", "cmd": "wait_log", "match": "\\[FTF\\] Match over\\. Winner: truck 0", "timeout": 20 },
     { "name": "back to HQ", "cmd": "wait_scene", "scene": "Franchise", "timeout": 120 },
 
-    { "name": "dev toggle off", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false },
+    { "name": "dev toggle off", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false },
     { "name": "a normal run", "cmd": "start_run", "seed": "ftftest2", "dish": "Salad", "timeout": 120 },
     { "name": "a plate in p0's hands (normal run)", "cmd": "create_item", "item": "Plate", "player": 0, "timeout": 10 },
     { "name": "settle 4", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
@@ -107,15 +107,15 @@
     { "name": "screenshot normal run", "cmd": "screenshot", "file": "h-normal", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
 
-    { "name": "restore match", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy", "key": "match", "value": false, "always": true },
-    { "name": "restore truckCount", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
-    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
-    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
-    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
-    { "name": "restore devDishTruck2", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck2", "value": 0, "always": true },
-    { "name": "restore devDishTruck3", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devDishTruck3", "value": 0, "always": true }
+    { "name": "restore match", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy", "key": "match", "value": false, "always": true },
+    { "name": "restore truckCount", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "resultsSeconds", "value": 15, "always": true },
+    { "name": "restore crewLeftGraceSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "crewLeftGraceSeconds", "value": 30, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck1", "value": 0, "always": true },
+    { "name": "restore devDishTruck2", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck2", "value": 0, "always": true },
+    { "name": "restore devDishTruck3", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devDishTruck3", "value": 0, "always": true }
   ]
 }

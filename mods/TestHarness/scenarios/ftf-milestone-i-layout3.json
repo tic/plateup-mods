@@ -3,8 +3,8 @@
   "description": "FTF milestone I, 3-truck court layout: the 2-truck layout plus truck 2 across the top of the court, horizontal, window facing down; RingGap above the side trucks (the court is too narrow to hold it between them); its line runs down from its window above the side trucks' lines. Pins the coordinates, then lines form for all three trucks and a customer is served at the top truck's window and at a side truck's.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": true },
-    "gmf.foodtruckfrenzy.config": {
+    "tic.foodtruckfrenzy": { "match": true },
+    "tic.foodtruckfrenzy.config": {
       "truckCount": 3, "startingReputation": 90, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
       "baseCustomersPerTruck": 40, "dailyCustomerIncreasePercent": 40, "devTransferChancePercent": -1,
       "devDishTruck0": 0, "devDishTruck1": 0
@@ -84,6 +84,6 @@
     { "name": "screenshot served", "cmd": "screenshot", "file": "i3-served", "timeout": 20 },
     { "name": "FTF warnings since day 1", "cmd": "log", "since": "$day1mark.mark", "match": "\\[FTF\\].*(not arriving|still leaving|No free tile|gets no customers|don't fit)", "save": "warnings", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore default truckCount", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true }
+    { "name": "restore default truckCount", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "truckCount", "value": 2, "always": true }
   ]
 }

@@ -3,8 +3,8 @@
   "description": "FTF milestone G with four players and four trucks, dev toggle off. Each player carries a different card (Tacos, Pizza, Salad, Hot Dogs) to its own truck's pedestal and stands in that truck's zone. While one of them carries a fifth card back into its zone the start is refused (hands must be empty, as on vanilla's start pad); once it is back on the table the lobby launches a 4-truck match with each truck's dish, default stripe and crew.",
   "mods": [ "FoodTruckFrenzy" ],
   "prefs": {
-    "gmf.foodtruckfrenzy": { "match": false },
-    "gmf.foodtruckfrenzy.config": { "devSetupSeconds": 600, "baseCustomersPerTruck": 0 }
+    "tic.foodtruckfrenzy": { "match": false },
+    "tic.foodtruckfrenzy.config": { "devSetupSeconds": 600, "baseCustomersPerTruck": 0 }
   },
   "steps": [
     { "name": "new game", "cmd": "new_game", "timeout": 30 },
@@ -55,7 +55,7 @@
     { "name": "let the scene fade in", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
     { "name": "screenshot 4 trucks from the lobby", "cmd": "screenshot", "file": "g-four-match", "timeout": 20 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
-    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "gmf.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.foodtruckfrenzy.config", "key": "baseCustomersPerTruck", "value": 5, "always": true }
   ]
 }
