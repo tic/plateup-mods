@@ -18,6 +18,11 @@ public sealed class ModRowViewModel : ObservableObject
 
     public string Folder { get; init; } = "";
 
+    /// <summary>List icon from ModIcons.xaml, keyed by folder, falling back to a generic icon.</summary>
+    public System.Windows.Media.ImageSource? Icon =>
+        (Application.Current?.TryFindResource($"ModIcon.{Folder}") ?? Application.Current?.TryFindResource("ModIcon.Default"))
+            as System.Windows.Media.ImageSource;
+
     public ModStatus Status { get; init; } = new(ModState.NotInCatalog, "");
 
     public string InstalledText => Local is null ? "not installed" : Local.InformationalVersion ?? "unknown version";

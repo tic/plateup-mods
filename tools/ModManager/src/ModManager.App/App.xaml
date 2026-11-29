@@ -3,6 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="ModIcons.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style TargetType="Button">
             <Setter Property="Padding" Value="10,3" />
@@ -11,5 +15,6 @@
         <Style TargetType="TextBlock" x:Key="Muted">
             <Setter Property="Foreground" Value="#666666" />
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

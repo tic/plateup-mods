@@ -1,0 +1,145 @@
+<!--
+  Mod list icons, keyed "ModIcon.<mod folder>". WPF cannot render SVG, so these are hand-translated from
+  mods/<Mod>/icon.svg (64x64 view box). Keep both in sync when an icon changes. ModIcon.Default is the fallback.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Pen x:Key="ModIconPen" Brush="White" Thickness="4" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+    <RectangleGeometry x:Key="ModIconTile" Rect="0,0,64,64" RadiusX="14" RadiusY="14" />
+
+    <DrawingImage x:Key="ModIcon.Default">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#A0A7B0" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}" Geometry="M14 40h36 M18 40a14 14 0 0 1 28 0" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.RollingRivals">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#E4572E" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}" Geometry="M8 40V22h28v18 M36 28h10l8 8v4H36 M14 28h16" />
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="18,44" RadiusX="5" RadiusY="5" />
+                            <EllipseGeometry Center="46,44" RadiusX="5" RadiusY="5" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#E4572E">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="18,44" RadiusX="2" RadiusY="2" />
+                            <EllipseGeometry Center="46,44" RadiusX="2" RadiusY="2" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.ChefView">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#2E86AB" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="18,32" RadiusX="9" RadiusY="9" />
+                            <PathGeometry Figures="M28 27l26-13 M28 37l26 13 M54 14a28 28 0 0 1 0 36" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="18,32" RadiusX="4" RadiusY="4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.AutomationPhase2">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#3A9D5D" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <RectangleGeometry Rect="8,38,48,12" RadiusX="6" RadiusY="6" />
+                            <PathGeometry Figures="M18 30h20 M32 24l6 6-6 6" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="14,44" RadiusX="2.5" RadiusY="2.5" />
+                            <EllipseGeometry Center="32,44" RadiusX="2.5" RadiusY="2.5" />
+                            <EllipseGeometry Center="50,44" RadiusX="2.5" RadiusY="2.5" />
+                            <RectangleGeometry Rect="42,22,12,12" RadiusX="2" RadiusY="2" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.AdvancedRestaurantMechanics">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#7B4FB5" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}" Geometry="M14 44a18 18 0 0 1 36 0z M8 50h48 M32 26v-6 M27 20h10" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.XLRestaurants">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#F2A541" Geometry="{StaticResource ModIconTile}" />
+                <!-- Corner arrows, then "XL" drawn as strokes (the SVG uses text). -->
+                <GeometryDrawing Pen="{StaticResource ModIconPen}"
+                                 Geometry="M8 18V8h10 M46 8h10v10 M56 46v10H46 M18 56H8V46 M20 24l11 16 M31 24l-11 16 M37 24v16h9" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.DevTools">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#4A5568" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}"
+                                 Geometry="M40 12a10 10 0 0 0-9 14L13 44a4 4 0 0 0 6 6l18-18a10 10 0 0 0 14-9l-6 6-6-2-2-6z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="ModIcon.MechChef">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#C0392B" Geometry="{StaticResource ModIconTile}" />
+                <GeometryDrawing Pen="{StaticResource ModIconPen}">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <RectangleGeometry Rect="16,28,32,24" RadiusX="5" RadiusY="5" />
+                            <PathGeometry Figures="M20 28v-4a6 6 0 0 1 2-11 8 8 0 0 1 20 0 6 6 0 0 1 2 11v4" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="26,39" RadiusX="3" RadiusY="3" />
+                            <EllipseGeometry Center="38,39" RadiusX="3" RadiusY="3" />
+                            <RectangleGeometry Rect="25,45,14,3" RadiusX="1.5" RadiusY="1.5" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>

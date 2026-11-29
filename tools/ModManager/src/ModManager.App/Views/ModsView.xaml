@@ -16,21 +16,24 @@
                     <Grid Margin="2,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                             <ColumnDefinition Width="*" MinWidth="160" />
                             <ColumnDefinition Width="200" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding Marker}" FontWeight="Bold" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Image Grid.Column="1" Source="{Binding Icon}" Width="32" Height="32" HorizontalAlignment="Left" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding DependencyWarning}" Foreground="#B45F06" TextWrapping="Wrap"
                                        Visibility="{Binding HasDependencyWarning, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
                             <TextBlock Text="{Binding InstalledText}" />
                             <TextBlock Text="{Binding Status.Text}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="{Binding PrimaryText}" Visibility="{Binding HasPrimary, Converter={StaticResource BoolToVis}}"
                                     Command="{Binding DataContext.PrimaryCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                     CommandParameter="{Binding}" />
