@@ -64,7 +64,7 @@ If anything fails before step 9, the script prints one command (`git restore ...
 
 `.github/workflows/release.yml` runs on the `v*` tag push, on `windows-latest`:
 
-1. Checks every `mods/*/mod.json`: the DLL exists, its Product version equals `version` with no `+dev`, and it embeds the manifest resource `ModSettings.json` (`tools/release/check-release-dlls.ps1`). This also catches tags pushed without the script.
+1. Checks every `mods/*/mod.json`: the DLL exists, its Product version equals `version` with no `+dev`, and it embeds the manifest resource `ModSettings.json` if the mod has a `settings.json` (`tools/release/check-release-dlls.ps1`). This also catches tags pushed without the script.
 2. Runs the manager's unit tests.
 3. Publishes the manager as a single-file, self-contained `PlateUpModManager.exe`.
 4. Writes `release.json` (`tools/release/make-release-json.ps1`): the manager's version and SHA-256, and per mod its id, folder, name, version, `dev`, `requires`, asset name, SHA-256 and size.

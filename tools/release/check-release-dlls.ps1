@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Release gate used by .github/workflows/release.yml. For every mods/*/mod.json: the committed DLL exists, its
-  Product version equals mod.json's version with no "+dev", and it embeds the manifest resource ModSettings.json.
+  Product version equals mod.json's version with no "+dev", and, if the mod has a settings.json, it embeds the manifest resource ModSettings.json
+  (mods without one, such as DevTools and MechChef, have no resource by design).
   Needs Windows PowerShell 5.1 (it uses Assembly.ReflectionOnlyLoadFrom, which PowerShell 7 does not support).
   The DLL is never run.
 #>
@@ -34,10 +35,12 @@ foreach ($file in $files) {
     } catch {
         Write-Host "FAIL ${name}: cannot read the assembly: $($_.Exception.Message)"; $failures++; continue
     }
-    if ($resources -notcontains $RequiredResource) {
+    $needsResource = Test-Path -LiteralPath (Join-Path $file.Directory.FullName 'settings.json')
+    $resourceOk = (-not $needsResource) -or ($resources -contains $RequiredResource)
+    if (-not $resourceOk) {
         Write-Host "FAIL ${name}: no manifest resource '$RequiredResource' (found: $($resources -join ', '))"; $failures++
     }
-    if ($got -eq $want -and $resources -contains $RequiredResource) { Write-Host "ok   $name $got" }
+    if ($got -eq $want -and $resourceOk) { Write-Host "ok   $name $got" }
 }
 
 if ($failures -gt 0) { Write-Host "$failures problem(s)"; exit 1 }
