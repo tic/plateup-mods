@@ -4,6 +4,8 @@ All notable changes to this mod are recorded here, in [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - 8 players, with bunk beds in the HQ.

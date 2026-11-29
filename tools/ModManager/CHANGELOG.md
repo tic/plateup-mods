@@ -4,6 +4,8 @@ All notable changes to the PlateUp Mod Manager are recorded here. The format fol
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
 ### Added
 
 - Mods tab: install, update, uninstall, enable and disable the mods of `tic/plateup-mods`, with a Stable channel (latest GitHub Release, compared by version) and a Development channel (commits on `master`, compared by git blob SHA).

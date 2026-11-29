@@ -4,6 +4,8 @@ All notable changes to this mod are recorded here, in [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - PvP match for 2 to 4 food trucks competing for the same customers, with reputation as each truck's health bar.

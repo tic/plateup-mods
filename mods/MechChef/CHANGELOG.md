@@ -4,6 +4,8 @@ All notable changes to this mod are recorded here, in [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - Test-only mod that lets a script drive the game: scripted players, a seeded run, button presses, ECS state as JSON, screenshots and logs.
