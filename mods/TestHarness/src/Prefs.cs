@@ -10,7 +10,7 @@ namespace TestHarness
     // PreferenceManager in the internal static PreferenceManager.Managers list; each has a private modId and a private
     // preferences dictionary keyed by (key, preference type name). Values go through the preference's own
     // Deserialize/Serialize, and the manager saves to its file like the in-game menu does. A mod may hold its manager in
-    // a field (ModCommon's FeatureSet does), so changing the shared instance is what the mod then reads.
+    // a field (ModCommon's ModSettings does), so changing the shared instance is what the mod then reads.
     // The runner restores the save folder (ModData included) after each run, so these changes don't outlive a test.
     internal static class Prefs
     {

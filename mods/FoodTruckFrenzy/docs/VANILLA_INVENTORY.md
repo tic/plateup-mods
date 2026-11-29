@@ -162,7 +162,7 @@ Verdict: Keep, Remove (with the rule that removed it) or Reskin (kept, new look 
 | -1201769154 | Rice (Source - Rice) | Keep |  | yes | Medium | 60 | Cooking, Misc | Common | Null | Normal |  | CItemProvider |  |
 | -1200192498 |  (Halloween Fog) | Keep |  | no | Cheap | 20 | None | Common | Null | Normal |  | CImmovable CStatic |  |
 | -1180623135 | Precious Flower (Fancy Flowers) | Remove | decor | yes | DecoMedium | 60 | Decoration | Rare | Exclusive | Normal |  | CGivesDecoration |  |
-| -1170836436 | Garbage Disposal (tic.automationphase2 - GarbageDisposal) [mod tic.automationphase2] | Remove | AP2 Garbage Disposal (washing up) | yes | Medium | 60 | Technology | Uncommon | Null | Normal |  | CGarbageDisposal CItemHolder CItemStorage CItemHolderOnlySpecificItem |  |
+| -551736796 | Garbage Disposal (tic.automationphase2 - GarbageDisposal) [mod tic.automationphase2] | Remove | AP2 Garbage Disposal (washing up) | yes | Medium | 60 | Technology | Uncommon | Null | Normal |  | CGarbageDisposal CItemHolder CItemStorage CItemHolderOnlySpecificItem |  |
 | -1132411297 | Hot dog bun (Source - Hotdog Bun) | Keep |  | yes | Medium | 60 | Cooking, Misc | Common | Null | Normal |  | CItemProvider |  |
 | -1125517450 |  (Exp Grant) | Keep |  | no | Cheap | 20 | None | Common | Null | Normal |  | CRequiresGenericInputIndicator |  |
 | -1114059052 |  (Seeded Run Visual) | Keep |  | no | Cheap | 20 | None | Common | Null | Normal |  | CImmovable CFixedRotation |  |
@@ -219,7 +219,7 @@ Verdict: Keep, Remove (with the rule that removed it) or Reskin (kept, new look 
 | -626547002 |  (Kitchen Tutorial) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  |  |  |
 | -621580281 | Pumpkin (Pumpkin) | Remove | decor | no | Free | 0 | SpecialEvent | Common | Null | Normal |  |  |  |
 | -609358791 | Fish (Source - Fish) | Keep |  | no | Medium | 60 | Cooking, Misc | Common | Null | Normal |  | CDynamicMenuProvider |  |
-| -605939869 | Fume Hood (tic.automationphase2 - FumeHood) [mod tic.automationphase2] | Keep |  | yes | Medium | 60 | Technology | Uncommon | Null | Normal |  | CFumeHood |  |
+| 766611805 | Fume Hood (tic.automationphase2 - FumeHood) [mod tic.automationphase2] | Keep |  | yes | Medium | 60 | Technology | Uncommon | Null | Normal |  | CFumeHood |  |
 | -602487625 | Christmas Tree (Decoration - Tree) | Remove | decor | yes | Free | 0 | SpecialEvent | Common | Null | Christmas |  |  |  |
 | -581219245 |  (Scrap Franchise) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  | CImmovable CTakesDuration CDisplayDuration |  |
 | -571205127 | Blueprint Cabinet (Blueprint Cabinet) | Remove | research or blueprint desk | yes | Cheap | 20 | Office, BlueprintStore | Common | Null | Normal |  | CBlueprintStore CCabinetModifier |  |
@@ -258,7 +258,7 @@ Verdict: Keep, Remove (with the rule that removed it) or Reskin (kept, new look 
 | -272437832 | Discount Desk (Blueprint Discount Desk - Old) | Remove | research or blueprint desk | no | Expensive | 120 | Office | Rare | Null | Normal |  | CApplianceDeskIterate CGrantsShopDiscount |  |
 | -266993023 | Starter Sink (Sink - Starting) | Remove | washing up (clean process) | no | Cheap | 20 | Basic, Plumbing | Common | Null | Normal | CTableModifier (Tiles 2) | CItemHolder CItemProvider CCausesSpills CApplianceSinkBin | Clean |
 | -262439022 |  (Rack) | Remove | plate rack (washing up) | no | Cheap | 20 | None | Common | Null | Normal |  | CItemHolder CItemStorage CFixedRotation |  |
-| -251325581 | Plate Return (tic.automationphase2 - PlateReturn) [mod tic.automationphase2] | Remove | AP2 Plate Return (dishes) | yes | Medium | 60 | Basic, FrontOfHouse | Common | Null | Normal |  | CPlateReturn CItemHolder CItemStorage |  |
+| -1879634544 | Plate Return (tic.automationphase2 - PlateReturn) [mod tic.automationphase2] | Remove | AP2 Plate Return (dishes) | yes | Medium | 60 | Basic, FrontOfHouse | Common | Null | Normal |  | CPlateReturn CItemHolder CItemStorage |  |
 | -246383526 | Specials Terminal (Ordering Terminal - Special Offers) | Remove | front of house (customers never come inside) | upgrade | Medium | 60 | FrontOfHouse | Rare | Null | Normal |  | CApplianceOrderMachine |  |
 | -233558851 |  (Garage Decorations) | Keep |  | no | Cheap | 20 | None | Common | Null | Normal |  | CImmovable CFixedRotation CAllowPlacingOver CStatic |  |
 | -232172209 |  (Food Pedestal - Fixed) | Keep |  | no | Cheap | 20 | None | Common | Null | Normal |  | CItemHolder CImmovable CFixedRotation CItemHolderFilter |  |
@@ -372,13 +372,13 @@ Verdict: Keep, Remove (with the rule that removed it) or Reskin (kept, new look 
 | 639111696 | Breadsticks (Breadstick Box) | Remove | provides Breadsticks, placed at a table | yes | Cheap | 20 | FrontOfHouse | Common | Null | Normal |  | CItemProvider |  |
 | 642318074 | Classical Globe (Fancy Globe) | Remove | decor | yes | DecoMedium | 60 | Decoration | Rare | Exclusive | Normal |  | CGivesDecoration |  |
 | 645876063 |  (Setting Selector) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  | CSettingSelector |  |
-| 654738565 | Grease Trap (tic.automationphase2 - GreaseTrap) [mod tic.automationphase2] | Keep |  | yes | Cheap | 20 | Technology | Common | Null | Normal |  | CGreaseTrap |  |
+| -2108291651 | Grease Trap (tic.automationphase2 - GreaseTrap) [mod tic.automationphase2] | Keep |  | yes | Cheap | 20 | Technology | Common | Null | Normal |  | CGreaseTrap |  |
 | 668664567 | Calm Painting (Painting) | Remove | decor | yes | DecoMedium | 60 | Decoration | Uncommon | Null | Normal | CTableModifier (Room) | CMustHaveWall |  |
 | 684514756 |  (Tree Set - Bottom Left Christmas) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  | CImmovable CStatic |  |
 | 689268680 | Ghostly Rolling Pin (Ghost Rolling Pin) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  | CAutomatedInteractor CAutomatedInteractorProcessRestriction CAutomatedInteractorRandomActiveInterval |  |
 | 708507454 |  (Tree - Christmas) | Keep |  | no | Medium | 60 | None | Common | Null | Normal |  | CImmovable CStatic |  |
 | 723626409 | Trainers (Shoe Rack - Trainers) | Keep |  | yes | Medium | 60 | Misc | Uncommon | Null | Normal |  | CShoeSelector |  |
-| 730832698 | Serving Hatch (tic.foodtruckfrenzy - FtfServingHatch) [mod tic.foodtruckfrenzy] | Keep | FTF serving hatch (not in the shop) | no | Free | 0 | None | Common | Null | Normal |  | CItemHolder CApplianceTable CImmovable CFixedRotation CNoTableConsumables |  |
+| -1359605616 | Serving Hatch (tic.foodtruckfrenzy - FtfServingHatch) [mod tic.foodtruckfrenzy] | Keep | FTF serving hatch (not in the shop) | no | Free | 0 | None | Common | Null | Normal |  | CItemHolder CApplianceTable CImmovable CFixedRotation CNoTableConsumables |  |
 | 735786885 | Cranberry (Source - Cranberry) | Keep |  | yes | Medium | 60 | Cooking, Misc | Common | Null | Normal |  | CItemProvider |  |
 | 739504637 | Auto Plater (Auto Plater) | Reskin | servingware provider (to-go box dispenser) | upgrade | Cheap | 20 | Misc | Uncommon | Null | Normal |  | CItemHolder CAutomatedInteractor CItemHolderFilter CItemProvider |  |
 | 744277037 | Abstract Lamp (Formal Standing Lamp) | Remove | decor | yes | DecoCheap | 30 | Decoration | Uncommon | Formal | Normal |  | CGivesDecoration |  |

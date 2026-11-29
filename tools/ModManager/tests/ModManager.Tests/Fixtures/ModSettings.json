@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "features",
+      "prefsId": "tic.testmod",
+      "title": "Test Mod",
+      "kind": "features",
+      "runLocked": true,
+      "settings": [
+        { "key": "firstPerson", "bit": 0, "type": "bool", "default": false, "visibility": "menu", "label": "First person", "description": "First-person camera" },
+        { "key": "marker", "bit": 1, "type": "bool", "default": true, "visibility": "menu", "label": "Target marker" }
+      ]
+    },
+    {
+      "id": "camera",
+      "prefsId": "tic.testmod.camera",
+      "title": "Camera",
+      "menuPage": "Test Mod",
+      "settings": [
+        { "key": "fov", "type": "choice", "default": 1, "visibility": "menu", "label": "Field of view",
+          "choices": [ { "value": 0, "label": "60" }, { "value": 1, "label": "75" }, { "value": 2, "label": "90" } ] },
+        { "key": "trucks", "type": "int", "default": 2, "min": 2, "max": 4, "visibility": "advanced", "label": "Trucks" },
+        { "key": "popup", "type": "int", "default": 10, "min": 1, "max": 50, "scale": 0.1, "unit": "s", "visibility": "advanced", "label": "Popup time" },
+        { "key": "gain", "type": "float", "default": 1.0, "min": 0.5, "max": 2.0, "step": 0.25, "visibility": "advanced", "label": "Gain" },
+        { "key": "devOverride", "type": "int", "default": -1, "min": -1, "max": 600, "visibility": "dev", "label": "Dev override" },
+        { "key": "nick", "type": "string", "default": "chef", "maxLength": 8, "visibility": "advanced", "label": "Nickname" }
+      ]
+    }
+  ]
+}

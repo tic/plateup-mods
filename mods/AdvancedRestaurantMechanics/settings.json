@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "features",
+      "prefsId": "tic.advancedrestaurantmechanics",
+      "title": "Advanced Restaurant Mechanics",
+      "kind": "features",
+      "runLocked": true,
+      "menuPage": "ARM Features",
+      "settings": [
+        { "key": "timeMachine", "bit": 0, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Time Machine", "description": "Pay to restart the day during service" },
+        { "key": "aiBookingDesk", "bit": 1, "type": "bool", "default": true, "visibility": "menu",
+          "label": "AI Booking Desk", "description": "A desk that books customers by itself for a fee" },
+        { "key": "orderDisplay", "bit": 2, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Order Display", "description": "Shows a tally of placed orders to players in its room" }
+      ]
+    }
+  ]
+}

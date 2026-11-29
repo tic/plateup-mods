@@ -1,0 +1,27 @@
+<UserControl x:Class="ModManager.App.Views.OptionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="12">
+        <TextBlock Text="Update channel" FontWeight="SemiBold" />
+        <ComboBox Width="160" HorizontalAlignment="Left" Margin="0,4,0,2" ItemsSource="{Binding Channels}" SelectedItem="{Binding Channel}" />
+        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Stable follows the latest GitHub release. Development follows the master branch (DLL bytes are compared)." />
+
+        <TextBlock Text="Game folder" FontWeight="SemiBold" />
+        <DockPanel Margin="0,4,0,2">
+            <Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseGameCommand}" />
+            <TextBox Text="{Binding GameFolder, Mode=OneWay}" LostFocus="GameFolder_LostFocus" x:Name="GameBox" />
+        </DockPanel>
+        <TextBlock Text="{Binding GameFolderStatus}" Style="{StaticResource Muted}" Margin="0,0,0,12" />
+
+        <TextBlock Text="Backups folder" FontWeight="SemiBold" />
+        <DockPanel Margin="0,4,0,12">
+            <Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseBackupCommand}" />
+            <TextBox Text="{Binding BackupFolder, Mode=OneWay}" LostFocus="BackupFolder_LostFocus" x:Name="BackupBox" />
+        </DockPanel>
+
+        <CheckBox Content="Show developer mods" IsChecked="{Binding ShowDevMods}" Margin="0,2" />
+        <CheckBox Content="Show developer settings" IsChecked="{Binding ShowDevSettings}" Margin="0,2" />
+        <CheckBox Content="Check for updates on startup" IsChecked="{Binding CheckForUpdatesOnStartup}" Margin="0,2" />
+    </StackPanel>
+</UserControl>

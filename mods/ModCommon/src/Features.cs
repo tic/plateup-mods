@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using KitchenLib.Preferences;
 using Unity.Entities;
+using UnityEngine;
 
 // Shared source compiled into each mod (see ../README.md). Each mod gets its own copy of these types in its own
 // assembly; mods never reference each other, so the identical names do not clash.
 namespace ModCommon
 {
-    // One switchable mechanic inside a mod.
+    // One switchable mechanic inside a mod. Declared in the mod's settings.json; ModSettings builds it.
     public sealed class Feature
     {
         public string Key;
@@ -15,6 +15,8 @@ namespace ModCommon
         public string Description;
         public bool DefaultOn;
         public int Bit;
+        // The preference that holds the host's choice.
+        public BoolSetting Setting;
         // Appliance IDs that belong to this feature. They are removed from the shop while the feature is off. Resolved
         // lazily because modded GDO IDs only exist once KitchenLib has built GameData.
         public Func<IEnumerable<int>> Appliances;
@@ -29,60 +31,51 @@ namespace ModCommon
         int RunId { get; set; }
     }
 
-    // A mod's list of features and the KitchenLib preferences that hold the host's choices for the next run.
+    // A mod's list of features, built by ModSettings from the "features" group of its settings.json. Each feature's
+    // preference is a BoolSetting handle, so the host's choices are KitchenLib preferences like any other setting.
     public sealed class FeatureSet
     {
-        private readonly List<Feature> _features = new List<Feature>();
-        private PreferenceManager _prefs;
+        private readonly List<Feature> _features;
 
-        public FeatureSet(string modId, string modName)
+        internal FeatureSet(string modName, List<Feature> features)
         {
-            ModId = modId;
-            ModName = modName;
-        }
-
-        public string ModId { get; }
-        public string ModName { get; }
-        public IReadOnlyList<Feature> All => _features;
-
-        public Feature Add(string key, string name, string description, bool defaultOn = true, Func<IEnumerable<int>> appliances = null)
-        {
-            if (_features.Count >= 32)
+            if (features.Count > 32)
             {
                 throw new InvalidOperationException("A FeatureSet holds at most 32 features");
             }
-            Feature feature = new Feature
+            ModName = modName;
+            _features = features;
+        }
+
+        public string ModName { get; }
+        public IReadOnlyList<Feature> All => _features;
+
+        // The feature declared under this key. A missing key is a mismatch between the C# and settings.json.
+        public Feature Get(string key)
+        {
+            foreach (Feature feature in _features)
             {
-                Key = key,
-                Name = name,
-                Description = description,
-                DefaultOn = defaultOn,
-                Bit = _features.Count,
-                Appliances = appliances,
-            };
-            _features.Add(feature);
+                if (feature.Key == key)
+                {
+                    return feature;
+                }
+            }
+            string text = $"[{ModName}] settings: no feature \"{key}\" in settings.json";
+            Debug.LogError(text);
+            throw new InvalidOperationException(text);
+        }
+
+        // Attaches the appliances a feature sells. They stay in C# because modded GDO IDs only exist at runtime.
+        public Feature Appliances(string key, Func<IEnumerable<int>> appliances)
+        {
+            Feature feature = Get(key);
+            feature.Appliances = appliances;
             return feature;
         }
 
-        // Call once from the mod's OnPostActivate, after every Add.
-        public void LoadPreferences()
-        {
-            _prefs = new PreferenceManager(ModId);
-            foreach (Feature feature in _features)
-            {
-                _prefs.RegisterPreference(new PreferenceBool(feature.Key, feature.DefaultOn));
-            }
-            _prefs.Load();
-            _prefs.Save();
-        }
+        public bool GetPreference(Feature feature) => feature.Setting.Value;
 
-        public bool GetPreference(Feature feature) => _prefs?.GetPreference<PreferenceBool>(feature.Key)?.Value ?? feature.DefaultOn;
-
-        public void SetPreference(Feature feature, bool on)
-        {
-            _prefs?.GetPreference<PreferenceBool>(feature.Key)?.Set(on);
-            _prefs?.Save();
-        }
+        public void SetPreference(Feature feature, bool on) => feature.Setting.Set(on);
 
         // The host's current preferences, as the bits a new run gets locked to.
         public uint PreferenceBits()

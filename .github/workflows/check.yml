@@ -1,0 +1,78 @@
+# Per-push checks that need no game DLLs. See docs/RELEASING.md.
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Validate mod.json and settings.json against the schemas
+        run: |
+          npm install --no-save --no-audit --no-fund ajv-cli@5.0.0
+          status=0
+          validate() { # <schema> <file>
+            npx ajv validate --spec=draft2020 --strict=false -s "$1" -d "$2" || status=1
+          }
+          for f in mods/*/mod.json; do
+            [ -f "$f" ] && validate docs/schemas/mod.schema.json "$f"
+          done
+          for f in mods/*/settings.json; do
+            [ -f "$f" ] && validate docs/schemas/settings.schema.json "$f"
+          done
+          exit $status
+
+      - name: No preferences created outside ModCommon
+        run: |
+          pattern='new PreferenceManager\(|RegisterPreference\(|new Preference(Bool|Int|Float|String)\('
+          dirs=$(ls -d mods/*/src 2>/dev/null | grep -v '^mods/ModCommon/' || true)
+          hits=$( [ -n "$dirs" ] && grep -rnE --include='*.cs' "$pattern" $dirs || true )
+          if [ -n "$hits" ]; then
+            echo "$hits"
+            echo "::error::Preferences must be declared in settings.json and created by ModCommon (mods/ModCommon) only."
+            exit 1
+          fi
+
+      - name: Warn about stale DLLs and missing changelog lines
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="$PR_BASE"
+          [ "$EVENT" = push ] && base="$PUSH_BEFORE"
+          if [ -z "$base" ] || [ "${base//0/}" = "" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "No base commit to compare with; skipping the warnings."
+            exit 0
+          fi
+          for f in mods/*/mod.json; do
+            [ -f "$f" ] || continue
+            m="$(basename "$(dirname "$f")")"
+            git diff --quiet "$base" HEAD -- "mods/$m/src" && continue
+            if git diff --quiet "$base" HEAD -- "mods/$m/bin/$m.dll"; then
+              echo "::warning title=Stale DLL::mods/$m/src changed but mods/$m/bin/$m.dll did not. Rebuild with mods/$m/build.sh and commit the DLL."
+            fi
+            if ! git diff -U0 "$base" HEAD -- "mods/$m/CHANGELOG.md" | grep -qE '^\+[[:space:]]*[-*] '; then
+              echo "::warning title=Changelog::mods/$m/src changed but mods/$m/CHANGELOG.md has no new entry under [Unreleased]."
+            fi
+          done
+
+      - name: Build and test the manager
+        run: |
+          proj=tools/ModManager/tests/ModManager.Tests/ModManager.Tests.csproj
+          if [ ! -f "$proj" ]; then echo "::notice::$proj not found, skipping."; exit 0; fi
+          dotnet test "$proj" -p:EnableWindowsTargeting=true

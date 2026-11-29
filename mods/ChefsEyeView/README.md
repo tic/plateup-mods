@@ -61,6 +61,8 @@ The toggle and peek are real controls, rebindable under Controls while the featu
 
 ## Building
 
+The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
+
 Same as the other mods, in Docker through the shared [../build-mod.sh](../build-mod.sh). Needs `HARMONY_DIR` in `env/.env`.
 
 ```bash
@@ -78,7 +80,7 @@ cp env/.env.template env/.env   # then edit paths if your Steam library differs
 ## Layout
 
 - [src/Mod.cs](src/Mod.cs): KitchenLib entry point.
-- [src/CEVSettings.cs](src/CEVSettings.cs): feature toggles (ModCommon `FeatureSet`, this machine's preference), camera settings, menu.
+- [settings.json](settings.json): every CEV setting (feature toggles and camera). [src/CEVSettings.cs](src/CEVSettings.cs): reads them through ModCommon `ModSettings` handles; the "Chef's Eye View" page is generated from the file.
 - [src/Eye/](src/Eye/):
   - `EyeCamera`: the first-person camera driver, ticked by `EyeCameraSystem`;
   - `BodyHider`;

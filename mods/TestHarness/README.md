@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File plateup\mods\TestHarness\runner\run.ps1
   - `fp-*` (ChefsEyeView) and the other `ftf-*` files belong to those mods' agents.
 - Several scenarios in one call share one game process (`-Scenario a.json,b.json`). Each should start with `new_game`.
 
-To build only the mod: `./build.sh` from Git Bash (output `bin/TestHarness.dll`). `env/.env` needs `PLATEUP_DIR`, `KITCHENLIB_DIR` and `HARMONY_DIR` (see `env/.env.template`).
+To build only the mod: `./build.sh` from Git Bash (output `bin/TestHarness.dll`). `env/.env` needs `PLATEUP_DIR`, `KITCHENLIB_DIR` and `HARMONY_DIR` (see `env/.env.template`). The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
 
 ## Concurrent runs
 

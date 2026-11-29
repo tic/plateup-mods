@@ -43,7 +43,19 @@ fi
 # Mount the repo root so the shared linter/csharp.props import resolves.
 REPO_DIR="$(cd "${MODS_DIR}/.." && (pwd -W 2>/dev/null || pwd))"
 
+# Version stamp (see Directory.Build.targets). The build container has no git, so work these out here.
+# The mod's own bin/ is ignored for the dirty flag: it holds the build output and is committed.
+MOD_BUILD_COMMIT="$(git -C "${MODS_DIR}" rev-parse --short=7 HEAD 2>/dev/null || true)"
+MOD_BUILD_DIRTY=0
+if [[ -n "$(git -C "${MODS_DIR}/.." status --porcelain -- . ":(exclude)mods/${MOD}/bin" 2>/dev/null)" ]]; then
+  MOD_BUILD_DIRTY=1
+fi
+MOD_RELEASE="${MOD_RELEASE:-0}"
+
 MSYS_NO_PATHCONV=1 docker run --rm \
+  -e MOD_BUILD_COMMIT="${MOD_BUILD_COMMIT}" \
+  -e MOD_BUILD_DIRTY="${MOD_BUILD_DIRTY}" \
+  -e MOD_RELEASE="${MOD_RELEASE}" \
   -v "${REPO_DIR}:/repo" \
   -v "${PLATEUP_DIR}/PlateUp_Data/Managed:/managed:ro" \
   -v "${KITCHENLIB_DIR}:/kitchenlib:ro" \

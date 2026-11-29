@@ -8,7 +8,9 @@ namespace ChefsEyeView
     {
         public const string MOD_GUID = "tic.chefseyeview";
         public const string MOD_NAME = "Chef's Eye View";
-        public const string MOD_VERSION = "0.1.0";
+        // Stamped into the assembly from mod.json by Directory.Build.targets. MOD_VERSION is plain X.Y.Z (for KitchenLib); MOD_BUILD adds the +dev suffix.
+        public static readonly string MOD_VERSION = ModCommon.ModInfo.Version(typeof(Mod).Assembly);
+        public static readonly string MOD_BUILD = ModCommon.ModInfo.BuildVersion(typeof(Mod).Assembly);
         public const string MOD_AUTHOR = "tic";
         public const string MOD_GAMEVERSION = ">=1.1.0";
         public const string LogPrefix = "[CEV]";
@@ -21,9 +23,8 @@ namespace ChefsEyeView
 
         protected override void OnPostActivate(KitchenMods.Mod mod)
         {
-            CEVFeatures.Set.LoadPreferences();
-            CEVSettings.Load();
-            Debug.Log($"{LogPrefix} Loaded {MOD_VERSION} (first person preference: {CEVFeatures.FirstPersonOn})");
+            CEVSettings.All.RegisterMenus();
+            Debug.Log($"{LogPrefix} Loaded {MOD_BUILD} (first person preference: {CEVFeatures.FirstPersonOn})");
         }
     }
 }

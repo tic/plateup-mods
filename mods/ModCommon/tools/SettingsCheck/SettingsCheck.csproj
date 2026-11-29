@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Build-time validator for mods/<Mod>/settings.json (see ../../../Directory.Build.targets, target ModCheckSettings).
+    A small net8.0 console app because the inline MSBuild task compiler cannot use a JSON library. It is built once by
+    the first mod build and rebuilt only when its sources change. Not a mod: not compiled into any mod, kept outside
+    ModCommon/src on purpose.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UseAppHost>false</UseAppHost>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Mod-only targets in mods/Directory.Build.targets (version stamp, settings checks) skip this project. -->
+    <IsModProject>false</IsModProject>
+  </PropertyGroup>
+
+</Project>

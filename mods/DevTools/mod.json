@@ -1,0 +1,12 @@
+{
+  "id": "tic.devtools",
+  "name": "Dev Tools",
+  "description": "Adds a Dev Tools tab to KitchenLib's DevUI for spawning things, restarting the day and giving money while testing mods.",
+  "version": "0.1.0",
+  "dev": true,
+  "requires": [
+    { "workshop": 2898069883, "name": "KitchenLib" },
+    { "workshop": 2898033283, "name": "HarmonyX" }
+  ],
+  "gameVersion": ">=1.1.0"
+}

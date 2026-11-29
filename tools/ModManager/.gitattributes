@@ -1,0 +1,2 @@
+# Test fixtures are byte-exact (hash tests); never convert line endings.
+tests/ModManager.Tests/Fixtures/** -text

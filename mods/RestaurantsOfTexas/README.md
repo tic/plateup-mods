@@ -1,6 +1,6 @@
 # Restaurants of Texas (RoT)
 
-A PlateUp! mod (KitchenLib + Harmony) where everything is bigger. It's part of the mod collection planned in [../../docs/MOD_ROADMAP.md](../../docs/MOD_ROADMAP.md). Each feature can be turned on or off under **Options → Mod Preferences → RoT Features**.
+A PlateUp! mod (KitchenLib + Harmony) where everything is bigger. It's part of the mod collection planned in [../../docs/MOD_ROADMAP.md](../../docs/MOD_ROADMAP.md). Each feature can be turned on or off under **Options → Mod Preferences → RoT Features**. Settings are declared in [settings.json](settings.json).
 
 | Feature | Status |
 | --- | --- |
@@ -42,6 +42,8 @@ A PlateUp! mod (KitchenLib + Harmony) where everything is bigger. It's part of t
 - **Gating:** run lock, and only in XL runs.
 
 ## Building
+
+The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
 
 Same as the other mods, in Docker through the shared [../build-mod.sh](../build-mod.sh). RoT also needs `HARMONY_DIR` in `env/.env` (the Harmony workshop item that contains `0Harmony.dll`), which the build mounts at `/harmony`.
 

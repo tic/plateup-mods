@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared C# build/lint settings (warnings are errors, code style enforced at build time). -->
+  <Import Project="$(MSBuildThisFileDirectory)../../linter/csharp.props" />
+  <PropertyGroup>
+    <!-- The single version of the manager. Self-update compares this. tools/release.sh bumps it. -->
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <!-- Keep the product version exactly <Version>; the SDK would otherwise append "+<git hash>". -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

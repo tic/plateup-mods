@@ -3,6 +3,7 @@ using Kitchen;
 using Kitchen.Modules;
 using KitchenLib;
 using KitchenLib.UI.PlateUp.PreferenceMenus;
+using ModCommon;
 using UnityEngine;
 
 namespace FoodTruckFrenzy.Lobby
@@ -12,8 +13,6 @@ namespace FoodTruckFrenzy.Lobby
     // count: FtfMatchStart.Prepare snapshots them into the match, and the lobby's settings sign shows them to everyone.
     public class MatchSettingsMenu : KLMenu
     {
-        private static readonly List<int> SetupChoices = new List<int> { 1, 2, 3, 5 };
-
         public MatchSettingsMenu(Transform container, ModuleList moduleList)
             : base(container, moduleList)
         {
@@ -31,22 +30,32 @@ namespace FoodTruckFrenzy.Lobby
             AddLabel("Food Truck Frenzy Match");
             AddInfo("The host's settings apply. Shown on the sign in the HQ parking lot.");
 
+            // Both settings are declared in settings.json (config.setupMinutes, config.finalDay); this page is built by
+            // hand but reads and writes through their handles.
             New<SpacerElement>();
             AddLabel("Setup timer");
-            int minutes = SetupChoices.Contains(FtfConfig.SetupMinutes) ? FtfConfig.SetupMinutes : 2;
-            var setup = new Option<int>(SetupChoices, minutes, SetupChoices.ConvertAll(m => $"{m} min"));
-            setup.OnChanged += (_, value) => FtfConfig.SetSetupMinutes(value);
+            ChoiceSetting setupSetting = FtfConfig.SetupMinutesSetting;
+            var setupValues = new List<int>();
+            var setupNames = new List<string>();
+            foreach (ChoiceDef choice in setupSetting.Def.Choices)
+            {
+                setupValues.Add(choice.Value);
+                setupNames.Add(choice.Label);
+            }
+            var setup = new Option<int>(setupValues, setupSetting.Value, setupNames);
+            setup.OnChanged += (_, value) => setupSetting.Set(value);
             AddSelect(setup);
 
             New<SpacerElement>();
             AddLabel("Final day");
+            IntSetting finalDaySetting = FtfConfig.FinalDaySetting;
             var days = new List<int>();
-            for (int d = 1; d <= 15; d++)
+            for (int d = (int)finalDaySetting.Def.Min; d <= (int)finalDaySetting.Def.Max; d++)
             {
                 days.Add(d);
             }
-            var finalDay = new Option<int>(days, FtfConfig.FinalDay, days.ConvertAll(d => $"Day {d}"));
-            finalDay.OnChanged += (_, value) => FtfConfig.SetFinalDay(value);
+            var finalDay = new Option<int>(days, finalDaySetting.Value, days.ConvertAll(d => $"Day {d}"));
+            finalDay.OnChanged += (_, value) => finalDaySetting.Set(value);
             AddSelect(finalDay);
 
             New<SpacerElement>();

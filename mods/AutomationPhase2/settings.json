@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "features",
+      "prefsId": "tic.automationphase2",
+      "title": "Automation: Phase 2",
+      "kind": "features",
+      "runLocked": true,
+      "menuPage": "AP2 Features",
+      "settings": [
+        { "key": "plateReturn", "bit": 0, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Plate Return", "description": "Customers drop dirty plates at a Plate Return on the way out" },
+        { "key": "trashGrabbing", "bit": 1, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Grabbers empty full bins", "description": "Grabbers pull the trash bag out of a full bin" },
+        { "key": "grabberEditing", "bit": 2, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Edit rotating grabbers in prep", "description": "Press Act on a rotating grabber during prep to cycle its output" },
+        { "key": "fumeHood", "bit": 3, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Fume Hood", "description": "Placed over an appliance; that appliance never catches fire" },
+        { "key": "greaseTrap", "bit": 4, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Grease Trap", "description": "Appliances next to it make no mess" },
+        { "key": "garbageDisposal", "bit": 5, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Garbage Disposal and pre-wash", "description": "Sinks pre-wash leftover plates into a Garbage Disposal next to them, as Food Scraps" },
+        { "key": "smartGrabberPicker", "bit": 6, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Smart grabber picker in prep", "description": "Press Act on a smart grabber during prep to pick the item it grabs" }
+      ]
+    }
+  ]
+}

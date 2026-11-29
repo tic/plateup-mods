@@ -16,6 +16,8 @@ Host only. With several players, items go to the first non-dummy player entity.
 
 ## Building
 
+The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
+
 Same as the other mods, in Docker through the shared [../build-mod.sh](../build-mod.sh):
 
 ```bash

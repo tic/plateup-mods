@@ -1,0 +1,197 @@
+<!--
+  Imported automatically by every mods/<Mod>/<Mod>.csproj (MSBuild looks for Directory.Build.targets in each parent
+  folder), and by the validator project under ModCommon/tools.
+
+  1. Versioning (target ModStampVersion): mods/<Mod>/mod.json is the single source of truth for a mod's version.
+       - Release build (env MOD_RELEASE=1): InformationalVersion is exactly "X.Y.Z".
+       - Everyday build: "X.Y.Z+dev.<MOD_BUILD_COMMIT>[.dirty]" ("+dev.unknown" with no commit; ".dirty" when
+         MOD_BUILD_DIRTY=1). build-mod.sh sets these from git on the host, because the build container has no git.
+       - Version, FileVersion (X.Y.Z.0) and AssemblyVersion (X.Y.Z.0) always carry the plain version.
+     The build fails if mod.json is missing or invalid, or if its "id" differs from MOD_GUID in src/Mod.cs.
+
+  2. Settings checks (targets ModCheckSettings, ModCheckNoDirectPrefs; docs/MOD_MANAGER_PROPOSAL.md section 2):
+       - mods/<Mod>/settings.json is validated by ModCommon/tools/SettingsCheck (a net8.0 console app, built on first
+         use and run with dotnet inside the build container), then embedded as the manifest resource "ModSettings.json".
+       - The build fails if mod source outside mods/ModCommon creates KitchenLib preferences by hand.
+       - Mods without a settings.json (DevTools, TestHarness) skip the validation and embedding, not the source check.
+     Every project in this tree gets these targets except those that set IsModProject=false (the validator).
+-->
+<Project>
+
+  <PropertyGroup>
+    <ModJsonPath>$(MSBuildProjectDirectory)/mod.json</ModJsonPath>
+    <ModSourcePath>$(MSBuildProjectDirectory)/src/Mod.cs</ModSourcePath>
+    <!-- The SDK would otherwise append "+<source revision>" to InformationalVersion. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Reads mod.json, checks it against Mod.cs, and returns the plain X.Y.Z. -->
+  <UsingTask TaskName="ReadModJson" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ModJson ParameterType="System.String" Required="true" />
+      <ModSource ParameterType="System.String" Required="true" />
+      <ModVersion ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (!File.Exists(ModJson))
+        {
+            Log.LogError("mod.json is missing: expected " + ModJson);
+            return false;
+        }
+        // No JSON library: the inline-task compiler references netstandard facades, which cannot be combined with
+        // System.Text.Json or Newtonsoft.Json from the SDK (tried both). mod.json is flat, so read its string fields.
+        string text = File.ReadAllText(ModJson).Trim();
+        if (!text.StartsWith("{") || !text.EndsWith("}"))
+        {
+            Log.LogError("mod.json is invalid (not a JSON object): " + ModJson);
+            return false;
+        }
+        Func<string, string> field = delegate(string key)
+        {
+            Match m = Regex.Match(text, "^[ \t]*\x22" + key + "\x22[ \t]*:[ \t]*\x22([^\x22]*)\x22", RegexOptions.Multiline);
+            return m.Success ? m.Groups[1].Value : null;
+        };
+        string id = field("id");
+        string version = field("version");
+        if (id == null || version == null)
+        {
+            Log.LogError("mod.json is invalid: it needs string fields \"id\" and \"version\" (" + ModJson + ")");
+            return false;
+        }
+        if (string.IsNullOrEmpty(id))
+        {
+            Log.LogError("mod.json: \"id\" is empty (" + ModJson + ")");
+            return false;
+        }
+        if (version == null || !Regex.IsMatch(version, "^[0-9]+[.][0-9]+[.][0-9]+$"))
+        {
+            Log.LogError("mod.json: \"version\" must be X.Y.Z, got \"" + version + "\" (" + ModJson + ")");
+            return false;
+        }
+        if (!File.Exists(ModSource))
+        {
+            Log.LogError("Cannot check mod.json id: " + ModSource + " is missing");
+            return false;
+        }
+        Match guid = Regex.Match(File.ReadAllText(ModSource), "MOD_GUID *= *\x22([^\x22]*)\x22");
+        if (!guid.Success)
+        {
+            Log.LogError("Cannot find the MOD_GUID constant in " + ModSource);
+            return false;
+        }
+        if (guid.Groups[1].Value != id)
+        {
+            Log.LogError("mod.json id \"" + id + "\" does not match MOD_GUID \"" + guid.Groups[1].Value + "\" in " + ModSource);
+            return false;
+        }
+        ModVersion = version;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ModStampVersion" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo;GetPackageVersion;CoreCompile" Condition="'$(IsModProject)' != 'false'">
+    <ReadModJson ModJson="$(ModJsonPath)" ModSource="$(ModSourcePath)">
+      <Output TaskParameter="ModVersion" PropertyName="ModPlainVersion" />
+    </ReadModJson>
+    <PropertyGroup>
+      <ModBuildCommit>$(MOD_BUILD_COMMIT)</ModBuildCommit>
+      <ModBuildCommit Condition="'$(ModBuildCommit)' == ''">unknown</ModBuildCommit>
+      <ModDevSuffix>+dev.$(ModBuildCommit)</ModDevSuffix>
+      <ModDevSuffix Condition="'$(MOD_BUILD_DIRTY)' == '1'">$(ModDevSuffix).dirty</ModDevSuffix>
+      <Version>$(ModPlainVersion)</Version>
+      <FileVersion>$(ModPlainVersion).0</FileVersion>
+      <AssemblyVersion>$(ModPlainVersion).0</AssemblyVersion>
+      <InformationalVersion Condition="'$(MOD_RELEASE)' == '1'">$(ModPlainVersion)</InformationalVersion>
+      <InformationalVersion Condition="'$(MOD_RELEASE)' != '1'">$(ModPlainVersion)$(ModDevSuffix)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+
+
+  <!--
+    Settings checks. Skipped for projects that set IsModProject=false (the validator itself). A mod without a
+    settings.json (DevTools, TestHarness) skips the validation and embedding but still gets the source check.
+  -->
+  <PropertyGroup>
+    <ModSettingsPath>$(MSBuildProjectDirectory)/settings.json</ModSettingsPath>
+    <SettingsCheckDir>$(MSBuildThisFileDirectory)ModCommon/tools/SettingsCheck</SettingsCheckDir>
+    <ModCommonDir>$(MSBuildThisFileDirectory)ModCommon</ModCommonDir>
+  </PropertyGroup>
+
+  <!-- Embedded under a fixed name; ModCommon's ModSettings.Load reads it. -->
+  <ItemGroup Condition="'$(IsModProject)' != 'false' and Exists('$(ModSettingsPath)')">
+    <EmbeddedResource Include="$(ModSettingsPath)" LogicalName="ModSettings.json" />
+  </ItemGroup>
+
+  <!--
+    The validator is a net8.0 console app (inline tasks cannot use a JSON library). It is built the first time and
+    again only when its sources are newer than its output. The build container is the .NET 8 SDK image, so dotnet is
+    there.
+  -->
+  <Target Name="ModBuildSettingsCheck" Condition="'$(IsModProject)' != 'false' and Exists('$(ModSettingsPath)')"
+          Inputs="$(SettingsCheckDir)/Program.cs;$(SettingsCheckDir)/SettingsCheck.csproj"
+          Outputs="$(SettingsCheckDir)/out/SettingsCheck.dll">
+    <Exec Command="dotnet build &quot;$(SettingsCheckDir)/SettingsCheck.csproj&quot; -c Release -o &quot;$(SettingsCheckDir)/out&quot; -nologo -v:q" />
+  </Target>
+
+  <!-- Errors come back as "settings.json: error SETTINGS: ..." lines, which Exec reports as build errors. -->
+  <Target Name="ModCheckSettings" BeforeTargets="CoreCompile" DependsOnTargets="ModBuildSettingsCheck"
+          Condition="'$(IsModProject)' != 'false' and Exists('$(ModSettingsPath)')">
+    <Exec Command="dotnet &quot;$(SettingsCheckDir)/out/SettingsCheck.dll&quot; &quot;$(ModSettingsPath)&quot;" />
+  </Target>
+
+  <!-- Fails when mod source outside mods/ModCommon creates a preference by hand. -->
+  <UsingTask TaskName="CheckNoDirectPrefs" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ModCommonDir ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        char slash = (char)47;
+        string common = Path.GetFullPath(ModCommonDir).Replace((char)92, slash).TrimEnd(slash) + "/";
+        Regex banned = new Regex("new[ 	]+([A-Za-z0-9_]+[.])*(PreferenceManager|Preference(Bool|Int|Float|String))[ 	]*[(<]|RegisterPreference[ 	]*[(]");
+        bool ok = true;
+        foreach (ITaskItem item in Sources)
+        {
+            string path = Path.GetFullPath(item.GetMetadata("FullPath")).Replace((char)92, slash);
+            if (path.StartsWith(common, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+            {
+                continue;
+            }
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].TrimStart();
+                if (line.StartsWith("//") || line.StartsWith("*") || line.StartsWith("/*"))
+                {
+                    continue;
+                }
+                Match m = banned.Match(line);
+                if (m.Success)
+                {
+                    Log.LogError(null, "SETTINGS", null, path, i + 1, 1, 0, 0,
+                        "Hand-made preference (" + m.Value.Trim() + "). Declare it in settings.json and read it through the ModSettings handles from ModCommon; only mods/ModCommon may create KitchenLib preferences.");
+                    ok = false;
+                }
+            }
+        }
+        if (!ok)
+        {
+            return false;
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ModCheckNoDirectPrefs" BeforeTargets="CoreCompile" Condition="'$(IsModProject)' != 'false'">
+    <CheckNoDirectPrefs Sources="@(Compile)" ModCommonDir="$(ModCommonDir)" />
+  </Target>
+
+</Project>

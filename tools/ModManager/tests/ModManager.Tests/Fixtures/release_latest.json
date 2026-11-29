@@ -1,0 +1,15 @@
+{
+  "url": "https://api.github.com/repos/tic/plateup-mods/releases/1",
+  "tag_name": "v2026.12.1",
+  "name": "v2026.12.1",
+  "draft": false,
+  "prerelease": false,
+  "body": "Chef's Eye View 0.3.0\n- Added: something",
+  "assets": [
+    { "name": "release.json", "browser_download_url": "https://github.com/tic/plateup-mods/releases/download/v2026.12.1/release.json" },
+    { "name": "PlateUpModManager.exe", "browser_download_url": "https://github.com/tic/plateup-mods/releases/download/v2026.12.1/PlateUpModManager.exe" },
+    { "name": "ChefsEyeView.dll", "browser_download_url": "https://github.com/tic/plateup-mods/releases/download/v2026.12.1/ChefsEyeView.dll" },
+    { "name": "FoodTruckFrenzy.dll", "browser_download_url": "https://github.com/tic/plateup-mods/releases/download/v2026.12.1/FoodTruckFrenzy.dll" },
+    { "name": "TestHarness.dll", "browser_download_url": "https://github.com/tic/plateup-mods/releases/download/v2026.12.1/TestHarness.dll" }
+  ]
+}

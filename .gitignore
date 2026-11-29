@@ -3,3 +3,7 @@ mods/*/env/.env
 mods/*/bin/*
 !mods/*/bin/*.dll
 mods/*/obj/
+
+# Built output of the settings.json validator (mods/ModCommon/tools/SettingsCheck).
+mods/ModCommon/tools/*/obj/
+mods/ModCommon/tools/*/out/

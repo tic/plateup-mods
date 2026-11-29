@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using Kitchen.Modules;
 using KitchenMods;
 using ModCommon;
 using Unity.Entities;
-using UnityEngine;
 
 namespace AdvancedRestaurantMechanics
 {
@@ -28,19 +26,16 @@ namespace AdvancedRestaurantMechanics
 
     public static class ARMFeatures
     {
-        public static readonly FeatureSet Set = new FeatureSet(Mod.MOD_GUID, "ARM");
+        // Declared in settings.json: labels, bits and defaults live there. Appliances stay here.
+        public static readonly ModSettings All = ModSettings.Load(typeof(Mod).Assembly, "ARM");
 
-        public static readonly Feature TimeMachine = Set.Add(
-            "timeMachine", "Time Machine", "Pay to restart the day during service",
-            appliances: () => Ids(Mod.TimeMachineAppliance));
+        public static readonly FeatureSet Set = All.Features;
 
-        public static readonly Feature AIBookingDesk = Set.Add(
-            "aiBookingDesk", "AI Booking Desk", "A desk that books customers by itself for a fee",
-            appliances: () => Ids(Mod.AIBookingDeskAppliance));
+        public static readonly Feature TimeMachine = Set.Appliances("timeMachine", () => Ids(Mod.TimeMachineAppliance));
 
-        public static readonly Feature OrderDisplay = Set.Add(
-            "orderDisplay", "Order Display", "Shows a tally of placed orders to players in its room",
-            appliances: () => Ids(Mod.OrderDisplayAppliance));
+        public static readonly Feature AIBookingDesk = Set.Appliances("aiBookingDesk", () => Ids(Mod.AIBookingDeskAppliance));
+
+        public static readonly Feature OrderDisplay = Set.Appliances("orderDisplay", () => Ids(Mod.OrderDisplayAppliance));
 
         public static bool IsOn(EntityManager em, Feature feature) => FeatureLocks<SARMFeatures>.IsOn(em, feature);
 
@@ -62,16 +57,6 @@ namespace AdvancedRestaurantMechanics
 
     public class FilterARMShop : FeatureShopFilter<SARMFeatures>, IModSystem
     {
-        protected override FeatureSet Features => ARMFeatures.Set;
-    }
-
-    public class ARMFeatureMenu : FeatureMenu<SARMFeatures>
-    {
-        public ARMFeatureMenu(Transform container, ModuleList moduleList)
-            : base(container, moduleList)
-        {
-        }
-
         protected override FeatureSet Features => ARMFeatures.Set;
     }
 }

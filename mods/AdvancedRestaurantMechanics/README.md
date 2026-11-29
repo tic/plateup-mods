@@ -1,6 +1,6 @@
 # Advanced Restaurant Mechanics (ARM)
 
-A PlateUp! mod (KitchenLib) that adds new systems for running the restaurant. It's part of the mod collection planned in [../../docs/MOD_ROADMAP.md](../../docs/MOD_ROADMAP.md). Each feature can be turned on or off under **Options Ã¢â€ â€™ Mod Preferences Ã¢â€ â€™ ARM Features**. Toggles are locked when a run starts, as in [../AutomationPhase2/](../AutomationPhase2/#feature-toggles).
+A PlateUp! mod (KitchenLib) that adds new systems for running the restaurant. It's part of the mod collection planned in [../../docs/MOD_ROADMAP.md](../../docs/MOD_ROADMAP.md). Each feature can be turned on or off under **Options Ã¢â€ â€™ Mod Preferences Ã¢â€ â€™ ARM Features**. Declared in [settings.json](settings.json). Toggles are locked when a run starts, as in [../AutomationPhase2/](../AutomationPhase2/#feature-toggles).
 
 | Feature | Status |
 | --- | --- |
@@ -44,6 +44,8 @@ Game internals behind these features (schedule, patience, customer colour, views
 - Each client draws its own HUD. The host sends the tally and the IDs of players in covered rooms, and a client shows it if one of its local players is in the list.
 
 ## Building
+
+The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
 
 Same as the other mods, in Docker through the shared [../build-mod.sh](../build-mod.sh):
 

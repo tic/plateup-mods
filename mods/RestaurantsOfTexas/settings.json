@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "features",
+      "prefsId": "tic.restaurantsoftexas",
+      "title": "Restaurants of Texas",
+      "kind": "features",
+      "runLocked": true,
+      "menuPage": "RoT Features",
+      "settings": [
+        { "key": "eightPlayers", "bit": 0, "type": "bool", "default": true, "visibility": "menu",
+          "label": "8 Players", "description": "Up to 8 players, with more customers past 4" },
+        { "key": "followCamera", "bit": 1, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Follow Camera", "description": "Camera follows your players (F6 / controller Select-View: bird's-eye view)" },
+        { "key": "xlRestaurants", "bit": 2, "type": "bool", "default": true, "visibility": "menu",
+          "label": "XL Restaurants", "description": "Act on a map in the HQ to switch it to a 2x-size XL layout" },
+        { "key": "moreBlueprints", "bit": 3, "type": "bool", "default": true, "visibility": "menu",
+          "label": "More Blueprints", "description": "One extra blueprint each night in XL restaurants (not decor days)" }
+      ]
+    },
+    {
+      "id": "camera",
+      "prefsId": "tic.restaurantsoftexas.camera",
+      "title": "Camera",
+      "menuPage": "RoT Camera",
+      "menuInfo": "Applies on this machine only.",
+      "settings": [
+        { "key": "followZoom", "type": "choice", "default": 1, "visibility": "menu", "label": "Follow zoom",
+          "description": "Room kept around each followed player (3, 6, 8.5 or 11 tiles)",
+          "choices": [ { "value": 0, "label": "Close" }, { "value": 1, "label": "Normal" }, { "value": 2, "label": "Far" }, { "value": 3, "label": "Very far" } ] }
+      ]
+    }
+  ]
+}

@@ -28,6 +28,7 @@
     <Reference Include="$(ManagedDir)/Controllers.dll" Private="false" />
     <Reference Include="$(ManagedDir)/MessagePack.Annotations.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.Common.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Newtonsoft.Json.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.GameData.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.Layouts.dll" Private="false" />
     <Reference Include="$(ManagedDir)/KitchenMode.dll" Private="false" />

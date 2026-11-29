@@ -72,9 +72,11 @@ Every appliance next to it (up, right, down, left, not through walls) **makes no
 
 ## Feature toggles
 
-Settings live in **Options → Mod Preferences → AP2 Features** in the main menu and the pause menu. The host's settings apply. They are **locked when a run starts** (stored in the save as `SAP2Features`), and the pause-menu page shows what is on for the current run. A feature that's off is removed from the shop and stops running. Copies you already placed stay put but do nothing. Shared code for this lives in [../ModCommon/](../ModCommon/).
+Settings are declared in [settings.json](settings.json) and live in **Options → Mod Preferences → AP2 Features** in the main menu and the pause menu. The host's settings apply. They are **locked when a run starts** (stored in the save as `SAP2Features`), and the pause-menu page shows what is on for the current run. A feature that's off is removed from the shop and stops running. Copies you already placed stay put but do nothing. Shared code for this lives in [../ModCommon/](../ModCommon/).
 
 ## Building
+
+The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]`.
 
 Everything builds in Docker; you don't need a .NET SDK on the host.
 
