@@ -108,7 +108,7 @@ A subagent was asked whether a mod can reuse the vanilla player colour picker fo
 
 What the repo records:
 
-- `CPlayerColour { Color }` on the player entity is host-authoritative and reaches clients through the normal player views (`mods/DevTools/README.md`, `mods/DevTools/src/DummyPlayers.cs`).
+- `CPlayerColour { Color }` on the player entity is host-authoritative and reaches clients through the normal player views (`mods/DevTools/docs/DEVELOPMENT.md`, `mods/DevTools/src/DummyPlayers.cs`).
 - A joining player gets `PickOptimalColour()` (4 hues at saturation and value 0.75, avoiding existing profiles), then their profile colour overwrites it. Duplicates are not prevented.
 - In HQ the colour is changed by "the colour selector appliance (`ChangeColour`)", which shifts hue by 0.05 per use. That gives 20 hues at fixed saturation and value: not swatches, not free RGB.
 - The bedroom appliances are gated by owner: `CBedroomPart`, `COwnedByPlayer`, `CColourByOwner`; `ChangeColour` and `ManageProfileEditors` refuse anyone but the owner (`mods/XLRestaurants/docs/GAME_INTERNALS.md`).

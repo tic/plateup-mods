@@ -166,7 +166,7 @@ Moved in from `mods/PlateReturn/` with its behavior unchanged. See `mods/Automat
 - The fee works like blueprint rerolls. It starts at **250** and goes up by **250** each time you use it. The increase **lasts for the whole run**.
 - The reload restores the autosave, so the fee and the use count have to be **stored outside the autosave**. The fee is charged **after** the reload.
 - You can't use it if you can't pay the fee.
-- Implementation starting point: DevTools' restart day (`CRestartDayEvent`, see `mods/DevTools/README.md`).
+- Implementation starting point: DevTools' restart day (`CRestartDayEvent`, see `mods/DevTools/docs/DEVELOPMENT.md`).
 
 ### AI Booking Desk
 

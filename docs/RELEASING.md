@@ -55,7 +55,7 @@ What it does:
 5. **Plan.** A table. Stops here with `--dry-run`.
 6. **Apply.** New versions go into `mod.json` and `Directory.Build.props`; changelogs are renamed.
 7. **Release builds.** `MOD_RELEASE=1 mods/<Mod>/build.sh` for each bumped mod (the manager is built by CI). Then every committed DLL's Product version must equal its `mod.json` version with no `+dev`.
-8. **In-game gate.** Deploys the DLLs and runs MechChef `smoke` scenario (`mods/MechChef/runner/run.ps1`; see [its README](../mods/MechChef/README.md)). The runner restores your saves afterwards.
+8. **In-game gate.** Deploys the DLLs and runs MechChef `smoke` scenario (`mods/MechChef/runner/run.ps1`; see [its developer guide](../mods/MechChef/docs/DEVELOPMENT.md)). The runner restores your saves afterwards.
 9. **Publish.** Makes the commit `Release vYYYY.MM.N`, an annotated tag with the new changelog sections as its message, and (after a y/N prompt unless `--yes`) runs `git push --atomic origin master <tag>`.
 
 If anything fails before step 9, the script prints one command (`git restore ...` and `git clean ...` on the paths it touched) that puts the tree back. Run it, fix the cause, run the script again. If you decline the push, it prints how to discard the local commit and tag, or how to push later.
