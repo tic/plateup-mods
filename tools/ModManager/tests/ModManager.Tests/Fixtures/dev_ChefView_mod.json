@@ -1,0 +1,1 @@
+{ "id": "tic.chefview", "name": "Chef View", "version": "0.3.0", "dev": false, "requires": [ { "workshop": 2898069883, "name": "KitchenLib" } ] }

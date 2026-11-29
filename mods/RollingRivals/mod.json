@@ -1,0 +1,12 @@
+{
+  "id": "tic.rollingrivals",
+  "name": "Rolling Rivals",
+  "description": "PvP game mode: 2 to 4 food trucks compete for the same customers and the last truck running wins.",
+  "version": "0.1.0",
+  "dev": false,
+  "requires": [
+    { "workshop": 2898069883, "name": "KitchenLib" },
+    { "workshop": 2898033283, "name": "HarmonyX" }
+  ],
+  "gameVersion": ">=1.1.0"
+}

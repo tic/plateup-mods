@@ -6,12 +6,12 @@ The plan for a collection of PlateUp! mods built on KitchenLib. Each mod has a t
 | --- | --- | --- |
 | Automation: Phase 2 (AP2) | `mods/AutomationPhase2/` | Takes the vanilla automation ideas further |
 | Advanced Restaurant Mechanics (ARM) | `mods/AdvancedRestaurantMechanics/` | New systems for running the restaurant |
-| Restaurants of Texas (RoT) | `mods/RestaurantsOfTexas/` | Everything bigger: more players, bigger restaurants |
-| Food Truck Frenzy (working name) | `mods/FoodTruckFrenzy/` | PvP food trucks. Needs RoT for more than 4 players |
-| Chef's Eye View (CEV, working name) | `mods/ChefsEyeView/` | Client-only first-person camera during service, with a ticket-rail HUD. Standalone, works with any of the others (see [FIRST_PERSON_PROPOSAL.md](FIRST_PERSON_PROPOSAL.md)) |
+| XL Restaurants (XLR) | `mods/XLRestaurants/` | Everything bigger: more players, bigger restaurants |
+| Rolling Rivals (working name) | `mods/RollingRivals/` | PvP food trucks. Needs XLR for more than 4 players |
+| Chef View (CV, working name) | `mods/ChefView/` | Client-only first-person camera during service, with a ticket-rail HUD. Standalone, works with any of the others (see [FIRST_PERSON_PROPOSAL.md](FIRST_PERSON_PROPOSAL.md)) |
 | ModCommon | `mods/ModCommon/` | Shared source compiled into each mod. You don't install it on its own |
 | DevTools | `mods/DevTools/` | Unchanged. Testing aid |
-| TestHarness | `mods/TestHarness/` | Test-only: lets a script launch the game, drive it and check results (see [TEST_HARNESS_PROPOSAL.md](TEST_HARNESS_PROPOSAL.md)). Never released |
+| MechChef | `mods/MechChef/` | Test-only: lets a script launch the game, drive it and check results (see [MECHCHEF_PROPOSAL.md](MECHCHEF_PROPOSAL.md)). Never released |
 
 `mods/PlateReturn/` has moved into AP2 and been deleted. It was never released, so we don't need to keep old saves working.
 
@@ -34,11 +34,11 @@ Every mod stays outside the conductor, like the existing mods.
 | ARM: Time Machine (desk + microwave + flux capacitor; Act starts a 10 s countdown, Act again cancels; practice mode = dry run; clock-icon burn-style bar; purple/green interior glow; price placard on desk front) | Tested; 10 s / clock icon / bigger placard untested |
 | ARM: AI Booking Desk (vanilla desk model + fax + robot head; vanilla ring and call-in bonus; hold Act to switch on/off in prep and service, saved, dark eyes when off) | Tested; on/off in service untested |
 | ARM: Order Display (wall-mounted screen; HUD tally for players in its room; screen shows the most pressing order) | Tested, still buggy: icons and grouping now right, count was stale; latest fix (match vanilla bubble rules, detailed tally log) untested |
-| RoT: 8 players, bunk beds (5th–8th player converts bedrooms), customer curve, run-locked limit | Built; bunk bed posts fix untested |
-| RoT: Follow camera (system-driven), bird's-eye on F6 / gamepad Select (rebindable), "RoT Camera → Follow zoom" preference | Follow tested working; zoom setting, Select binding, distance-based bird's-eye untested |
-| RoT: XL restaurants (Act on an HQ map pedestal toggles XL; seeded runs: enter seed then toggle), More blueprints, extended ground | Tested; ground extension worked |
+| XLR: 8 players, bunk beds (5th–8th player converts bedrooms), customer curve, run-locked limit | Built; bunk bed posts fix untested |
+| XLR: Follow camera (system-driven), bird's-eye on F6 / gamepad Select (rebindable), "XLR Camera → Follow zoom" preference | Follow tested working; zoom setting, Select binding, distance-based bird's-eye untested |
+| XLR: XL restaurants (Act on an HQ map pedestal toggles XL; seeded runs: enter seed then toggle), More blueprints, extended ground | Tested; ground extension worked |
 | DevTools: give money, dummy players (add/remove in HQ and runs, unique colours) | Built; dummies not yet checked in game |
-| Food Truck Frenzy | Foundations (match record, rep, no cards, recipe pool, dev match toggle). Lobby (M1) in progress: HQ loading-bay roll-up shutter opens into a fenced parking lot along the HQ's full west wall, with bays, arrows and a foliage strip; rolled-up shutter look. Tested: lot works; resized lot, rolled shutter and the ready-area fix untested. Milestones in `mods/FoodTruckFrenzy/docs/RESEARCH.md` |
+| Rolling Rivals | Foundations (match record, rep, no cards, recipe pool, dev match toggle). Lobby (M1) in progress: HQ loading-bay roll-up shutter opens into a fenced parking lot along the HQ's full west wall, with bays, arrows and a foliage strip; rolled-up shutter look. Tested: lot works; resized lot, rolled shutter and the ready-area fix untested. Milestones in `mods/RollingRivals/docs/RESEARCH.md` |
 
 Where the code differs from this plan:
 
@@ -50,7 +50,7 @@ Where the code differs from this plan:
 **Working practice**
 - The user tests in game and reports with screenshots; each round goes: diagnose → fix (often via subagents, one per mod folder) → `build.sh deploy` → user tests.
 - Build only through each mod's `build.sh` (Docker). `./build.sh deploy` copies to `<PLATEUP_DIR>/Mods/<Mod>/`. The committed `mods/*/bin/*.dll` are the latest builds and match what's deployed.
-- Read `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\Player.log` first when the user reports a bug. Every mod logs with a `[AP2]`/`[ARM]`/`[RoT]`/`[FTF]` prefix, and recent fixes added diagnostic lines on purpose.
+- Read `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\Player.log` first when the user reports a bug. Every mod logs with a `[AP2]`/`[ARM]`/`[XLR]`/`[RR]` prefix, and recent fixes added diagnostic lines on purpose.
 - Decompiled game sources were kept in a session scratchpad, which won't survive. Re-decompile `PlateUp_Data/Managed/*.dll` (plus KitchenLib) with ILSpy in Docker when needed.
 - Nothing from this session is committed yet. Commit only when the user asks.
 
@@ -60,14 +60,14 @@ Where the code differs from this plan:
 - `CTakesDuration` restarts every frame unless `IsLocked`. Lock it in the `DurationLocks` group.
 - `IsPossible` controls both highlight and Act. Put soft conditions such as money in `Perform`.
 - TextMeshPro fonts aren't ready when KitchenLib builds prefabs. Set fonts lazily (`TimeMachine.TextLabel`, shared with Order Display) or loading fails with a GDO error.
-- MonoBehaviours created in `OnPostActivate` don't get updated. Drive per-frame logic from an ECS system (RoT follow camera).
+- MonoBehaviours created in `OnPostActivate` don't get updated. Drive per-frame logic from an ECS system (XLR follow camera).
 - Piecemeal dishes (Sundae) draw only their first component in order: never sort component lists used for rendering. Group orders by `COriginalOrderBeforePiecemeal`.
 - The HQ's "GarageDoor" layout feature is the small glass Garage→Workshop door. The roll-up shutter is part of `LoadingBayDecorations`.
 
 **Open items / next steps**
 1. Order Display count: confirm it now matches the bubbles. If not, use the per-entry details in the `[ARM] Order Display tally` log line.
-2. RoT: check gamepad Select for bird's-eye (the user saw advanced build mode, probably from an accidental Ping hold), the bird's-eye framing on XL, and the Follow zoom preference. Possible follow-up: clamp the follow camera to the restaurant bounds (not done).
-3. FTF: check the resized lot, foliage, rolled-up shutter, and that the loading-bay ready fill works again. Next milestones: ready pad and save list in the lot, then the serving hatch and per-truck queues (see RESEARCH.md).
+2. XLR: check gamepad Select for bird's-eye (the user saw advanced build mode, probably from an accidental Ping hold), the bird's-eye framing on XL, and the Follow zoom preference. Possible follow-up: clamp the follow camera to the restaurant bounds (not done).
+3. RR: check the resized lot, foliage, rolled-up shutter, and that the loading-bay ready fill works again. Next milestones: ready pad and save list in the lot, then the serving hatch and per-truck queues (see RESEARCH.md).
 4. Unanswered design questions: ARM (Order Display sort rule is "lowest patience first", which is the roadmap's proposal and not yet confirmed) and AP2 (cheese under Raw and Toppings was decided as both).
 5. Check in game the things never seen: Fume Hood on the ceiling layer, grabbers emptying bins, DevTools dummy players.
 
@@ -187,7 +187,7 @@ Moved in from `mods/PlateReturn/` with its behavior unchanged. See `mods/Automat
 
 ---
 
-## Restaurants of Texas (RoT)
+## XL Restaurants (XLR)
 
 Theme: **everything bigger.** Each of the following has its own toggle.
 
@@ -206,7 +206,7 @@ Theme: **everything bigger.** Each of the following has its own toggle.
 - An XL layout is **twice as long and twice as wide** as the vanilla layout.
 - A bigger restaurant doesn't bring extra customers. Only player count does that.
 - **Decided: XL layouts are offered whatever the player count**, as additional choices. As built, every map on the table can be switched between vanilla and XL by pressing Act at its pedestal.
-- **Decided: seeded runs can be XL, deterministically.** A seed alone gives the vanilla map. Pressing Act on the seeded map switches it to XL, and seed + XL always gives the same restaurant. Seeds can't carry a flag, because every 8-character seed is already a valid vanilla seed. See `mods/RestaurantsOfTexas/docs/GAME_INTERNALS.md`.
+- **Decided: seeded runs can be XL, deterministically.** A seed alone gives the vanilla map. Pressing Act on the seeded map switches it to XL, and seed + XL always gives the same restaurant. Seeds can't carry a flag, because every 8-character seed is already a valid vanilla seed. See `mods/XLRestaurants/docs/GAME_INTERNALS.md`.
 
 ### More blueprints
 
@@ -228,18 +228,18 @@ Bigger customer groups, bigger tables, longer days. Not part of v1.
 
 ---
 
-## Food Truck Frenzy (PvP) — working name
+## Rolling Rivals (PvP) — working name
 
-> **Superseded (2026-11-24).** The current FTF design and milestones are in [../mods/FoodTruckFrenzy/docs/ROADMAP.md](../mods/FoodTruckFrenzy/docs/ROADMAP.md). Where this section disagrees with that file, that file wins.
+> **Superseded (2026-11-24).** The current RR design and milestones are in [../mods/RollingRivals/docs/ROADMAP.md](../mods/RollingRivals/docs/ROADMAP.md). Where this section disagrees with that file, that file wins.
 
-Folder: `mods/FoodTruckFrenzy/`. This is a separate mod and a separate way to play. It runs **2–4 food trucks**, each crewed by a team of **1 or 2 players**. **Every team is the same size.** Running more than 4 players requires **RoT** to be installed.
+Folder: `mods/RollingRivals/`. This is a separate mod and a separate way to play. It runs **2–4 food trucks**, each crewed by a team of **1 or 2 players**. **Every team is the same size.** Running more than 4 players requires **XLR** to be installed.
 
-Status: research done and the design questions are **decided** (Q-A to Q-M, recorded under "Decisions" in `mods/FoodTruckFrenzy/docs/RESEARCH.md`). Foundations built, not tested in game: match and truck state, reputation rules, walk-away rules, match end, no cards, to-go serving (data side), recipe pool. The milestone plan (M0–M9) is in the same file.
+Status: research done and the design questions are **decided** (Q-A to Q-M, recorded under "Decisions" in `mods/RollingRivals/docs/RESEARCH.md`). Foundations built, not tested in game: match and truck state, reputation rules, walk-away rules, match end, no cards, to-go serving (data side), recipe pool. The milestone plan (M0–M9) is in the same file.
 
 ### Lobby and starting a match
 
-- FTF matches are launched from a **dedicated area outside the HQ**, which also holds the **FTF save browser**. FTF saves are kept apart from normal saves and can be reloaded. Readiness is signalled by **standing in a marked area**, like starting a run inside HQ. *Research: separate saves (R2).*
-- That area is the **parking lot**: with FTF active, the HQ **garage door is rolled up**, and walking out through it takes players to the lot, the FTF lobby (launch, ready-up, save browser). Walking back in returns to HQ. The garage space itself is not reused. Approach (option A, approved): the lot is an extra room appended to the HQ floorplan at load time, just outside the garage door, so players walk out and back in with no scene change (`RESEARCH.md` section 1b). **Door rule:** if the host has FTF installed, the garage door is open for everyone; clients follow the host's floorplan, there is no per-player toggle. The lot is asphalt with painted parking bays, lane arrows and an edge line, bordered by a chain-link fence that blocks movement, and the camera widens to follow players into it. Built, not yet checked in game. The ready pad and the FTF save list in the lot come later (M5/M7, M8).
+- RR matches are launched from a **dedicated area outside the HQ**, which also holds the **RR save browser**. RR saves are kept apart from normal saves and can be reloaded. Readiness is signalled by **standing in a marked area**, like starting a run inside HQ. *Research: separate saves (R2).*
+- That area is the **parking lot**: with RR active, the HQ **garage door is rolled up**, and walking out through it takes players to the lot, the RR lobby (launch, ready-up, save browser). Walking back in returns to HQ. The garage space itself is not reused. Approach (option A, approved): the lot is an extra room appended to the HQ floorplan at load time, just outside the garage door, so players walk out and back in with no scene change (`RESEARCH.md` section 1b). **Door rule:** if the host has RR installed, the garage door is open for everyone; clients follow the host's floorplan, there is no per-player toggle. The lot is asphalt with painted parking bays, lane arrows and an edge line, bordered by a chain-link fence that blocks movement, and the camera widens to follow players into it. Built, not yet checked in game. The ready pad and the RR save list in the lot come later (M5/M7, M8).
 - The lot holds **4 parked trucks**.
 - A **recipe table** in the lot offers **vanilla main-course** recipes of **3 stars or fewer** (no seasonal or modded dishes). Each team brings one recipe to its truck. **No two trucks can have the same recipe.**
 - The match starts once players stand **evenly split** across the starting zones in front of the trucks.
@@ -257,7 +257,7 @@ Status: research done and the design questions are **decided** (Q-A to Q-M, reco
 ### How a match runs
 
 - A match lasts **several days**. Each day goes: timed setup → a **3-second countdown** (which starts when the timer ends or when every team is ready) → service.
-- **No cards for now.** Cards are removed from the mode. Ideas for bringing them back (per-truck cards, some issued globally, a heavily edited list) are notes under "Future: cards" in `mods/FoodTruckFrenzy/docs/RESEARCH.md`. Main courses only.
+- **No cards for now.** Cards are removed from the mode. Ideas for bringing them back (per-truck cards, some issued globally, a heavily edited list) are notes under "Future: cards" in `mods/RollingRivals/docs/RESEARCH.md`. Main courses only.
 - **Money and shop:** each truck has its own money and its own blueprint shop, drawn from the reduced PvP tech pool.
 - **Customers:** they arrive in the parking lot and choose a truck **weighted by approachability (decor) and how long each line is**. The number of customers each day is a **base rate per truck × the number of trucks still running**.
 
@@ -286,7 +286,7 @@ Status: research done and the design questions are **decided** (Q-A to Q-M, reco
 2. How to sort GameData items into the grabber picker's tabs.
 3. Storing data that survives an autosave reload (Time Machine fee and use count).
 4. How to change customer colors and patience for each group (AI Booking Desk).
-5. Player-count limits across lobby, HQ, networking and UI (RoT).
-6. Making layouts larger and adding them to the HQ map table (RoT).
-7. Replacing the vanilla camera (RoT).
-8. Food Truck Frenzy: going from the lobby to the parking lot, the truck layout, to-go containers, serving through the window, dealing cards to each truck, and which vanilla tech is removed.
+5. Player-count limits across lobby, HQ, networking and UI (XLR).
+6. Making layouts larger and adding them to the HQ map table (XLR).
+7. Replacing the vanilla camera (XLR).
+8. Rolling Rivals: going from the lobby to the parking lot, the truck layout, to-go containers, serving through the window, dealing cards to each truck, and which vanilla tech is removed.

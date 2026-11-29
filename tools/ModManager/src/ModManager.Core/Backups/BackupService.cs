@@ -81,7 +81,7 @@ public sealed class BackupService(
 
     public string BackupDir => backupDir;
 
-    /// <summary>Files that are never backed up: Player*.log and ModData\TestHarness.</summary>
+    /// <summary>Files that are never backed up: Player*.log and ModData\MechChef.</summary>
     public static bool IsExcluded(string relativePath)
     {
         string p = relativePath.Replace('\\', '/').TrimStart('/');
@@ -90,8 +90,8 @@ public sealed class BackupService(
         {
             return true;
         }
-        return p.StartsWith("ModData/TestHarness/", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(p, "ModData/TestHarness", StringComparison.OrdinalIgnoreCase);
+        return p.StartsWith("ModData/MechChef/", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p, "ModData/MechChef", StringComparison.OrdinalIgnoreCase);
     }
 
     public BackupEntry Create(string reason, bool auto, string? label, IEnumerable<BackupCategory> categories)
@@ -267,7 +267,7 @@ public sealed class BackupService(
         return new RestoreResult(restored, pre.Path, CloudNote);
     }
 
-    /// <summary>Removes everything in a category folder except excluded paths (ModData\TestHarness).</summary>
+    /// <summary>Removes everything in a category folder except excluded paths (ModData\MechChef).</summary>
     private void ClearCategory(string folder)
     {
         string root = Path.Combine(dataDir, folder);

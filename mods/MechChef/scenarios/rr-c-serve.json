@@ -1,0 +1,1645 @@
+{
+ "name": "rr-c-serve",
+ "description": "RR milestone C serving paths (2 trucks, Salad, reputation at the 100 cap, side-on geometry). Window customers: position, standing pose, the order is the truck dish, taken with no player. Correct dish: Served, reputation stays capped, money paid once, hatch empty, no dirt, customer leaves, next seated. A dish put on the hatch before the next customer orders is accepted. A wrong dish stays and is not accepted. Then six serves in a row at truck 0, each preceded by taking a plate from the plate stack: the stack is topped back up every time (servingware top-up), so plates never run out.",
+ "mods": [
+  "RollingRivals"
+ ],
+ "prefs": {
+  "tic.rollingrivals": {
+   "match": true
+  },
+  "tic.rollingrivals.config": {
+   "truckCount": 2,
+   "startingReputation": 100,
+   "windowPatienceSeconds": 300,
+   "linePatienceSeconds": 300,
+   "baseCustomersPerTruck": 20,
+   "devTransferChancePercent": 0
+  }
+ },
+ "steps": [
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (dummy)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "timeout": 20
+  },
+  {
+   "name": "player 1 joins (local)",
+   "cmd": "add_player",
+   "kind": "local",
+   "timeout": 20
+  },
+  {
+   "name": "mark log",
+   "cmd": "log_mark",
+   "save": "mark0"
+  },
+  {
+   "name": "start seeded run (RR dev match)",
+   "cmd": "start_run",
+   "seed": "rrserve",
+   "dish": "Salad",
+   "timeout": 120,
+   "save": "run"
+  },
+  {
+   "name": "both players crewed",
+   "cmd": "wait_entities",
+   "all": [
+    "CPlayer",
+    "CRrCrew"
+   ],
+   "min": 2,
+   "timeout": 30
+  },
+  {
+   "name": "lot geometry (RR test hook)",
+   "cmd": "call",
+   "type": "RollingRivals.Lot.RrLotReport",
+   "method": "Host",
+   "save": "geo"
+  },
+  {
+   "name": "hatch seat truck 1",
+   "cmd": "wait_log",
+   "since": "$mark0.mark",
+   "match": "\\[RR\\] Hatch seat truck 1",
+   "timeout": 30
+  },
+  {
+   "name": "servingware log line",
+   "cmd": "log",
+   "since": "$mark0.mark",
+   "match": "\\[RR\\] To-go serving on",
+   "save": "servingware_log",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "let the scene fade in",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 10
+  },
+  {
+   "name": "no popup open",
+   "cmd": "wait_until",
+   "path": "popupsOpen",
+   "value": 0,
+   "timeout": 15,
+   "optional": true
+  },
+  {
+   "name": "player 0 opens every parcel",
+   "cmd": "open_parcels",
+   "player": 0,
+   "timeout": 120,
+   "save": "parcels",
+   "expect": [
+    {
+     "path": "remaining",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "appliances after parcels",
+   "cmd": "dump",
+   "what": "appliances",
+   "save": "appliances"
+  },
+  {
+   "name": "plate stack at night",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "plates_night",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "mark log (day)",
+   "cmd": "log_mark",
+   "save": "daymark"
+  },
+  {
+   "name": "start day 1",
+   "cmd": "start_day",
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "isDay",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "plate stack survives the start of day",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "plates_day",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "both windows have an ordering customer",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "min": 2,
+   "timeout": 120
+  },
+  {
+   "name": "window groups and their orders",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow"
+   ],
+   "include": [
+    "CGroupAwaitingOrder",
+    "CWaitingForItem",
+    "CPatience"
+   ],
+   "save": "orders",
+   "expect": [
+    {
+     "path": "entities[0].CWaitingForItem[0].SourceMenuItem",
+     "op": "==",
+     "value": 1356267749
+    },
+    {
+     "path": "entities[1].CWaitingForItem[0].SourceMenuItem",
+     "op": "==",
+     "value": 1356267749
+    }
+   ]
+  },
+  {
+   "name": "wait for the pose to settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "customer members: position, pose, move target",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CCustomer",
+    "CBelongsToGroup"
+   ],
+   "include": [
+    "CCustomerState",
+    "CMoveToLocation",
+    "CPosition"
+   ],
+   "limit": 60,
+   "save": "members"
+  },
+  {
+   "name": "screenshot ordering",
+   "cmd": "screenshot",
+   "file": "serve-ordering",
+   "timeout": 20
+  },
+  {
+   "name": "truck money before the serve",
+   "cmd": "call",
+   "type": "RollingRivals.Economy.EconomyTestHooks",
+   "method": "Report",
+   "save": "eco_before"
+  },
+  {
+   "name": "player 0 gets truck 0 order",
+   "cmd": "create_item",
+   "player": 0,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   },
+   "save": "item_t0"
+  },
+  {
+   "name": "mark log (serve 1)",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "player 0 puts it on hatch 0",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "served truck 0",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "settle 2 s",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "truck 0 reputation stays at the 100 cap",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrReputation",
+    "CRrLine"
+   ],
+   "where": {
+    "CRrTruck.Index": 0
+   },
+   "expect": [
+    {
+     "path": "entities[0].CRrReputation.Value",
+     "op": "==",
+     "value": 100
+    },
+    {
+     "path": "entities[0].CRrLine.ServedToday",
+     "op": "==",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "truck 0 money after the serve (milestone F: the truck's own money; the shared money stays 0)",
+   "cmd": "call",
+   "type": "RollingRivals.Economy.EconomyTestHooks",
+   "method": "Report",
+   "save": "eco_after1",
+   "expect": [
+    {
+     "path": "trucks[0].money",
+     "op": ">",
+     "value": "$eco_before.trucks[0].money"
+    },
+    {
+     "path": "sharedMoney",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "hatch 0 empty",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CRrHatch.Truck": 0
+   },
+   "expect": [
+    {
+     "path": "entities[0].CItemHolder.HeldItem",
+     "op": "==",
+     "value": "null"
+    }
+   ]
+  },
+  {
+   "name": "table sets have no dirt",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CTableSet"
+   ],
+   "include": [
+    "CDirtItem",
+    "COccupiedByGroup"
+   ],
+   "save": "sets_after1"
+  },
+  {
+   "name": "served customer is leaving",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer",
+    "CRrServed"
+   ],
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "screenshot after serve 1",
+   "cmd": "screenshot",
+   "file": "serve-after1",
+   "timeout": 20
+  },
+  {
+   "name": "wait 2 s",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "money still the same (paid once)",
+   "cmd": "call",
+   "type": "RollingRivals.Economy.EconomyTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "trucks[0].money",
+     "op": "==",
+     "value": "$eco_after1.trucks[0].money"
+    }
+   ]
+  },
+  {
+   "name": "P truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "P crew 0 holds its order",
+   "cmd": "create_item",
+   "player": 0,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "P serve it",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "P mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "P a copy of truck 1 order goes on hatch 0 before truck 0 customer orders",
+   "cmd": "create_item",
+   "holder": {
+    "component": "CRrHatch",
+    "where": {
+     "Truck": 0
+    }
+   },
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 1
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   },
+   "save": "preplaced_item"
+  },
+  {
+   "name": "P its state when the dish landed",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow"
+   ],
+   "none": [
+    "CRrServed",
+    "CRrLeaving"
+   ],
+   "include": [
+    "CGroupAwaitingOrder",
+    "CGroupGoingToTable",
+    "CGroupChoosingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "save": "preplace_state"
+  },
+  {
+   "name": "P the pre-placed dish is taken when the customer orders (only if both orders are the same)",
+   "cmd": "wait_log",
+   "match": "[RR] Served truck 0",
+   "timeout": 30,
+   "optional": true,
+   "save": "preplaced_served"
+  },
+  {
+   "name": "P the two orders",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow"
+   ],
+   "include": [
+    "CWaitingForItem"
+   ],
+   "save": "preplace_orders"
+  },
+  {
+   "name": "P hatch 0 afterwards",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CRrHatch.Truck": 0
+   },
+   "save": "preplace_hatch"
+  },
+  {
+   "name": "P take back what is left on hatch 0",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true
+  },
+  {
+   "name": "W mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "W a plated burger goes on hatch 1",
+   "cmd": "create_item",
+   "holder": {
+    "component": "CRrHatch",
+    "where": {
+     "Truck": 1
+    }
+   },
+   "item": -884392267
+  },
+  {
+   "name": "W wait 8 s",
+   "cmd": "wait_seconds",
+   "seconds": 8,
+   "timeout": 15
+  },
+  {
+   "name": "W the burger was not accepted",
+   "cmd": "log",
+   "match": "\\[RR\\] Served truck 1",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "W hatch 1 still holds it",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrHatch"
+   ],
+   "include": [
+    "CItemHolder"
+   ],
+   "where": {
+    "CRrHatch.Truck": 1
+   },
+   "expect": [
+    {
+     "path": "entities[0].CItemHolder.HeldItem",
+     "op": "!=",
+     "value": "null"
+    }
+   ]
+  },
+  {
+   "name": "W screenshot wrong dish",
+   "cmd": "screenshot",
+   "file": "serve-wrong-dish",
+   "timeout": 20
+  },
+  {
+   "name": "W player 1 takes it back",
+   "cmd": "interact",
+   "player": 1,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 1
+   },
+   "side": [ "$geo.trucks[1].toBack.x", "$geo.trucks[1].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "W player 1 swaps it for truck 1 order",
+   "cmd": "create_item",
+   "player": 1,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 1
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "W player 1 serves",
+   "cmd": "interact",
+   "player": 1,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 1
+   },
+   "side": [ "$geo.trucks[1].toBack.x", "$geo.trucks[1].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "W served truck 1",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 1",
+   "timeout": 20
+  },
+  {
+   "name": "R1 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R1 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R1_take_-1_0"
+  },
+  {
+   "name": "R1 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R1_take_1_0"
+  },
+  {
+   "name": "R1 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R1_take_0_1"
+  },
+  {
+   "name": "R1 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R1_take_0_-1"
+  },
+  {
+   "name": "R1 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R1_players"
+  },
+  {
+   "name": "R1 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R1 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R1_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R1 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R1 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R1 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R1 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "R2 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R2 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R2_take_-1_0"
+  },
+  {
+   "name": "R2 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R2_take_1_0"
+  },
+  {
+   "name": "R2 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R2_take_0_1"
+  },
+  {
+   "name": "R2 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R2_take_0_-1"
+  },
+  {
+   "name": "R2 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R2_players"
+  },
+  {
+   "name": "R2 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R2 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R2_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R2 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R2 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R2 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R2 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "R3 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R3 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R3_take_-1_0"
+  },
+  {
+   "name": "R3 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R3_take_1_0"
+  },
+  {
+   "name": "R3 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R3_take_0_1"
+  },
+  {
+   "name": "R3 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R3_take_0_-1"
+  },
+  {
+   "name": "R3 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R3_players"
+  },
+  {
+   "name": "R3 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R3 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R3_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R3 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R3 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R3 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R3 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "R4 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R4 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R4_take_-1_0"
+  },
+  {
+   "name": "R4 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R4_take_1_0"
+  },
+  {
+   "name": "R4 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R4_take_0_1"
+  },
+  {
+   "name": "R4 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R4_take_0_-1"
+  },
+  {
+   "name": "R4 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R4_players"
+  },
+  {
+   "name": "R4 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R4 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R4_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R4 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R4 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R4 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R4 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "R5 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R5 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R5_take_-1_0"
+  },
+  {
+   "name": "R5 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R5_take_1_0"
+  },
+  {
+   "name": "R5 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R5_take_0_1"
+  },
+  {
+   "name": "R5 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R5_take_0_-1"
+  },
+  {
+   "name": "R5 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R5_players"
+  },
+  {
+   "name": "R5 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R5 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R5_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R5 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R5 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R5 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R5 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "R6 truck 0 customer orders",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "R6 take a plate from side -1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toLeft.x", "$geo.trucks[0].toLeft.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R6_take_-1_0"
+  },
+  {
+   "name": "R6 take a plate from side 1,0",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toRight.x", "$geo.trucks[0].toRight.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R6_take_1_0"
+  },
+  {
+   "name": "R6 take a plate from side 0,1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R6_take_0_1"
+  },
+  {
+   "name": "R6 take a plate from side 0,-1",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ],
+   "side": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ],
+   "button": "grab",
+   "optional": true,
+   "save": "R6_take_0_-1"
+  },
+  {
+   "name": "R6 what player 0 holds",
+   "cmd": "dump",
+   "what": "players",
+   "save": "R6_players"
+  },
+  {
+   "name": "R6 settle",
+   "cmd": "wait_frames",
+   "n": 5
+  },
+  {
+   "name": "R6 plate stack is full again",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "R6_stack",
+   "expect": [
+    {
+     "path": "entities[0].CItemProvider.Available",
+     "op": "==",
+     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+    }
+   ]
+  },
+  {
+   "name": "R6 swap the plate for the order (plated food leaves with its plate)",
+   "cmd": "create_item",
+   "player": 0,
+   "replace": true,
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": 0
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   }
+  },
+  {
+   "name": "R6 mark",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "R6 serve",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "R6 served",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck 0",
+   "timeout": 20
+  },
+  {
+   "name": "settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "trucks after the serves",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrReputation",
+    "CRrLine"
+   ],
+   "save": "trucks_end"
+  },
+  {
+   "name": "truck 0 served 7 or 8 today at the cap",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrLine",
+    "CRrReputation"
+   ],
+   "where": {
+    "CRrTruck.Index": 0
+   },
+   "expect": [
+    {
+     "path": "entities[0].CRrLine.ServedToday",
+     "op": ">=",
+     "value": 7
+    },
+    {
+     "path": "entities[0].CRrReputation.Value",
+     "op": "==",
+     "value": 100
+    }
+   ]
+  },
+  {
+   "name": "plate stack at the end",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItemProvider"
+   ],
+   "where": {
+    "CItemProvider.ProvidedItem": 793377380,
+    "pos.x": "$geo.trucks[0].dispenserTile.x",
+    "pos.z": "$geo.trucks[0].dispenserTile.z"
+   },
+   "save": "plates_end"
+  },
+  {
+   "name": "scene at the end (money, no game over)",
+   "cmd": "dump",
+   "what": "scene",
+   "save": "scene_end",
+   "expect": [
+    {
+     "path": "gameOver",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "loose items in the world",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CItem"
+   ],
+   "none": [
+    "CHeldBy"
+   ],
+   "include": [
+    "CPosition"
+   ],
+   "limit": 200,
+   "save": "loose_items"
+  },
+  {
+   "name": "screenshot end",
+   "cmd": "screenshot",
+   "file": "serve-end",
+   "timeout": 20
+  },
+  {
+   "name": "RR warnings",
+   "cmd": "log",
+   "since": "$mark0.mark",
+   "match": "\\[RR\\].*(not arriving|still leaving|No free tile|gets no customers|was not made by RR|Can.t)",
+   "save": "warnings",
+   "always": true
+  },
+  {
+   "name": "no errors",
+   "cmd": "log",
+   "since": "$mark0.mark",
+   "errors": true,
+   "save": "errors",
+   "always": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore default truckCount (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore default startingReputation (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "startingReputation",
+   "value": 100,
+   "always": true
+  },
+  {
+   "name": "restore default windowPatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "windowPatienceSeconds",
+   "value": 60,
+   "always": true
+  },
+  {
+   "name": "restore default linePatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "linePatienceSeconds",
+   "value": 75,
+   "always": true
+  },
+  {
+   "name": "restore default baseCustomersPerTruck (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default devTransferChancePercent (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devTransferChancePercent",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore default customerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "customerLostPenalty",
+   "value": 10,
+   "always": true
+  },
+  {
+   "name": "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "transferredCustomerLostPenalty",
+   "value": 5,
+   "always": true
+  }
+ ]
+}

@@ -17,26 +17,26 @@ public class StableChannelTests
         Assert.Equal(ChannelKind.Stable, c.Channel);
         Assert.Equal("v2026.12.1", c.Reference);
         Assert.Equal(3, c.Mods.Count); // the entry without a release asset is skipped
-        CatalogMod cev = c.Mods.Single(m => m.Id == "tic.chefseyeview");
-        Assert.Equal("ChefsEyeView", cev.Folder);
-        Assert.Equal(SemVer.Parse("0.3.0"), cev.Version);
-        Assert.Equal(2898069883, cev.Requires.Single().Workshop);
-        Assert.EndsWith("/v2026.12.1/ChefsEyeView.dll", cev.DownloadUrl.AbsoluteUri);
-        Assert.True(c.Mods.Single(m => m.Id == "tic.testharness").Dev);
+        CatalogMod cv = c.Mods.Single(m => m.Id == "tic.chefview");
+        Assert.Equal("ChefView", cv.Folder);
+        Assert.Equal(SemVer.Parse("0.3.0"), cv.Version);
+        Assert.Equal(2898069883, cv.Requires.Single().Workshop);
+        Assert.EndsWith("/v2026.12.1/ChefView.dll", cv.DownloadUrl.AbsoluteUri);
+        Assert.True(c.Mods.Single(m => m.Id == "tic.mechchef").Dev);
         Assert.Equal("1.1.0", c.Manager!.Version);
         Assert.EndsWith("PlateUpModManager.exe", c.ManagerDownloadUrl!.AbsoluteUri);
         Assert.Contains("Added", c.ReleaseNotes);
     }
 
     private static InstalledMod Local(string version, string sha, bool disabled = false) =>
-        new("ChefsEyeView", "x", disabled, SemVer.Parse(version), version, sha, "blob");
+        new("ChefView", "x", disabled, SemVer.Parse(version), version, sha, "blob");
 
     private static readonly string RemoteSha = new('1', 64);
 
     [Fact]
     public void StatusRules()
     {
-        CatalogMod remote = Load().Mods.Single(m => m.Id == "tic.chefseyeview");
+        CatalogMod remote = Load().Mods.Single(m => m.Id == "tic.chefview");
         ModStatus S(InstalledMod? l, InstallRecord? r = null) => StatusCalculator.Compute(ChannelKind.Stable, remote, l, r);
 
         Assert.Equal(ModState.NotInstalled, S(null).State);
@@ -52,7 +52,7 @@ public class StableChannelTests
     [Fact]
     public void ChangedOutsideManagerWhenRecordShaDiffers()
     {
-        CatalogMod remote = Load().Mods.Single(m => m.Id == "tic.chefseyeview");
+        CatalogMod remote = Load().Mods.Single(m => m.Id == "tic.chefview");
         InstallRecord rec = new() { Sha256 = "recorded" };
         Assert.Equal(ModState.ChangedOutsideManager, StatusCalculator.Compute(ChannelKind.Stable, remote, Local("0.2.0", "other"), rec).State);
         InstallRecord same = new() { Sha256 = "OTHER" };
@@ -82,8 +82,8 @@ public class DevChannelTests
         Fixture.Text("dev_tree.json"),
         new Dictionary<string, string>
         {
-            ["ChefsEyeView"] = Fixture.Text("dev_ChefsEyeView_mod.json"),
-            ["FoodTruckFrenzy"] = Fixture.Text("dev_FoodTruckFrenzy_mod.json"),
+            ["ChefView"] = Fixture.Text("dev_ChefView_mod.json"),
+            ["RollingRivals"] = Fixture.Text("dev_RollingRivals_mod.json"),
             ["NoDll"] = Fixture.Text("dev_NoDll_mod.json"),
         });
 
@@ -93,20 +93,20 @@ public class DevChannelTests
         Catalog c = Load();
         Assert.Equal(ChannelKind.Development, c.Channel);
         Assert.Equal(2, c.Mods.Count); // NoDll has no bin/NoDll.dll in the tree
-        CatalogMod cev = c.Mods.Single(m => m.Folder == "ChefsEyeView");
-        Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", cev.BlobSha);
+        CatalogMod cv = c.Mods.Single(m => m.Folder == "ChefView");
+        Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", cv.BlobSha);
         Assert.Equal(
-            "https://raw.githubusercontent.com/tic/plateup-mods/3f9c2a1d5b6e7f8091a2b3c4d5e6f708192a3b4c/mods/ChefsEyeView/bin/ChefsEyeView.dll",
-            cev.DownloadUrl.AbsoluteUri);
-        Assert.Equal(cev.Reference, c.Reference);
+            "https://raw.githubusercontent.com/tic/plateup-mods/3f9c2a1d5b6e7f8091a2b3c4d5e6f708192a3b4c/mods/ChefView/bin/ChefView.dll",
+            cv.DownloadUrl.AbsoluteUri);
+        Assert.Equal(cv.Reference, c.Reference);
     }
 
     [Fact]
     public void StatusComparesBlobShaNotVersion()
     {
-        CatalogMod remote = Load().Mods.Single(m => m.Folder == "ChefsEyeView");
-        InstalledMod same = new("ChefsEyeView", "x", false, SemVer.Parse("0.1.0"), "0.1.0", "s", "CE013625030ba8dba906f756967f9e9ca394464a");
-        InstalledMod diff = new("ChefsEyeView", "x", false, SemVer.Parse("0.3.0"), "0.3.0", "s", "deadbeef");
+        CatalogMod remote = Load().Mods.Single(m => m.Folder == "ChefView");
+        InstalledMod same = new("ChefView", "x", false, SemVer.Parse("0.1.0"), "0.1.0", "s", "CE013625030ba8dba906f756967f9e9ca394464a");
+        InstalledMod diff = new("ChefView", "x", false, SemVer.Parse("0.3.0"), "0.3.0", "s", "deadbeef");
         Assert.Equal(ModState.UpToDate, StatusCalculator.Compute(ChannelKind.Development, remote, same, null).State);
         Assert.Equal(ModState.UpdateAvailable, StatusCalculator.Compute(ChannelKind.Development, remote, diff, null).State);
         Assert.Equal(ModState.NotInstalled, StatusCalculator.Compute(ChannelKind.Development, remote, null, null).State);
@@ -119,8 +119,8 @@ public class DevChannelTests
         {
             "https://api.github.com/repos/tic/plateup-mods/commits/master" => FakeHandler.Text(Fixture.Text("dev_commit.json")),
             var u when u.Contains("/git/trees/3f9c2a1d5b6e7f8091a2b3c4d5e6f708192a3b4c?recursive=1", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_tree.json")),
-            var u when u.EndsWith("/mods/ChefsEyeView/mod.json", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_ChefsEyeView_mod.json")),
-            var u when u.EndsWith("/mods/FoodTruckFrenzy/mod.json", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_FoodTruckFrenzy_mod.json")),
+            var u when u.EndsWith("/mods/ChefView/mod.json", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_ChefView_mod.json")),
+            var u when u.EndsWith("/mods/RollingRivals/mod.json", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_RollingRivals_mod.json")),
             var u when u.EndsWith("/mods/NoDll/mod.json", StringComparison.Ordinal) => FakeHandler.Text(Fixture.Text("dev_NoDll_mod.json")),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         });
@@ -204,10 +204,10 @@ public class InstallerTests
             World.SeedData();
         }
 
-        public CatalogMod Stable(string? sha = null) => new("tic.cev", "ChefsEyeView", "Chef's Eye View", null, SemVer.Parse("0.3.0"), false, [],
-            new Uri("https://example.test/ChefsEyeView.dll"), sha ?? Hashing.Sha256(DllBytes), null, "v1");
+        public CatalogMod Stable(string? sha = null) => new("tic.cv", "ChefView", "Chef View", null, SemVer.Parse("0.3.0"), false, [],
+            new Uri("https://example.test/ChefView.dll"), sha ?? Hashing.Sha256(DllBytes), null, "v1");
 
-        public string Dll => Path.Combine(World.Game.ModsDir, "ChefsEyeView", "ChefsEyeView.dll");
+        public string Dll => Path.Combine(World.Game.ModsDir, "ChefView", "ChefView.dll");
 
         public void Dispose() => World.Dispose();
     }
@@ -223,7 +223,7 @@ public class InstallerTests
 
         Assert.Equal(DllBytes, File.ReadAllBytes(r.Dll));
         Assert.False(File.Exists(Path.ChangeExtension(r.Dll, ".pdb")));
-        InstallRecord rec = r.State.Get("tic.cev")!;
+        InstallRecord rec = r.State.Get("tic.cv")!;
         Assert.Equal(Hashing.Sha256(DllBytes), rec.Sha256);
         Assert.Equal("Stable", rec.Channel);
         Assert.Equal("v1", rec.Reference);
@@ -238,7 +238,7 @@ public class InstallerTests
         using Rig r = new();
         await Assert.ThrowsAsync<InvalidDataException>(() => r.Installer.InstallAsync(r.Stable(sha: new string('0', 64)), ChannelKind.Stable));
         Assert.False(File.Exists(r.Dll));
-        Assert.Null(r.State.Get("tic.cev"));
+        Assert.Null(r.State.Get("tic.cv"));
     }
 
     [Fact]
@@ -257,8 +257,8 @@ public class InstallerTests
         using Rig r = new();
         r.Process.Running = true;
         await Assert.ThrowsAsync<GameRunningException>(() => r.Installer.InstallAsync(r.Stable(), ChannelKind.Stable));
-        Assert.Throws<GameRunningException>(() => r.Installer.Disable("ChefsEyeView"));
-        Assert.Throws<GameRunningException>(() => r.Installer.Uninstall("tic.cev", "ChefsEyeView", false));
+        Assert.Throws<GameRunningException>(() => r.Installer.Disable("ChefView"));
+        Assert.Throws<GameRunningException>(() => r.Installer.Uninstall("tic.cv", "ChefView", false));
     }
 
     [Fact]
@@ -267,12 +267,12 @@ public class InstallerTests
         using Rig r = new();
         await r.Installer.InstallAsync(r.Stable(), ChannelKind.Stable);
 
-        r.Installer.Disable("ChefsEyeView");
+        r.Installer.Disable("ChefView");
         Assert.False(File.Exists(r.Dll));
-        Assert.True(File.Exists(Path.Combine(r.World.Paths.DisabledDir, "ChefsEyeView", "ChefsEyeView.dll")));
+        Assert.True(File.Exists(Path.Combine(r.World.Paths.DisabledDir, "ChefView", "ChefView.dll")));
         Assert.True(ModScanner.Scan(r.World.Game, r.World.Paths).Single().Disabled);
 
-        r.Installer.Enable("ChefsEyeView");
+        r.Installer.Enable("ChefView");
         Assert.True(File.Exists(r.Dll));
         Assert.False(ModScanner.Scan(r.World.Game, r.World.Paths).Single().Disabled);
     }
@@ -281,22 +281,22 @@ public class InstallerTests
     public async Task UninstallKeepsDataUnlessAskedToRemoveIt()
     {
         using Rig r = new();
-        string modData = r.World.Root.Combine("data", "ModData", "tic.cev", "x.txt");
-        string prefs = r.World.Root.Combine("data", "ModData", "KitchenLib", "Preferences", "tic.cev.camera", "tic.cev.camera.plateupsave");
+        string modData = r.World.Root.Combine("data", "ModData", "tic.cv", "x.txt");
+        string prefs = r.World.Root.Combine("data", "ModData", "KitchenLib", "Preferences", "tic.cv.camera", "tic.cv.camera.plateupsave");
         Directory.CreateDirectory(Path.GetDirectoryName(modData)!);
         File.WriteAllText(modData, "d");
         Directory.CreateDirectory(Path.GetDirectoryName(prefs)!);
         File.WriteAllText(prefs, "[]");
 
         await r.Installer.InstallAsync(r.Stable(), ChannelKind.Stable);
-        r.Installer.Uninstall("tic.cev", "ChefsEyeView", removeData: false);
+        r.Installer.Uninstall("tic.cv", "ChefView", removeData: false);
         Assert.False(Directory.Exists(Path.GetDirectoryName(r.Dll)));
         Assert.True(File.Exists(modData));
         Assert.True(File.Exists(prefs));
-        Assert.Null(r.State.Get("tic.cev"));
+        Assert.Null(r.State.Get("tic.cv"));
 
         await r.Installer.InstallAsync(r.Stable(), ChannelKind.Stable);
-        r.Installer.Uninstall("tic.cev", "ChefsEyeView", removeData: true);
+        r.Installer.Uninstall("tic.cv", "ChefView", removeData: true);
         Assert.False(File.Exists(modData));
         Assert.False(File.Exists(prefs));
         Assert.True(File.Exists(r.World.Root.Combine("data", "ModData", "tic.arm", "timemachine.txt")));
@@ -320,8 +320,8 @@ public class InstallerTests
         using Rig r = new();
         await r.Installer.InstallAsync(r.Stable(), ChannelKind.Stable);
         File.WriteAllText(r.Dll, "deployed by build.sh");
-        InstalledMod local = ModScanner.Describe("ChefsEyeView", r.Dll, false);
-        ModStatus s = StatusCalculator.Compute(ChannelKind.Stable, r.Stable(), local, r.State.Get("tic.cev"));
+        InstalledMod local = ModScanner.Describe("ChefView", r.Dll, false);
+        ModStatus s = StatusCalculator.Compute(ChannelKind.Stable, r.Stable(), local, r.State.Get("tic.cv"));
         Assert.Equal(ModState.ChangedOutsideManager, s.State);
     }
 }

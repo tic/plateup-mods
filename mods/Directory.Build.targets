@@ -13,7 +13,7 @@
        - mods/<Mod>/settings.json is validated by ModCommon/tools/SettingsCheck (a net8.0 console app, built on first
          use and run with dotnet inside the build container), then embedded as the manifest resource "ModSettings.json".
        - The build fails if mod source outside mods/ModCommon creates KitchenLib preferences by hand.
-       - Mods without a settings.json (DevTools, TestHarness) skip the validation and embedding, not the source check.
+       - Mods without a settings.json (DevTools, MechChef) skip the validation and embedding, not the source check.
      Every project in this tree gets these targets except those that set IsModProject=false (the validator).
 -->
 <Project>
@@ -113,7 +113,7 @@
 
   <!--
     Settings checks. Skipped for projects that set IsModProject=false (the validator itself). A mod without a
-    settings.json (DevTools, TestHarness) skips the validation and embedding but still gets the source check.
+    settings.json (DevTools, MechChef) skips the validation and embedding but still gets the source check.
   -->
   <PropertyGroup>
     <ModSettingsPath>$(MSBuildProjectDirectory)/settings.json</ModSettingsPath>

@@ -20,8 +20,8 @@ public class BackupTests
     {
         Assert.True(BackupService.IsExcluded("Player.log"));
         Assert.True(BackupService.IsExcluded("Player-prev.log"));
-        Assert.True(BackupService.IsExcluded("ModData/TestHarness/state.json"));
-        Assert.True(BackupService.IsExcluded("ModData\\TestHarness\\x\\y.json"));
+        Assert.True(BackupService.IsExcluded("ModData/MechChef/state.json"));
+        Assert.True(BackupService.IsExcluded("ModData\\MechChef\\x\\y.json"));
         Assert.False(BackupService.IsExcluded("ModData/tic.arm/timemachine.txt"));
         Assert.False(BackupService.IsExcluded("Progress/hq.json"));
     }
@@ -44,7 +44,7 @@ public class BackupTests
         Assert.Contains("steam_autocloud.vdf", e);
         Assert.DoesNotContain("Player.log", e);
         Assert.DoesNotContain("Player-prev.log", e);
-        Assert.DoesNotContain(e, n => n.StartsWith("ModData/TestHarness", StringComparison.Ordinal));
+        Assert.DoesNotContain(e, n => n.StartsWith("ModData/MechChef", StringComparison.Ordinal));
         Assert.Equal("manual", b.Meta.Kind);
         Assert.Equal("label", b.Meta.Label);
         Assert.Equal("26000811", b.Meta.GameBuildId);
@@ -95,7 +95,7 @@ public class BackupTests
     }
 
     [Fact]
-    public void RestoreKeepsTestHarnessData()
+    public void RestoreKeepsMechChefData()
     {
         using FakeWorld w = new();
         w.SeedData();
@@ -106,7 +106,7 @@ public class BackupTests
         svc.Restore(b.Path, [BackupCategory.ModData]);
 
         Assert.Equal("arm1", File.ReadAllText(w.Root.Combine("data", "ModData", "tic.arm", "timemachine.txt")));
-        Assert.Equal("harness", File.ReadAllText(w.Root.Combine("data", "ModData", "TestHarness", "state.json")));
+        Assert.Equal("harness", File.ReadAllText(w.Root.Combine("data", "ModData", "MechChef", "state.json")));
     }
 
     [Fact]
@@ -170,11 +170,11 @@ public class BackupTests
     [Fact]
     public void DescribesModDifferences()
     {
-        BackupMeta meta = new() { Mods = [new BackupModInfo { Folder = "ChefsEyeView", Version = "0.2.0", Sha256 = "aa" }] };
+        BackupMeta meta = new() { Mods = [new BackupModInfo { Folder = "ChefView", Version = "0.2.0", Sha256 = "aa" }] };
         List<string> notes = BackupService.DescribeModDifferences(meta,
-            [new InstalledMod("ChefsEyeView", "x", false, SemVer.Parse("0.3.0"), "0.3.0", "bb", "cc")]);
-        Assert.Equal("taken with ChefsEyeView 0.2.0, you have 0.3.0", Assert.Single(notes));
+            [new InstalledMod("ChefView", "x", false, SemVer.Parse("0.3.0"), "0.3.0", "bb", "cc")]);
+        Assert.Equal("taken with ChefView 0.2.0, you have 0.3.0", Assert.Single(notes));
         Assert.Empty(BackupService.DescribeModDifferences(meta,
-            [new InstalledMod("ChefsEyeView", "x", false, SemVer.Parse("0.2.0"), "0.2.0", "aa", "cc")]));
+            [new InstalledMod("ChefView", "x", false, SemVer.Parse("0.2.0"), "0.2.0", "aa", "cc")]));
     }
 }

@@ -1,6 +1,6 @@
 # PlateUp! mod manager: proposal
 
-**Status (2026-11-28): revision 2, approved and built; not yet tested in game.** All six phases are implemented: `mods/*/mod.json`, `mods/Directory.Build.targets`, `mods/ModCommon/src/Settings/`, `tools/release.sh`, `.github/workflows/`, `tools/ModManager/`. Corrections found while building: TestHarness writes to `PlateUp\TestHarness\` (not `ModData\TestHarness\`), which no backup category includes; settings groups gained `menuInfo` and `menuCompact` to reproduce existing in-game pages; open check C3 passed for the manager (WPF single-file publish works in the Linux SDK container), but JSON libraries cannot be used inside MSBuild inline tasks, so `settings.json` is validated by a small console tool (`mods/ModCommon/tools/SettingsCheck/`).
+**Status (2026-11-28): revision 2, approved and built; not yet tested in game.** All six phases are implemented: `mods/*/mod.json`, `mods/Directory.Build.targets`, `mods/ModCommon/src/Settings/`, `tools/release.sh`, `.github/workflows/`, `tools/ModManager/`. Corrections found while building: MechChef writes to `PlateUp\MechChef\` (not `ModData\MechChef\`), which no backup category includes; settings groups gained `menuInfo` and `menuCompact` to reproduce existing in-game pages; open check C3 passed for the manager (WPF single-file publish works in the Linux SDK container), but JSON libraries cannot be used inside MSBuild inline tasks, so `settings.json` is validated by a small console tool (`mods/ModCommon/tools/SettingsCheck/`).
 
 Revision 2 adds real per-mod versioning (section 1), moves every mod setting into a ModCommon declaration file that both the game and the manager read (section 2), and automates releases (section 7). It replaces revision 1's "mod writes its schema at load" design. The reasons are in [Decisions](#decisions).
 
@@ -14,7 +14,7 @@ Build **PlateUp Mod Manager**, a single Windows `.exe` (C# / .NET 8 WPF, self-co
 
 1. **Versioning.** Each mod gets a `mod.json` holding its id, name, description, dev flag, dependencies and a **semantic version**, plus a `CHANGELOG.md`. The build stamps that version into the DLL. Release builds are stamped `0.2.0`. Everyday builds are stamped `0.2.0+dev.<commit>`. The size of each version bump is worked out from the changelog.
 2. **Settings declarations.** Every setting a mod has (in-game options, feature toggles, and today's file-only tunables) is declared in a `settings.json` next to the mod. The build validates it and embeds it in the DLL. ModCommon reads it at load to register the KitchenLib preferences and build the in-game menus. The manager reads the same file from the installed DLL. Each setting is marked `menu` (in game and in the manager), `advanced` (manager only, behind **Show advanced settings**) or `dev` (manager only, behind **Show developer settings**). A build check rejects any preference created outside ModCommon, so no setting can skip the manager.
-3. **Release automation.** `tools/release.sh` runs on the developer's machine (the mods need the local game DLLs to build). It works out which mods changed since the last release, bumps their versions from their changelogs, rebuilds them as release builds, runs the TestHarness smoke test in game, then commits, tags and pushes. A tag-triggered GitHub Actions workflow checks the DLLs, builds the manager and publishes the GitHub Release. A second workflow checks every push.
+3. **Release automation.** `tools/release.sh` runs on the developer's machine (the mods need the local game DLLs to build). It works out which mods changed since the last release, bumps their versions from their changelogs, rebuilds them as release builds, runs MechChef smoke test in game, then commits, tags and pushes. A tag-triggered GitHub Actions workflow checks the DLLs, builds the manager and publishes the GitHub Release. A second workflow checks every push.
 
 **The manager's tabs**
 
@@ -33,8 +33,8 @@ The manager updates itself from GitHub Releases. It uses only public, unauthenti
 |---|---|---|
 | Game folder | `<Steam library>\steamapps\common\PlateUp\PlateUp\` | Found from `libraryfolders.vdf` plus `appmanifest_1599600.acf` (app id 1599600). |
 | Installed local mods | `<game>\Mods\<Folder>\<Mod>.dll` | What `mods/build-mod.sh deploy` creates. One folder per mod, no signature file needed. |
-| Mod DLLs in the repo | `mods/<Mod>/bin/<Mod>.dll` | Committed on purpose. Seven of them: ARM, AP2, CEV, DevTools, FTF, RoT, TestHarness. Mods target `net472`. |
-| Mod identity | `MOD_GUID` in each `src/Mod.cs` | e.g. `tic.chefseyeview`. Every `MOD_VERSION` is the constant `"0.1.0"`, passed to KitchenLib's `BaseMod` constructor and never bumped. There are no git tags yet. |
+| Mod DLLs in the repo | `mods/<Mod>/bin/<Mod>.dll` | Committed on purpose. Seven of them: ARM, AP2, CV, DevTools, RR, XLR, MechChef. Mods target `net472`. |
+| Mod identity | `MOD_GUID` in each `src/Mod.cs` | e.g. `tic.chefview`. Every `MOD_VERSION` is the constant `"0.1.0"`, passed to KitchenLib's `BaseMod` constructor and never bumped. There are no git tags yet. |
 | Game data | `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\` | `Profile\`, `Progress\` (HQ), `Full\1..5\` (run slots), `UserData\`, `ModData\`, `steam_autocloud.vdf`, `Player.log`. |
 | Mod settings | `ModData\KitchenLib\Preferences\<prefsId>\<prefsId>.plateupsave` | JSON array of `{ "Key", "Value" (string), "Type" }`, one file per KitchenLib `PreferenceManager`. KitchenLib provides `PreferenceBool`, `PreferenceInt`, `PreferenceFloat` and `PreferenceString` (strings in `KitchenLib-Workshop.dll`). |
 | Other mod data | `ModData\<MOD_GUID>\` | e.g. ARM's `timemachine.txt`. |
@@ -44,10 +44,10 @@ The manager updates itself from GitHub Releases. It uses only public, unauthenti
 
 | Prefs id | Settings | Shown in game? |
 |---|---|---|
-| `tic.<mod>` (ARM, AP2, CEV, FTF, RoT) | Feature toggles (`FeatureSet`) | Yes, "<Mod> Features" page |
-| `tic.chefseyeview.camera` | fov, sensitivity, invertY, snapFacing | Yes |
-| `tic.restaurantsoftexas.camera` | followZoom | Yes |
-| `tic.foodtruckfrenzy.config` | about 35 ints (`FtfConfig.cs`) plus `devDishTruck0..n` | Only setupMinutes and finalDay (match settings menu). Dev dishes are in the dev menu. The rest are file-only. |
+| `tic.<mod>` (ARM, AP2, CV, RR, XLR) | Feature toggles (`FeatureSet`) | Yes, "<Mod> Features" page |
+| `tic.chefview.camera` | fov, sensitivity, invertY, snapFacing | Yes |
+| `tic.xlrestaurants.camera` | followZoom | Yes |
+| `tic.rollingrivals.config` | about 35 ints (`RrConfig.cs`) plus `devDishTruck0..n` | Only setupMinutes and finalDay (match settings menu). Dev dishes are in the dev menu. The rest are file-only. |
 
 ---
 
@@ -59,8 +59,8 @@ This file is the single source of truth for a mod's identity and version. It rep
 
 ```json
 {
-  "id": "tic.chefseyeview",
-  "name": "Chef's Eye View",
+  "id": "tic.chefview",
+  "name": "Chef View",
   "description": "First-person camera with readable indicators.",
   "version": "0.2.0",
   "dev": false,
@@ -70,7 +70,7 @@ This file is the single source of truth for a mod's identity and version. It rep
 ```
 
 - `version` is the **last released** version. Only `tools/release.sh` changes it.
-- `dev: true` (TestHarness, DevTools) hides the mod in the manager unless **Show developer mods** is on.
+- `dev: true` (MechChef, DevTools) hides the mod in the manager unless **Show developer mods** is on.
 - The build fails if `id` doesn't match `MOD_GUID`.
 
 ### Stamping the DLL
@@ -118,7 +118,7 @@ Each mod gets a `mods/<Mod>/CHANGELOG.md` in the Keep a Changelog format, and th
 
 ### `mods/<Mod>/settings.json`
 
-Every preference a mod has is declared here: label, type, default, limits and visibility. Here is CEV's file, shortened:
+Every preference a mod has is declared here: label, type, default, limits and visibility. Here is CV's file, shortened:
 
 ```json
 {
@@ -126,8 +126,8 @@ Every preference a mod has is declared here: label, type, default, limits and vi
   "groups": [
     {
       "id": "features",
-      "prefsId": "tic.chefseyeview",
-      "title": "Chef's Eye View",
+      "prefsId": "tic.chefview",
+      "title": "Chef View",
       "kind": "features",
       "runLocked": false,
       "settings": [
@@ -139,9 +139,9 @@ Every preference a mod has is declared here: label, type, default, limits and vi
     },
     {
       "id": "camera",
-      "prefsId": "tic.chefseyeview.camera",
+      "prefsId": "tic.chefview.camera",
       "title": "Camera",
-      "menuPage": "Chef's Eye View",
+      "menuPage": "Chef View",
       "settings": [
         { "key": "fov", "type": "choice", "default": 1, "visibility": "menu", "label": "Field of view",
           "choices": [ { "value": 0, "label": "60" }, { "value": 1, "label": "75" }, { "value": 2, "label": "90" } ] },
@@ -152,7 +152,7 @@ Every preference a mod has is declared here: label, type, default, limits and vi
 }
 ```
 
-And a sample of FTF's file-only tunables, which become `advanced` and `dev`:
+And a sample of RR's file-only tunables, which become `advanced` and `dev`:
 
 ```json
 { "key": "truckCount", "type": "int", "default": 2, "min": 2, "max": 4, "visibility": "advanced",
@@ -186,7 +186,7 @@ And a sample of FTF's file-only tunables, which become `advanced` and `dev`:
 - `prefsId` names the KitchenLib `PreferenceManager`. Existing ids and keys are kept exactly, so **existing saved values carry over**.
 - `kind: "features"` makes the group the mod's `FeatureSet`. Each feature needs an explicit `bit`, because bits are stored in saved runs (the run lock) and must never shift when the list is reordered. The build fails on duplicate or reused bits.
 - `runLocked: true` makes the manager say "applies from the next run".
-- `menuPage` groups several groups onto one in-game page (CEV shows features and camera together). `"menuPage": null` means the mod builds that page by hand. FTF's lobby match settings do this: the page still has to read and write through the declared handles, and its items are still `menu` items.
+- `menuPage` groups several groups onto one in-game page (CV shows features and camera together). `"menuPage": null` means the mod builds that page by hand. RR's lobby match settings do this: the page still has to read and write through the declared handles, and its items are still `menu` items.
 
 ### Build-time checks (in `Directory.Build.targets`)
 
@@ -197,30 +197,30 @@ And a sample of FTF's file-only tunables, which become `advanced` and `dev`:
 ### Runtime (ModCommon `src/Settings/`)
 
 ```csharp
-public static class CEVSettings
+public static class CVSettings
 {
     public static readonly ModSettings All = ModSettings.Load(typeof(Mod).Assembly); // reads the resource, registers prefs, Load()+Save()
     public static readonly ChoiceSetting Fov     = All.Choice("camera.fov");
     public static readonly BoolSetting   InvertY = All.Bool("camera.invertY");
 }
 
-float fov = FovDegrees[CEVSettings.Fov.Value];   // the C# side still maps choice values to meanings
+float fov = FovDegrees[CVSettings.Fov.Value];   // the C# side still maps choice values to meanings
 ```
 
-- Handles are looked up by `group.key` when the class initialises. A missing key or the wrong type throws at load with a `[<prefix>] settings:` log line, which the TestHarness smoke test fails on.
-- `.Value` clamps to the declared limits, as the hand-written clamps (`CEVSettings.FovIndex`, `FtfConfig.Clamp`) do today.
+- Handles are looked up by `group.key` when the class initialises. A missing key or the wrong type throws at load with a `[<prefix>] settings:` log line, which MechChef smoke test fails on.
+- `.Value` clamps to the declared limits, as the hand-written clamps (`CVSettings.FovIndex`, `RrConfig.Clamp`) do today.
 - `ModSettings.RegisterMenus()` builds a KitchenLib page for each `menuPage` from its `menu` items, in both the main menu and the pause menu, and replaces the hand-written page classes.
 - `FeatureSet` is built from the features group. Appliances stay in C#: `Set.Appliances("plateReturn", () => new[] { ... })`.
-- TestHarness's reflection-based `Prefs.cs` keeps working unchanged, because the KitchenLib managers and keys are the same.
+- MechChef's reflection-based `Prefs.cs` keeps working unchanged, because the KitchenLib managers and keys are the same.
 
 ### Migration
 
 | Mod | Moves into `settings.json` | Code that goes away |
 |---|---|---|
-| ARM, AP2, RoT, FTF, CEV | Feature toggles, with bits matching today's `Set.Add` order | `Set.Add(...)` label and description arguments, `FeatureMenu` page classes |
-| CEV | Camera group | `CEVSettings` registration and `CEVMenu` |
-| RoT | Follow camera group | `FollowCameraSettings` registration and menu |
-| FTF | Config group: setupMinutes and finalDay `menu` (custom page), gameplay tunables `advanced`, `dev*` keys `dev` | `FtfConfig.Load` / `Register` calls. `MatchSettingsMenu` switches to handles. |
+| ARM, AP2, XLR, RR, CV | Feature toggles, with bits matching today's `Set.Add` order | `Set.Add(...)` label and description arguments, `FeatureMenu` page classes |
+| CV | Camera group | `CVSettings` registration and `CVMenu` |
+| XLR | Follow camera group | `FollowCameraSettings` registration and menu |
+| RR | Config group: setupMinutes and finalDay `menu` (custom page), gameplay tunables `advanced`, `dev*` keys `dev` | `RrConfig.Load` / `Register` calls. `MatchSettingsMenu` switches to handles. |
 
 `devDishTruckN` holds dish ids, which the manager can't name without game data. It becomes a `dev` int with the description "dish ID (0 = random)". The dev menu keeps showing dish names.
 
@@ -232,10 +232,10 @@ float fov = FovDegrees[CEVSettings.Fov.Value];   // the C# side still maps choic
 ┌ PlateUp Mod Manager ─────────────────────────────── Channel: Stable ▾ ┐
 │ [Mods] Settings  Backups  Options                    ⟳ Check for updates │
 │                                                                          │
-│  ● Food Truck Frenzy          0.3.1                     ✔ up to date     │
-│  ● Chef's Eye View            0.2.0 → 0.3.0             [Update] What's new│
+│  ● Rolling Rivals          0.3.1                     ✔ up to date     │
+│  ● Chef View            0.2.0 → 0.3.0             [Update] What's new│
 │  ○ Automation Phase 2         0.1.2 available           [Install]        │
-│  ◐ Restaurants of Texas       0.2.0 (disabled)          [Enable]         │
+│  ◐ XL Restaurants       0.2.0 (disabled)          [Enable]         │
 │  ⚠ Adv. Restaurant Mechanics  0.2.0+dev.3f9c2a1  differs from Stable  [Switch] │
 │                                                                          │
 │  ⚠ KitchenLib is not subscribed on the Workshop. [Open Workshop page]     │
@@ -275,9 +275,9 @@ Unauthenticated GitHub allows 60 API calls an hour. Requests send `If-None-Match
 
 ```
 ┌ Settings ─────────────────────────────────────────────────────────┐
-│ Mod: [Food Truck Frenzy 0.3.1 ▾]   ☐ Show advanced settings        │
-│ ── Food Truck Frenzy Features ── (applies from the next run)       │
-│  FTF match              [ Off | On ]                               │
+│ Mod: [Rolling Rivals 0.3.1 ▾]   ☐ Show advanced settings        │
+│ ── Rolling Rivals Features ── (applies from the next run)       │
+│  RR match              [ Off | On ]                               │
 │ ── Match ──                                                        │
 │  Setup time             [ 1 min | 2 min | 3 min ]                  │
 │  Final day              [ Day 4 … Day 8 ]                          │
@@ -304,7 +304,7 @@ Unauthenticated GitHub allows 60 API calls an hour. Requests send `If-None-Match
 │ [Back up now]   Include: ☑ HQ & progress ☑ Run slots ☑ Profiles   │
 │                          ☑ Mod settings & data ☑ UserData          │
 │  2026-11-28 14:02  manual        "before day 15 attempt"  [Restore…]│
-│  2026-11-28 13:40  auto: update Chef's Eye View 0.2.0→0.3.0 [Restore…]│
+│  2026-11-28 13:40  auto: update Chef View 0.2.0→0.3.0 [Restore…]│
 │  2026-11-27 21:15  auto: restore                          [Restore…]│
 │  Backups folder: Documents\PlateUp Mod Manager\Backups   [Open]    │
 └────────────────────────────────────────────────────────────────────┘
@@ -318,8 +318,8 @@ Unauthenticated GitHub allows 60 API calls an hour. Requests send `If-None-Match
 | Mod settings & data | `ModData\` |
 | UserData | `UserData\` |
 
-- **Never included:** `Player*.log` and `ModData\TestHarness\`. `steam_autocloud.vdf` is stored but never restored.
-- **`backup.json` in each zip** records: time, reason, label, categories, game build id, and installed mods with **version** and SHA-256. A restore then notes "taken with Chef's Eye View 0.2.0, you have 0.3.0". It only informs and never blocks.
+- **Never included:** `Player*.log` and `ModData\MechChef\`. `steam_autocloud.vdf` is stored but never restored.
+- **`backup.json` in each zip** records: time, reason, label, categories, game build id, and installed mods with **version** and SHA-256. A restore then notes "taken with Chef View 0.2.0, you have 0.3.0". It only informs and never blocks.
 - **Restore** refuses while PlateUp is running, takes an auto-backup, then replaces each chosen category folder completely.
 - **Automatic backups** happen before every restore and every mod install, update, channel switch or uninstall. The newest 10 automatic backups are kept. Manual backups are never deleted automatically.
 - **Steam Cloud** (C2): restored files get their modified time set to "now", and a one-time note says "If Steam asks about a cloud conflict, choose the local files."
@@ -354,7 +354,7 @@ tools/release.sh [--dry-run] [--bump <Mod>=major|minor|patch]... [--skip-harness
 5. **Plan.** It prints a table of mod, old version, new version and reason, then stops if `--dry-run` was given.
 6. **Apply.** It writes the new versions to `mod.json` (and `ModManager.csproj`), and renames `[Unreleased]` to `[0.3.0] - 2026-12-04` with a fresh empty `Unreleased` above it.
 7. **Release builds.** For each bumped mod it runs `MOD_RELEASE=1 ./build.sh`. It then checks that **every** committed mod DLL's Product version equals its `mod.json` version with no `+dev`. Any mismatch is an error.
-8. **In-game gate.** It deploys the release DLLs and runs the TestHarness `smoke` scenario (which restores saves afterwards). With `--skip-harness`, the release notes say "not smoke-tested in game".
+8. **In-game gate.** It deploys the release DLLs and runs MechChef `smoke` scenario (which restores saves afterwards). With `--skip-harness`, the release notes say "not smoke-tested in game".
 9. **Publish.** It writes the release notes (the new CHANGELOG sections of every bumped mod and the manager) into an annotated tag `vYYYY.MM.N`, makes the commit `Release vYYYY.MM.N`, and runs `git push --atomic origin master <tag>`. Unless `--yes` is given, it asks for confirmation before pushing.
 
 If anything fails before step 9, `git restore` / `git clean` on the touched paths puts everything back, and the script prints that command.
@@ -368,9 +368,9 @@ If anything fails before step 9, `git restore` / `git clean` on the touched path
 
    ```json
    { "tag": "v2026.12.1", "manager": { "version": "1.0.0", "sha256": "…" },
-     "mods": [ { "id": "tic.chefseyeview", "folder": "ChefsEyeView", "name": "Chef's Eye View",
+     "mods": [ { "id": "tic.chefview", "folder": "ChefView", "name": "Chef View",
                  "version": "0.3.0", "dev": false, "requires": [ … ],
-                 "asset": "ChefsEyeView.dll", "sha256": "…", "size": 123456 } ] }
+                 "asset": "ChefView.dll", "sha256": "…", "size": 123456 } ] }
    ```
 5. `gh release create <tag> --notes-from-tag` with the assets.
 
@@ -430,7 +430,7 @@ The exe is expected to be about 50 to 70 MB (self-contained, so users install no
 **Testing.**
 - Manager unit tests: semver comparison, blob hashing, PE resource reading, preference file round-trip (unknown keys and value formats kept), backup category selection, and channel status against recorded GitHub responses.
 - ModCommon: the build-time validation itself, using sample bad `settings.json` files.
-- In game (TestHarness): every migrated menu shows the same items and values as before. A value changed in the manager shows in game and takes effect. A manager install loads (`Player.log` `Loaded 0.3.0`).
+- In game (MechChef): every migrated menu shows the same items and values as before. A value changed in the manager shows in game and takes effect. A manager install loads (`Player.log` `Loaded 0.3.0`).
 
 ---
 
@@ -439,7 +439,7 @@ The exe is expected to be about 50 to 70 MB (self-contained, so users install no
 | Phase | Delivers | Touches mods? |
 |---|---|---|
 | 1. Versioning | `mod.json` ×7, `Directory.Build.targets` stamping, `ModInfo`, `MOD_VERSION` from assembly, CHANGELOGs, `RELEASING.md` | Yes (rebuild all; behaviour unchanged) |
-| 2. Settings declarations | `settings.json` ×5, ModCommon `Settings/`, build checks, migration of all menus and `FtfConfig` | Yes. **In-game check that every value and menu survives.** |
+| 2. Settings declarations | `settings.json` ×5, ModCommon `Settings/`, build checks, migration of all menus and `RrConfig` | Yes. **In-game check that every value and menu survives.** |
 | 3. Release tooling | `release.sh`, both workflows, schemas, then the first release `v2026.12.1` with mods only | No |
 | 4. Manager core | Game detection, Mods tab on both channels, install records, game-running guard, auto-backup before install, self-update, then a manager release | No |
 | 5. Settings tab | Schema from DLL, all controls, advanced and dev toggles, fallback editor | No |
@@ -453,7 +453,7 @@ Phases 1 to 3 are worth doing even without the manager: they give real versions 
 - Per-mod "pin this version".
 - Including installed mod DLLs in backups so a restore rolls mods back too.
 - A GitHub token option for shared IPs that hit 60 calls an hour.
-- Dish names for FTF's dev dish settings (needs a game-data export).
+- Dish names for RR's dev dish settings (needs a game-data export).
 
 ## Open checks
 
@@ -464,7 +464,7 @@ Phases 1 to 3 are worth doing even without the manager: they give real versions 
 | C3 | Do `dotnet publish` of a WPF single-file exe and the `Directory.Build.targets` inline task work in the Linux SDK container? | The first `build.sh` runs. Fallback for the manager: build only on the Windows runner. |
 | C4 | Does KitchenLib re-save preference files while the game runs, other than at load and on menu changes? | Moot while writes are blocked when the game is running. |
 | C5 | Does KitchenLib load a `.plateupsave` it didn't create (the manager writes one before first launch)? | Delete a mod's prefs folder, save a setting in the manager, launch, and check that the menu shows it. |
-| C6 | Are the TestHarness smoke scenario and save restore reliable enough to gate releases? (The harness had not been run in game as of 2026-11-25.) | The harness's own Phase 0. Until it passes, use `release.sh --skip-harness`. |
+| C6 | Are MechChef smoke scenario and save restore reliable enough to gate releases? (The harness had not been run in game as of 2026-11-25.) | The harness's own Phase 0. Until it passes, use `release.sh --skip-harness`. |
 
 ## Decisions
 
@@ -485,7 +485,7 @@ Phases 1 to 3 are worth doing even without the manager: they give real versions 
 | Request | How the proposal handles it |
 |---|---|
 | Better version numbers, free hand on versioning and release management | Per-mod semver in `mod.json`, stamped at build (`+dev.<sha>` for everyday builds), bumps derived from Keep a Changelog sections, CalVer bundle tags, separate manager semver. Stable compares versions; Development still compares bytes. |
-| Every setting a mod declares must be adjustable in the manager, including ones not shown in game, behind an "advanced" option | All preferences declared in `settings.json` through ModCommon with `menu` / `advanced` / `dev` visibility. A build check forbids preferences created any other way. FTF's file-only tunables become `advanced`, its dev keys `dev`. |
+| Every setting a mod declares must be adjustable in the manager, including ones not shown in game, behind an "advanced" option | All preferences declared in `settings.json` through ModCommon with `menu` / `advanced` / `dev` visibility. A build check forbids preferences created any other way. RR's file-only tunables become `advanced`, its dev keys `dev`. |
 | Automate release creation | `tools/release.sh` (detect changes, bump, release-build, harness gate, tag, push) plus `release.yml` (verify, build manager, publish) and `check.yml` (per-push checks). |
 
 **Why the schema moved from "written at load" to "embedded at build":** a schema the game writes only exists after the mod has run once. It can also lag behind a newly installed DLL until the next launch. A declaration file embedded at build time is in the DLL from the start, always matches the installed build, and is validated by the compiler step. It's also the only design that can stop a mod from adding a setting the manager doesn't know about, which the revision 2 request needs. In game, the behaviour is the same as the revision 1 decision intended: the mod itself remains the source of its settings.

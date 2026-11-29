@@ -1,0 +1,46 @@
+{
+  "name": "rr-b-crane-apron",
+  "description": "RR milestone B, 2-truck lot. Player 0 (local) crews truck 0; positions come from the game's geometry hook (RrLotReport.Host, saved as geo). (1) No vanilla table or chairs in a match. (2) Advanced build (crane) mode at night, if this save has the upgrade: hold Ping (secondary2) to enter, fly out of the area, check what confinement does.",
+  "mods": [ "RollingRivals" ],
+  "prefs": {
+    "tic.rollingrivals": { "match": true },
+    "tic.rollingrivals.config": { "truckCount": 2 }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (RR dev match)", "cmd": "start_run", "seed": "rrcran1", "dish": "Salad", "timeout": 120 },
+    { "name": "match started", "cmd": "wait_log", "match": "\\[RR\\] Match started with 2 trucks", "timeout": 30 },
+    { "name": "both players crewed", "cmd": "wait_entities", "all": [ "CPlayer", "CRrCrew" ], "min": 2, "timeout": 30 },
+    { "name": "lot geometry (RR test hook)", "cmd": "call", "type": "RollingRivals.Lot.RrLotReport", "method": "Host", "save": "geo" },
+    { "name": "let parcels arrive", "cmd": "wait_seconds", "seconds": 4, "timeout": 10 },
+    { "name": "letters before opening", "cmd": "dump", "what": "entities", "all": [ "CLetter" ], "include": [ "CPosition", "CLetterAppliance" ], "save": "letters" },
+    { "name": "player 0 opens every parcel", "cmd": "open_parcels", "player": 0, "timeout": 180, "save": "parcels", "optional": true },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "appliances after opening (table, chairs)", "cmd": "dump", "what": "appliances", "save": "appl_after" },
+    { "name": "no chairs", "cmd": "dump", "what": "entities", "all": [ "CApplianceChair" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "screenshot opened", "cmd": "screenshot", "file": "crane-opened", "timeout": 20 },
+
+
+    { "name": "K mark", "cmd": "log_mark" },
+    { "name": "K player 0 to its spawn", "cmd": "teleport", "player": 0, "pos": [ "$geo.trucks[0].spawn.x", "$geo.trucks[0].spawn.z" ] },
+    { "name": "K settle", "cmd": "wait_frames", "n": 20 },
+    { "name": "K advanced-build upgrade present?", "cmd": "dump", "what": "entities", "all": [ "CUpgradeAdvancedBuildMode" ], "save": "upgrade", "optional": true },
+    { "name": "K hold Ping to enter crane mode", "cmd": "button", "player": 0, "button": "secondary2", "action": "hold", "seconds": 0.8, "optional": true },
+    { "name": "K crane mode on", "cmd": "wait_entities", "all": [ "CIsCraneMode" ], "min": 1, "timeout": 5, "optional": true, "save": "crane_on" },
+    { "name": "K screenshot crane", "cmd": "screenshot", "file": "crane-on", "timeout": 20 },
+    { "name": "K fly toward the court", "cmd": "move", "player": 0, "dir": [ "$geo.trucks[0].toCourt.x", "$geo.trucks[0].toCourt.z" ], "seconds": 3, "save": "crane_move", "optional": true },
+    { "name": "K position after flying", "cmd": "dump", "what": "players", "save": "crane_pos" },
+    { "name": "K fly toward truck 1", "cmd": "move", "player": 0, "dir": [ 1, 0 ], "seconds": 3, "optional": true },
+    { "name": "K position after flying 2", "cmd": "dump", "what": "players", "save": "crane_pos2" },
+    { "name": "K snap-back lines in crane mode", "cmd": "log", "match": "\\[RR\\] Player \\d+ was outside", "save": "crane_snaps" },
+    { "name": "K screenshot after flying", "cmd": "screenshot", "file": "crane-after", "timeout": 20 },
+    { "name": "K hold Ping to leave crane mode", "cmd": "button", "player": 0, "button": "secondary2", "action": "hold", "seconds": 0.8, "optional": true },
+    { "name": "K crane mode off", "cmd": "dump", "what": "entities", "all": [ "CIsCraneMode" ], "save": "crane_off" },
+    { "name": "no errors", "cmd": "status", "always": true, "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] },
+    { "name": "all RR lines", "cmd": "log", "since": "$mark0.mark", "match": "\\[RR\\]", "limit": 2000, "always": true, "save": "rr_lines" }
+  ]
+}

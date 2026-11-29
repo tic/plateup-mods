@@ -105,7 +105,7 @@ public sealed class FakeWorld : IDisposable
         Root.Write("data/UserData/u.json", "user1");
         Root.Write("data/ModData/tic.arm/timemachine.txt", "arm1");
         Root.Write("data/ModData/KitchenLib/Preferences/tic.x/tic.x.plateupsave", "[]");
-        Root.Write("data/ModData/TestHarness/state.json", "harness");
+        Root.Write("data/ModData/MechChef/state.json", "harness");
         Root.Write("data/Player.log", "log");
         Root.Write("data/Player-prev.log", "log2");
         Root.Write("data/steam_autocloud.vdf", "cloud1");

@@ -1,0 +1,43 @@
+{
+  "name": "rr-milestone-e-abandon",
+  "description": "RR milestone E, the host abandons mid-match (what the pause menu's Abandon Restaurant popup does on Accept: a CRequestQuitEvent, here made by the harness). Vanilla would turn it into SGameOver{Quitting} and go to the Postgame scene with endgame stats (experience); in a match RR ends the match with no winner instead: results, then HQ, and no SGameOver, SEndgameStats or SGameLossReason ever exists.",
+  "mods": [ "RollingRivals" ],
+  "prefs": {
+    "tic.rollingrivals": { "match": true },
+    "tic.rollingrivals.config": {
+      "truckCount": 2, "startingReputation": 100, "maxReputation": 100, "windowPatienceSeconds": 300, "linePatienceSeconds": 300,
+      "baseCustomersPerTruck": 0, "devSetupSeconds": 600, "resultsSeconds": 5, "devDishTruck0": 0, "devDishTruck1": 0
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (local)", "cmd": "add_player", "kind": "local", "playerId": 0, "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "playerId": 1, "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (RR dev match)", "cmd": "start_run", "seed": "rrtest1", "dish": "Salad", "timeout": 120 },
+    { "name": "match started", "cmd": "wait_log", "match": "\\[RR\\] Match started with 2 trucks", "timeout": 30 },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "day 1", "cmd": "start_day", "timeout": 30, "expect": [ { "path": "isDay", "op": "==", "value": true } ] },
+    { "name": "let the day run", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "mark log (abandon)", "cmd": "log_mark" },
+    { "name": "the host abandons (CRequestQuitEvent, as the Abandon Restaurant popup makes it)", "cmd": "singleton", "type": "CRequestQuitEvent" },
+    { "name": "RR ends the match", "cmd": "wait_log", "match": "\\[RR\\] The host abandoned the match: it ends with no winner", "timeout": 10 },
+    { "name": "match over, no winner", "cmd": "wait_log", "match": "\\[RR\\] Match over\\. Winner: none \\(abandoned by the host\\)", "timeout": 5 },
+    { "name": "results", "cmd": "wait_log", "match": "\\[RR\\] Phase: results", "timeout": 5 },
+    { "name": "no vanilla game over", "cmd": "dump", "what": "entities", "any": [ "SGameOver", "SEndgameStats", "SGameLossReason", "CRequestQuitEvent" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "screenshot abandoned results", "cmd": "screenshot", "file": "e-abandon-results", "timeout": 20 },
+    { "name": "back to HQ", "cmd": "wait_log", "match": "\\[RR\\] Match over: everyone goes back to HQ", "timeout": 15 },
+    { "name": "HQ loaded (not Postgame)", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "settle in HQ", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "nothing for a postgame in HQ either", "cmd": "dump", "what": "entities", "any": [ "SGameOver", "SEndgameStats", "SGameLossReason" ], "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "the game never left for Postgame", "cmd": "log", "since": "$mark0.mark", "match": "\\[RR\\] A vanilla game over", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "resultsSeconds", "value": 15, "always": true }
+  ]
+}

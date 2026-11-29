@@ -1,0 +1,183 @@
+<#
+.SYNOPSIS
+  Runs PlateUp! test scenarios unattended: back up saves, deploy mods, start the game with the harness, run each
+  scenario's steps, collect logs/screenshots/JSON, quit, restore saves. Exit code 0 = every scenario passed.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File plateup\mods\MechChef\runner\run.ps1 -Scenario plateup\mods\MechChef\scenarios\smoke.json
+
+.EXAMPLE
+  ...\run.ps1 -Scenario ...\scenarios\rr-milestone-b.json -Build
+#>
+param(
+    # One or more scenario files. They run in order in one game process (each should start with new_game).
+    [Parameter(Mandatory = $true)] [string[]]$Scenario,
+    # Rebuild the deployed mods (their build.sh, in Docker) before deploying. Default: deploy the DLLs already in bin/.
+    [switch]$Build,
+    # Extra mods to deploy beyond the scenarios' own "mods" lists.
+    [string[]]$Mods = @(),
+    # Leave the MechChef mod in <game>/Mods afterwards (it is inert without -harness anyway).
+    [switch]$KeepHarness,
+    [int]$Port = 47811,
+    [int]$BootTimeoutSec = 180,
+    # Hard limit for the whole run; the game is killed after it.
+    [int]$TimeoutSec = 900,
+    # Start the game without muting it.
+    [switch]$Sound,
+    # Another run holds the machine-wide run lock: wait up to this long (exit code 3 when it runs out). See README,
+    # "Concurrent runs".
+    [int]$WaitMinutes = 30,
+    # Fail at once (exit code 3) instead of queueing behind another run.
+    [switch]$NoWait
+)
+
+$ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'HarnessRunner.psm1') -Force -DisableNameChecking
+
+$config = Get-HarnessConfig
+# With powershell -File, "-Scenario a.json,b.json" arrives as one string; split it.
+$Scenario = @($Scenario | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Mods = @($Mods | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$scenarios = @()
+foreach ($s in $Scenario) {
+    $path = (Resolve-Path $s).Path
+    $scenarios += [pscustomobject]@{ Path = $path; Data = (Get-Content $path -Raw | ConvertFrom-Json) }
+}
+$name = if ($scenarios.Count -eq 1) { $scenarios[0].Data.name } else { 'batch' }
+$dir = New-ResultDir $name
+Write-Note $dir "Results: $dir"
+
+$game = $null
+$deploy = $null
+$restoreFailed = $false
+$conn = $null
+$backup = $null
+$allResults = @()
+$exitCode = 1
+$foreignGame = $false
+
+# Queue behind any other run. Nothing (deploy, backup, launch) happens before the lock is held.
+$lock = Enter-HarnessLock -Label ("run.ps1: " + (($scenarios | ForEach-Object { $_.Data.name }) -join ', ')) -Dir $dir -WaitMinutes $WaitMinutes -NoWait:$NoWait
+if ($null -eq $lock) { exit 3 }
+$deadline = (Get-Date).AddSeconds($TimeoutSec)
+
+try {
+    if (-not (Wait-NoForeignGame -Dir $dir -WaitMinutes $WaitMinutes -NoWait:$NoWait)) { $foreignGame = $true; throw 'A PlateUp process this runner did not start is still running' }
+    if (Restore-PendingSaves) { Write-Note $dir 'Restored saves from an interrupted earlier run' }
+    Assert-ReadyToLaunch
+
+    $deploy = New-Object System.Collections.Generic.List[string]
+    $deploy.Add('MechChef')
+    foreach ($m in $Mods) { if (-not $deploy.Contains($m)) { $deploy.Add($m) } }
+    foreach ($sc in $scenarios) {
+        if ($sc.Data.PSObject.Properties['mods']) { foreach ($m in $sc.Data.mods) { if (-not $deploy.Contains($m)) { $deploy.Add($m) } } }
+    }
+    # Exactly this run's mod set: everything else in the game's Mods folder is moved aside (and comes back afterwards).
+    Initialize-ModSet $config $dir
+    Write-Note $dir ("Mod set for this run: " + ($deploy -join ', '))
+    Install-Mods $config ($deploy | Where-Object { $_ -ne 'MechChef' }) -Build:$Build -Dir $dir
+    Install-Mods $config @('MechChef') -Build:$Build -Dir $dir
+
+    $backup = Backup-Saves $dir
+    Write-Note $dir "Saves backed up to $backup"
+
+    $extra = if ($Sound) { @('-harness-mute', '0') } else { @() }
+    $game = Start-PlateUp $config $dir $Port $extra
+    Write-Note $dir "Started PlateUp (pid $($game.Process.Id)); waiting for the harness..."
+    $ready = Wait-HarnessReady $game $BootTimeoutSec
+    if (-not $ready.Ok) { throw "Harness not ready: $($ready.Error)" }
+    Write-Note $dir "Harness ready after $($ready.Seconds) s"
+    $conn = Connect-Harness $Port $dir
+
+    foreach ($sc in $scenarios) {
+        if ((Get-Date) -gt $deadline) { throw "Run timeout ($TimeoutSec s)" }
+        Write-Note $dir "=== Scenario $($sc.Data.name) ($($sc.Path))"
+        $sub = Join-Path $dir ($sc.Data.name -replace '[^A-Za-z0-9_.-]', '_')
+        New-Item -ItemType Directory -Force -Path (Join-Path $sub 'json') | Out-Null
+        $conn.ResultDir = $sub
+        # Scenario-level KitchenLib preferences, set before any step (they're read when the run starts).
+        if ($sc.Data.PSObject.Properties['prefs']) {
+            foreach ($mod in $sc.Data.prefs.PSObject.Properties) {
+                foreach ($kv in $mod.Value.PSObject.Properties) {
+                    $r = Invoke-Harness $conn @{ cmd = 'set_pref'; mod = $mod.Name; key = $kv.Name; value = $kv.Value } 10
+                    if (-not $r.ok) { throw "set_pref $($mod.Name).$($kv.Name) failed: $($r.error)" }
+                    Write-Note $dir "pref $($mod.Name).$($kv.Name) = $($kv.Value)"
+                }
+            }
+        }
+        $steps = Invoke-Scenario $conn $sc.Data $sub
+        $allow = if ($sc.Data.PSObject.Properties['allowLog']) { [string[]]$sc.Data.allowLog } else { @() }
+        $allResults += [pscustomobject]@{ Scenario = $sc.Data.name; Steps = $steps; Allow = $allow }
+    }
+}
+catch {
+    Write-Note $dir "ERROR: $($_.Exception.Message)"
+    $allResults += [pscustomobject]@{ Scenario = '(runner)'; Steps = @([pscustomobject]@{ n = 0; name = 'runner'; cmd = ''; status = 'fail'; error = $_.Exception.Message; checks = @() }); Allow = @() }
+}
+finally {
+    # Every step is guarded so the lock is always released (Ctrl+C and errors included).
+    $gameGone = $true
+    try { $gameGone = [bool](Stop-PlateUp $game $conn) } catch { $gameGone = $false; Write-Note $dir "Stopping the game failed: $($_.Exception.Message)" }
+    if ($null -eq $game) { $gameGone = $true }
+    $restoreFailed = $false
+    if ($backup) {
+        # Only once the launched game and its crash handler are verifiably gone; retried a few times.
+        if (-not $gameGone -or -not (Restore-SavesWithRetry $backup $dir)) {
+            $restoreFailed = $true
+            Write-Note $dir "SAVE RESTORE FAILED. Backup is at $backup; results\.restore-pending is kept and the next run restores it before anything else."
+        }
+    }
+    # Leave the Mods folder alone if someone else's game is running (it may have the DLLs loaded). Otherwise remove
+    # everything this run deployed and put back what was moved aside.
+    if (-not $foreignGame) {
+        try { Reset-ModSet $config $dir -KeepHarness:$KeepHarness } catch { Write-Note $dir "Mods cleanup failed: $($_.Exception.Message)" }
+    }
+    Exit-HarnessLock $lock
+    Write-Note $dir 'Run lock released'
+}
+if ($foreignGame) { exit 4 }
+
+# Report
+$allowAll = @()
+foreach ($r in $allResults) { $allowAll += $r.Allow }
+$logProblems = Get-LogProblems (Join-Path $dir 'player.log') $allowAll
+$failedSteps = @($allResults | ForEach-Object { $_.Steps } | Where-Object { $_.status -eq 'fail' })
+# Which mods the game really loaded (its own log). Local mods are listed by folder name, workshop mods by ID. Any
+# local mod outside this run's set, or a requested one missing, makes the run invalid.
+$loaded = Get-LoadedMods (Join-Path $dir 'player.log')
+$localLoaded = @($loaded.mods | Where-Object { $_ -notmatch '^\d+$' })
+$wanted = if ($deploy) { @($deploy) } else { @() }
+$modProblems = @()
+if ($null -ne $loaded.count) {
+    foreach ($m in $localLoaded) { if ($wanted -notcontains $m) { $modProblems += "unexpected mod loaded: $m" } }
+    foreach ($m in $wanted) { if ($localLoaded -notcontains $m) { $modProblems += "requested mod not loaded: $m" } }
+}
+$pass = ($failedSteps.Count -eq 0) -and ($logProblems.Count -eq 0) -and ($modProblems.Count -eq 0) -and -not $restoreFailed
+$exitCode = if ($pass) { 0 } else { 1 }
+
+$summary = New-Object System.Text.StringBuilder
+[void]$summary.AppendLine("Result: $(if ($pass) { 'PASS' } else { 'FAIL' })")
+if ($restoreFailed) { [void]$summary.AppendLine("!!! SAVE RESTORE FAILED: your saves/preferences are still the test ones until the next harness run restores them (marker results\.restore-pending kept). Backup: $backup") }
+[void]$summary.AppendLine("Mods loaded (game log): " + $(if ($null -eq $loaded.count) { 'unknown (no player.log)' } else { "$($loaded.count): " + ($loaded.mods -join ', ') }))
+foreach ($p in $modProblems) { [void]$summary.AppendLine("  MOD SET PROBLEM: $p") }
+foreach ($r in $allResults) {
+    [void]$summary.AppendLine("Scenario $($r.Scenario)")
+    foreach ($s in $r.Steps) {
+        $e = if ($s.error) { " - $($s.error)" } else { '' }
+        [void]$summary.AppendLine(("  {0,-7} {1}{2}" -f $s.status.ToUpper(), $s.name, $e))
+        foreach ($c in @($s.checks)) {
+            if ($c -and -not $c.pass) { [void]$summary.AppendLine("          expected $($c.path) $($c.op) $($c.expected) (tol $($c.tol)), got $($c.actual)") }
+        }
+    }
+}
+if ($logProblems.Count -gt 0) {
+    [void]$summary.AppendLine("Unexpected exceptions/errors in player.log ($($logProblems.Count)):")
+    foreach ($l in ($logProblems | Select-Object -First 20)) { [void]$summary.AppendLine("  $l") }
+}
+$summary.ToString() | Set-Content -Path (Join-Path $dir 'summary.txt') -Encoding UTF8
+[pscustomobject]@{ pass = $pass; restoreFailed = $restoreFailed; modsLoaded = $loaded; modSet = $wanted; modProblems = $modProblems; scenarios = $allResults; logProblems = $logProblems } |
+    ConvertTo-Json -Depth 12 | Set-Content -Path (Join-Path $dir 'report.json') -Encoding UTF8
+Write-Host ''
+Write-Host $summary.ToString()
+Write-Host "Results folder: $dir"
+exit $exitCode

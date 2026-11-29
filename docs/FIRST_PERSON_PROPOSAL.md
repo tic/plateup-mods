@@ -1,6 +1,6 @@
 # First-person camera mod: design study
 
-Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberately not built)** as `mods/ChefsEyeView/` (Chef's Eye View, working name). See "Stage 0/1 results" at the end, and the mod's `docs/GAME_INTERNALS.md` for the measurements. The rest of this study was written before the build; where the results answer an UNVERIFIED item, the answer is in that section. Written 2026-11-25 from the decompiled game (`Kitchen.Common`, `KitchenMode`, `Kitchen.RestaurantMode`, `Kitchen.FranchiseMode`, `Controllers`, `KitchenLib`), the RoT follow camera, ARM's Order Display, the TestHarness Phase 0 screenshots and a short web search. Code citations are `Assembly/Namespace/File.cs` in the decompile. Anything not backed by code is marked **UNVERIFIED** with the experiment that settles it.
+Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberately not built)** as `mods/ChefView/` (Chef View, working name). See "Stage 0/1 results" at the end, and the mod's `docs/GAME_INTERNALS.md` for the measurements. The rest of this study was written before the build; where the results answer an UNVERIFIED item, the answer is in that section. Written 2026-11-25 from the decompiled game (`Kitchen.Common`, `KitchenMode`, `Kitchen.RestaurantMode`, `Kitchen.FranchiseMode`, `Controllers`, `KitchenLib`), the XLR follow camera, ARM's Order Display, MechChef Phase 0 screenshots and a short web search. Code citations are `Assembly/Namespace/File.cs` in the decompile. Anything not backed by code is marked **UNVERIFIED** with the experiment that settles it.
 
 ## Verdict
 
@@ -11,7 +11,7 @@ Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberat
   - First person **during service only**. The view blends to top-down automatically for prep/night, crane mode, the HQ, menus, and any machine with more than one local player.
   - WASD/left stick moves relative to where you look; mouse/right stick looks.
   - Your chef always faces your look direction. The tile you will hit is marked on the floor.
-  - A **hold-to-peek** button shows the vanilla (or RoT) overhead view while held.
+  - A **hold-to-peek** button shows the vanilla (or XLR) overhead view while held.
   - A **ticket rail** HUD lists every table's order, patience and direction, plus the queue and fires. It is built entirely from data your client already has.
   - Vanilla indicators are turned to face the first-person camera.
 - **Cost to the smallest useful version:** about 2-3 days for stage 1 (head camera, view-relative movement, correct targeting, toggle). About 2-3 weeks for the full set in stages 1-5.
@@ -31,7 +31,7 @@ Status: **stages 0-4 built and verified in game (stage 5, the minimap, deliberat
   cinemachineFramingTransposer.m_MaximumFOV = 25f;
   ```
   The vcam's rotation (the top-down pitch, yaw 0) is serialized in the scene, not set in code. UNVERIFIED: the exact pitch and the `CinemachineBrain` settings (default blend, update method). Settle it by logging `vcam.transform.rotation.eulerAngles`, `brain.m_DefaultBlend` and `brain.m_UpdateMethod` once. The screenshots show the restaurant square-on from the south, so yaw is 0.
-- `GameCreator.CreateGameWorld` hands `new ViewBoundsMaintainer(TargetGroup)` to `RouterManager`. `ViewBoundsMaintainer.Update` keeps the target group equal to the views carrying `CMaintainInView`: the restaurant's four corner markers from `CreateNewKitchen`, plus four wider ones from `ExpandBoundsAtNight` at night. The HQ uses `CreateFranchise`'s markers. Each scene uses the same rig with different targets. RoT's `GAME_INTERNALS.md` ("Follow camera") documents the same.
+- `GameCreator.CreateGameWorld` hands `new ViewBoundsMaintainer(TargetGroup)` to `RouterManager`. `ViewBoundsMaintainer.Update` keeps the target group equal to the views carrying `CMaintainInView`: the restaurant's four corner markers from `CreateNewKitchen`, plus four wider ones from `ExpandBoundsAtNight` at night. The HQ uses `CreateFranchise`'s markers. Each scene uses the same rig with different targets. XLR's `GAME_INTERNALS.md` ("Follow camera") documents the same.
 - `GameCreator` also holds a separate orthographic `UICamera`. Screen-space UI and "world-to-screen" indicators are drawn on it (section 3).
 - **Local co-op:** one `Camera.main` for the whole screen. There is no split-screen code anywhere.
 - **What the host knows about a client's camera: nothing.** No view data or response type carries a camera pose. `PlayerView.ResponseData` is only `Position` and `Rotation` of the chef (`Kitchen.Common/Kitchen/PlayerView.cs`). The bounds markers are host entities, but each client's Cinemachine applies them locally.
@@ -113,9 +113,9 @@ Side effects on other machines:
 
 Diagonals: with a continuous yaw, a target point at 45 deg is about equally far from the orthogonal and diagonal neighbours. Offer **facing snap**: the transmitted body yaw snaps to the nearest 45 deg with a few degrees of hysteresis, while the camera stays free. Default: on for gamepad, off for mouse. UNVERIFIED which feels better (human test).
 
-### 1.5 Coexistence with RoT's follow camera
+### 1.5 Coexistence with XLR's follow camera
 
-RoT only rewrites `TargetGroup.m_Targets` and the transposer's distance/FOV caps (`RestaurantsOfTexas/src/FollowCamera/FollowCamera.cs`). A first-person **second virtual camera with a higher `Priority`** wins the Cinemachine brain whatever RoT does. Dropping its priority (toggle off, peek, night) hands control back to whatever RoT or vanilla is doing, with a brain blend in between. There is no code dependency and no ordering issue. RoT's bird's-eye key (F6 / Select) keeps working underneath. The peek button (section 2) makes it mostly redundant in first person.
+XLR only rewrites `TargetGroup.m_Targets` and the transposer's distance/FOV caps (`XLRestaurants/src/FollowCamera/FollowCamera.cs`). A first-person **second virtual camera with a higher `Priority`** wins the Cinemachine brain whatever XLR does. Dropping its priority (toggle off, peek, night) hands control back to whatever XLR or vanilla is doing, with a brain blend in between. There is no code dependency and no ordering issue. XLR's bird's-eye key (F6 / Select) keeps working underneath. The peek button (section 2) makes it mostly redundant in first person.
 
 ### 1.6 Conclusion
 
@@ -147,7 +147,7 @@ None of these is new information or a new message type.
   - `Interact1Crane = <Mouse>/leftButton`, `Interact2Crane = <Mouse>/rightButton`. `GetButtonState(..., alternate)` ORs the alternate in unless a rebindable control already uses that path. So **left click is already Grab and right click is already Act in vanilla**, in every mode, not only crane mode.
 - Gamepad (`Maps.NewGamepad`):
   - Left stick and d-pad move. Face buttons are Interact1-4. Right trigger = Interact1 (Grab), left trigger = Interact2 (Act). Left shoulder = StopMoving. Start = pause.
-  - Unbound: right stick, right shoulder, Select (RoT uses it for bird's-eye), both stick clicks.
+  - Unbound: right stick, right shoulder, Select (XLR uses it for bird's-eye), both stick clicks.
 - Analog: Movement is a `2DVector(mode=2)` composite on gamepad (analog) and digital on keyboard (8 directions).
 - Act can be held (`InteractAction == Held` → `IsHeld`). `InputSource.SetActHoldMode` turns Act into a toggle per player (accessibility).
 - Mouse in crane mode: `PlayerCraneMovementComponent.IsIssuingMouseTarget` casts a ray from `Camera.main` through the cursor to the floor plane once the mouse moves more than about 3 px. In vanilla the mouse matters only there and in menus (`Controllers/Controllers/MouseUI.cs` shows the cursor for 10 s after it moves).
@@ -176,10 +176,10 @@ Gamepad:
 | Right stick | Look. Yaw speed has acceleration and an outer-ring boost; inverted-Y option |
 | RT / LT, face buttons | Grab / Act as vanilla |
 | RB (hold) | Peek (vanilla leaves RB unbound) |
-| R3 (hold 0.4 s) | Toggle first person. A hold, so a hard look doesn't flip it by accident. RoT moved its bird's-eye off R3 after a reported clash; check this one with a player |
+| R3 (hold 0.4 s) | Toggle first person. A hold, so a hard look doesn't flip it by accident. XLR moved its bird's-eye off R3 after a reported clash; check this one with a player |
 | LB (hold) | Stand still (vanilla StopMoving) |
 
-New actions are added the RoT way (`RestaurantsOfTexas/src/FollowCamera/BirdsEyeControl.cs`):
+New actions are added the XLR way (`XLRestaurants/src/FollowCamera/BirdsEyeControl.cs`):
 - postfix `Maps.NewKeyboard` / `Maps.NewGamepad`;
 - add a row in `ControlRebindElement.Setup`;
 - read `action.triggered` / `ReadValue` from each local player's map, reached through `BaseInputSource.Players` by reflection;
@@ -245,7 +245,7 @@ The client has no ECS simulation. ARM's notes: "Clients don't run the simulation
 - `ApplianceView` data → `IsOnFire`, `ApplianceID`.
 - `ProgressView.Data` → `Process`, `Progress`, `IsBad`.
 
-A client-only HUD can build a full order list by scanning these MonoBehaviours a few times per second (`FindObjectsOfType`, the same pattern as RoT's `ScanLocalPlayers`) and reading the private fields by reflection.
+A client-only HUD can build a full order list by scanning these MonoBehaviours a few times per second (`FindObjectsOfType`, the same pattern as XLR's `ScanLocalPlayers`) and reading the private fields by reflection.
 
 Dish icons: ARM's Order Display already solved them (`AdvancedRestaurantMechanics/docs/GAME_INTERNALS.md`, "Orders"). Instantiate the prefab, call `IItemSpecificView.PerformUpdate(id, components, true)` with the **unsorted** components, then `Snapshot.RenderToTexture` with the fitted framing and `_IsAlwaysInside = 1`. The components are in the client's `ItemCollectionView` data, so the same code works client-side. **Move that icon helper into ModCommon** so ARM and this mod share it.
 
@@ -310,8 +310,8 @@ If short walls come out below eye level, consider an option that scales short wa
 
 ### 4.2 Above and beyond the restaurant
 
-- No ceiling. The world is a floor, walls, appliances and one ground prefab per setting decorator (RoT `GAME_INTERNALS.md`: the ground is "one fixed-size prefab", and past it is "black void").
-- RoT saw that void when it widened the FOV. In first person, looking up or out over the short front wall will show the camera background: dark navy/black in the screenshots.
+- No ceiling. The world is a floor, walls, appliances and one ground prefab per setting decorator (XLR `GAME_INTERNALS.md`: the ground is "one fixed-size prefab", and past it is "black void").
+- XLR saw that void when it widened the FOV. In first person, looking up or out over the short front wall will show the camera background: dark navy/black in the screenshots.
 - Remedy: on the first-person camera only, clear to a sky colour (day blue, lerped toward dark with `GameInfo.IsPreparationTime` / the night fade). Optionally add a large far ground disc in the setting's grass colour so the horizon isn't a hard edge.
 - UNVERIFIED whether the game's toon shaders support URP fog. If they do, light fog hides the ground's edge for free.
 
@@ -323,10 +323,10 @@ If short walls come out below eye level, consider an option that scales short wa
 
 ### 4.4 Model quality at eye level: the Phase 0 "camera" screenshots
 
-`TestHarness/results/20261125-123827-phase0/screenshots/e4-hq-camera.png` and `e5-after-moves-camera.png` show a ground-level close-up of the red chef from behind, then the same spot empty.
+`MechChef/results/20261125-123827-phase0/screenshots/e4-hq-camera.png` and `e5-after-moves-camera.png` show a ground-level close-up of the red chef from behind, then the same spot empty.
 
 What produced them:
-- The harness's camera method renders `Camera.allCameras` (enabled, active) by depth into one RenderTexture (`TestHarness/src/Capture.cs` `CaptureCameras`). The last camera to clear wins.
+- The harness's camera method renders `Camera.allCameras` (enabled, active) by depth into one RenderTexture (`MechChef/src/Capture.cs` `CaptureCameras`). The last camera to clear wins.
 - The camera is almost certainly the **HQ lobby mirror**, `Kitchen.Common/Kitchen/Mirror.cs`. It is the only scene camera in the decompiled code besides the main and UI cameras:
   ```csharp
   if (Target == null) { Camera.enabled = true; Target = Handle.Register(new RenderTexture(64, 64, 0), out var _); }
@@ -339,7 +339,7 @@ What produced them:
   - The red chef stands in that bedroom facing south (toward the main camera, the spawn facing), so the mirror sees its back.
   - It stays put when the chef walks away (`e5`).
   - The fragment of text top left is mirrored: the back of a world-space label.
-- The TestHarness README calls it a "profile-preview camera". Mirror is the more precise attribution.
+- MechChef README calls it a "profile-preview camera". Mirror is the more precise attribution.
 
 What it tells us about close-up rendering:
 - **Models hold up.** The chef is low-poly but smooth-shaded, clean and readable at about 1 m, with thin dark outlines intact. The outlines therefore work at close range on a plain extra camera: either material-based, or a renderer feature that applies to every camera. Either way, a mod camera should get them too.
@@ -357,7 +357,7 @@ What it tells us about close-up rendering:
 - Near clip about 0.05 (the vanilla vcam's is tuned for 30+ units away). Far clip about 100.
 - FOV 75 by default, 60-95 adjustable.
 - Camera height: about 80% of the measured chef top without hat (stage 0). Until measured, estimate about 0.8-0.9 units. Tiles are 1 unit.
-- **Camera position comes from the local chef's `RootTransform`**, the same thing RoT follows. It is moved by a `Rigidbody` (`PlayerWalkingComponent`). If the rigidbody isn't interpolated, the camera will judder at high frame rates (UNVERIFIED: log `Rigidbody.interpolation`). Fix it by smoothing the camera position over one fixed step, or by setting interpolation on the local chef's rigidbody (visual only).
+- **Camera position comes from the local chef's `RootTransform`**, the same thing XLR follows. It is moved by a `Rigidbody` (`PlayerWalkingComponent`). If the rigidbody isn't interpolated, the camera will judder at high frame rates (UNVERIFIED: log `Rigidbody.interpolation`). Fix it by smoothing the camera position over one fixed step, or by setting interpolation on the local chef's rigidbody (visual only).
 
 ### 4.6 Collisions, corners, doors, hatches
 
@@ -442,29 +442,29 @@ Don't force it for a whole run unless a "challenge" setting is wanted later (dec
 - The WorldToScreen path hard-codes `Camera.main` (`LocalViewRouter.MapPositionToGameSpace`).
 - The UI camera is single.
 - There is no split-screen support to build on. Split-screen would need per-player cameras with viewport rects, per-viewport indicator projection (patching `MapPositionToGameSpace` and every Screen-mode placement), duplicated HUDs, and halved performance. Estimate 2+ weeks with a long tail.
-- **Recommendation:** first person is available only while this machine has exactly one local player (`PlayerView.IsMyPlayer` count == 1). Otherwise it falls back to top-down/RoT with a log line saying why.
+- **Recommendation:** first person is available only while this machine has exactly one local player (`PlayerView.IsMyPlayer` count == 1). Otherwise it falls back to top-down/XLR with a log line saying why.
 
 **Online:**
 - Works per machine as described.
 - Each first-person player needs the mod; others don't, as far as the game is concerned.
 - UNVERIFIED: whether vanilla PlateUp refuses or warns on joining with a different mod list. KitchenLib's only sync type, `CSyncModsView`, is a legacy marker (`KitchenLib.Systems/CleanupLegacyComponents.cs`), and `Kitchen.Networking` wasn't decompiled. Settle it by joining a host that lacks the mod.
 
-**RoT:**
+**XLR:**
 - Coexists by vcam priority (1.5).
-- RoT's XL restaurants are a better case for first person than smaller ones: more walking, so the ticket rail and bearings matter more.
-- RoT's 8 players don't matter.
+- XLR's XL restaurants are a better case for first person than smaller ones: more walking, so the ticket rail and bearings matter more.
+- XLR's 8 players don't matter.
 
 **ARM Order Display:**
 - Independent. Its wall screen is a 3D object you can walk up to in first person, which is nice.
 - Its HUD tally (shown to players in its room, drawn on the client) might overlap the ticket rail. Hide the ARM tally when first person is on. A cross-mod check by type name, done by reflection, not as a reference.
 - Share the dish-icon helper via ModCommon (3.2).
 
-**Food Truck Frenzy:**
-- The design assumes "the vanilla fixed camera frames the whole lot. Every player can see every truck and line, which is intended" (`FoodTruckFrenzy/docs/ROADMAP.md`).
-- First person doesn't break the match: it only hides information from the player who chose it, so it's a self-handicap, not an exploit. It adds no information. The ticket rail must show only the player's own truck's tables, which requires knowing which truck is yours. That data is FTF's and host-side.
+**Rolling Rivals:**
+- The design assumes "the vanilla fixed camera frames the whole lot. Every player can see every truck and line, which is intended" (`RollingRivals/docs/ROADMAP.md`).
+- First person doesn't break the match: it only hides information from the player who chose it, so it's a self-handicap, not an exploit. It adds no information. The ticket rail must show only the player's own truck's tables, which requires knowing which truck is yours. That data is RR's and host-side.
 - Spectators are in crane mode, which forces top-down.
-- **Recommendation:** in FTF matches, allow first person but turn the ticket rail off (or limit it to a queue/rep summary) until FTF exposes truck ownership to clients.
-- An FTF host could also forbid first person; that is a decision for the user. The mod can detect an FTF match by type name (`SFtfMatch`) only on the host, so a client-side ban would need FTF to send a flag.
+- **Recommendation:** in RR matches, allow first person but turn the ticket rail off (or limit it to a queue/rep summary) until RR exposes truck ownership to clients.
+- An RR host could also forbid first person; that is a decision for the user. The mod can detect an RR match by type name (`SRrMatch`) only on the host, so a client-side ban would need RR to send a flag.
 
 **Vanilla UI:**
 - Screen-mode UI is untouched.
@@ -472,8 +472,8 @@ Don't force it for a whole run unless a "challenge" setting is wanted later (dec
 - Menus need the cursor unlocked (2.2).
 - The pause menu still works: Esc/Start are untouched.
 
-**TestHarness:**
-- Scripted players convert world directions with `Camera.main` (`TestHarness/src/ScriptedPlayers.cs` `WorldToInput`). If a scripted player is a local player under first person, that conversion stays consistent with view-relative movement, but the harness must also drive the look yaw.
+**MechChef:**
+- Scripted players convert world directions with `Camera.main` (`MechChef/src/ScriptedPlayers.cs` `WorldToInput`). If a scripted player is a local player under first person, that conversion stays consistent with view-relative movement, but the harness must also drive the look yaw.
 - UNVERIFIED whether scripted input goes through `InputSource.SetInputUpdate`. If it doesn't, the host-movement rewrite won't apply to scripted players. A harness `fp` command (set enabled, yaw and pitch for a player) is the clean answer; that is a harness change for its owners.
 
 ---
@@ -482,25 +482,25 @@ Don't force it for a whole run unless a "challenge" setting is wanted later (dec
 
 ### 7.1 Name, place, gating
 
-- **Name:** Chef's Eye View (CEV), folder `mods/ChefsEyeView/`, log prefix `[CEV]`.
-- The alternative is to make it a RoT feature next to the follow camera. Rejected by default because RoT's theme is "everything bigger" and first person is a different audience. It is still a decision for the user (Decisions, D1).
+- **Name:** Chef View (CV), folder `mods/ChefView/`, log prefix `[CV]`.
+- The alternative is to make it an XLR feature next to the follow camera. Rejected by default because XLR's theme is "everything bigger" and first person is a different audience. It is still a decision for the user (Decisions, D1).
 - Layout as in the collection:
   - `src/Mod.cs` (KitchenLib `BaseMod`, PatchAll);
-  - `src/CEVFeatures.cs` (ModCommon `FeatureSet`, read as **this machine's preference only**, like RoT's Follow Camera; no run lock, because the lock lives on the host);
+  - `src/CVFeatures.cs` (ModCommon `FeatureSet`, read as **this machine's preference only**, like XLR's Follow Camera; no run lock, because the lock lives on the host);
   - `src/Camera/`, `src/Input/`, `src/Hud/`, `src/Indicators/`;
   - `docs/GAME_INTERNALS.md` (move sections 1-4 of this study there once verified);
   - `README.md` with a "Conductor compatibility" heading opting out, like every mod here;
   - `build.sh` + `env/.env.template` via the shared `build-mod.sh`, with `HARMONY_DIR`, `Cinemachine.dll`, `Unity.InputSystem.dll` and `Controllers.dll` references.
-- **Features** (each toggleable under Options → Mod Preferences → "CEV Features"): First person, Ticket rail, Edge markers, Indicator billboards, Overhead minimap.
-- **Settings menu** ("CEV Camera", per machine, like `FollowCameraSettings`): FOV, sensitivity (mouse / stick), invert Y, facing snap, head-bob, comfort vignette, "first person in HQ", "auto first person at day start".
-- **Controls:** rebindable actions `CEVToggle` (F5 / R3-hold), `CEVPeek` (Tab / RB), `CEVLook` (right stick), optional `CEVTurnLeft/Right`, all added like RoT's `BirdsEyeControl`.
+- **Features** (each toggleable under Options → Mod Preferences → "CV Features"): First person, Ticket rail, Edge markers, Indicator billboards, Overhead minimap.
+- **Settings menu** ("CV Camera", per machine, like `FollowCameraSettings`): FOV, sensitivity (mouse / stick), invert Y, facing snap, head-bob, comfort vignette, "first person in HQ", "auto first person at day start".
+- **Controls:** rebindable actions `CVToggle` (F5 / R3-hold), `CVPeek` (Tab / RB), `CVLook` (right stick), optional `CVTurnLeft/Right`, all added like XLR's `BirdsEyeControl`.
 
 ### 7.2 Parts, with the vanilla types they hook
 
 Driver:
-- `CameraDriverSystem : GenericSystemBase, IModSystem`, ticked once per frame like RoT's `FollowCameraSystem`. The roadmap lesson says MonoBehaviours made in `OnPostActivate` never update.
-- It owns a runtime-created `CinemachineVirtualCamera` ("CEV Eye"), parented to nothing, `DontDestroyOnLoad`, with `Priority = vanillaPriority + 10` when active and below vanilla when not. The vanilla vcam comes from `GameCreator.CinemachineCamera` (private, reflection).
-- Each frame it sets the eye pose from the local chef's `RootTransform` (private on `PlayerMovementComponent`, as RoT reads it) plus height, yaw and pitch. Lens: FOV, near 0.05, far 100. The brain does the blend; the blend time is set via `CinemachineBrain.m_CustomBlends` or `m_DefaultBlend` (UNVERIFIED current value).
+- `CameraDriverSystem : GenericSystemBase, IModSystem`, ticked once per frame like XLR's `FollowCameraSystem`. The roadmap lesson says MonoBehaviours made in `OnPostActivate` never update.
+- It owns a runtime-created `CinemachineVirtualCamera` ("CV Eye"), parented to nothing, `DontDestroyOnLoad`, with `Priority = vanillaPriority + 10` when active and below vanilla when not. The vanilla vcam comes from `GameCreator.CinemachineCamera` (private, reflection).
+- Each frame it sets the eye pose from the local chef's `RootTransform` (private on `PlayerMovementComponent`, as XLR reads it) plus height, yaw and pitch. Lens: FOV, near 0.05, far 100. The brain does the blend; the blend time is set via `CinemachineBrain.m_CustomBlends` or `m_DefaultBlend` (UNVERIFIED current value).
 - It decides "active":
   - feature on, toggle on;
   - `GameInfo.CurrentScene == Kitchen` (or HQ if opted in);
@@ -510,7 +510,7 @@ Driver:
   - peek not held.
 
 Look input:
-- `LookInput`: per frame, mouse delta (cursor locked) or `CEVLook` stick → yaw and pitch.
+- `LookInput`: per frame, mouse delta (cursor locked) or `CVLook` stick → yaw and pitch.
 - Paused while the cursor must be free (2.2) and while `PlayerView.ViewData.Inputs.IsCaptured`.
 
 Harmony patches:
@@ -521,7 +521,7 @@ Harmony patches:
 | B: own movement | Prefix `Kitchen.PlayerWalkingComponent.UpdateMovement` | For `is_my_player` and active: set `RootTransform.rotation` to the (optionally snapped) look yaw. Apply the vanilla force formula along `MovementVector` (camera-relative stick) instead of `RootTransform.forward`, honouring StopMoving and the deadzone. Set the animator `MovementSpeed`. Skip the original. Otherwise run the original. Rigidbody, speed and the `y = 0` clamp are copied from the original |
 | C: others' prediction | Prefix `Kitchen.PlayerMovementComponent.GetCameraVectors` (protected static), with a thread-static flag set by a prefix/finalizer pair on `PlayerWalkingComponent.UpdateMovement` / `PlayerCraneMovementComponent.UpdateMovement` when `!is_my_player` | While first person is active, return world axes `(forward, right)` for other chefs, so their predicted motion matches the world-space vector they send |
 | D: behind-camera fix | Postfix `Kitchen.ViewHelpers.WorldToScreen(Camera, Vector3)` | If `camera.WorldToScreenPoint(position).z <= 0`, return a point far off-screen (e.g. (-10, -10)). It is called per frame for cached views by `LocalViewRouter.UpdateScreenPositions`. Harmless in vanilla: nothing is ever behind the top-down camera |
-| E: body hiding | No patch. The driver finds the local `PlayerView` (`IsMyPlayer`, as RoT does) and sets every child `Renderer.shadowCastingMode = ShadowsOnly`, excluding the held item's hierarchy | Restore on exit. Redo on view rebuild (crane swap, scene change) |
+| E: body hiding | No patch. The driver finds the local `PlayerView` (`IsMyPlayer`, as XLR does) and sets every child `Renderer.shadowCastingMode = ShadowsOnly`, excluding the held item's hierarchy | Restore on exit. Redo on view rebuild (crane swap, scene change) |
 | F: cursor | No patch. `Cursor.lockState` / `visible` from the driver | Releases on any lock or capture |
 | G: indicator billboards | No patch. A `LateUpdate` pass from a helper MonoBehaviour created **by the system** in-scene (or `Camera.onPreCull`) rotates indicator roots to face the eye yaw: `CustomerIndicatorView`, `ProgressView`, `ItemCollectionView` bubble holders (children of `Container`), `PlayerPingView` | Store and restore the original local rotation when leaving first person |
 | H: ticket rail, edge markers | IMGUI `OnGUI` (as ARM's Order Display HUD) or a Screen-mode canvas | Scans views every 0.25 s (3.2) |
@@ -539,7 +539,7 @@ Each stage ships something usable on its own.
 
 | Stage | Contents | Effort | Resolves |
 | --- | --- | --- | --- |
-| **0. Probe** (part of stage 1's first build) | `[CEV]` log of: vanilla vcam pose and priority, brain blend and update method, chef/wall/short-wall/hatch/counter renderer bounds, player `Rigidbody.interpolation`, `PlayerView` renderer list, whether `ShowLobbyMirrors` cameras are live in the restaurant. Plus a fixed debug eye camera at three spots, captured with the harness `screen` method | ½ day | Camera height, whether you see over walls, judder risk, post-processing look, void look |
+| **0. Probe** (part of stage 1's first build) | `[CV]` log of: vanilla vcam pose and priority, brain blend and update method, chef/wall/short-wall/hatch/counter renderer bounds, player `Rigidbody.interpolation`, `PlayerView` renderer list, whether `ShowLobbyMirrors` cameras are live in the restaurant. Plus a fixed debug eye camera at three spots, captured with the harness `screen` method | ½ day | Camera height, whether you see over walls, judder risk, post-processing look, void look |
 | **1. Head camera + view-relative movement** | Eye vcam at the chef's head, mouse/right-stick look, patches A + B + C, body hiding, cursor lock, toggle (F5 / R3-hold) with blend, auto top-down for night/crane/menus/multi-local, behind-camera fix D | 2-3 days | Is it fun at all; does targeting land where you look (host `CAttemptingInteraction.Target`); remote observers' view of a strafing chef; comfort |
 | **2. Targeting feedback + peek** | Floor target marker and tile bracket, facing snap option, peek (Tab / RB), settings menu (FOV, sensitivity, invert, snap) | 1-2 days | Diagonal ambiguity; whether peek alone is enough awareness |
 | **3. Indicators** | Billboard pass (G), distance scaling, sky colour and horizon disc | 1-2 days | Readability of bubbles and patience bars from any side; the void |
@@ -553,13 +553,13 @@ The harness has: seeded runs, scripted players, ECS JSON dumps, `screen` screens
 
 **Automatable:**
 - Screenshots from the eye camera at scripted positions and yaws in a seeded restaurant, day and night, rain setting. Catches void/sky, wall heights, body hiding, indicator orientation, behind-camera mirroring.
-  - Needs a CEV debug hook: a pref or harness command to force first person, yaw and pitch for player 1. The test can then assert the image isn't blank and a human or agent reviews the PNGs.
+  - Needs a CV debug hook: a pref or harness command to force first person, yaw and pitch for player 1. The test can then assert the image isn't blank and a human or agent reviews the PNGs.
   - Use the `screen` method. The `camera` method also renders the HQ mirror (4.4) and would include any PiP camera.
 - **Targeting correctness.** Place a counter with an item at known tiles, set the look yaw to each of the 8 directions, press Grab, and check which entity the host's `CAttemptingInteraction.Target` / the chef's `CItemHolder` reports. Done while standing and while moving forward and strafing. This is the most important automatic test: it proves patch A.
 - **Movement correctness.** With a fixed yaw, hold "forward" and check the `CPosition` delta direction.
-- Auto-switch on `IsPreparationTime`, on crane mode and on a second local player (log state lines, like RoT's `[RoT] Follow camera: ...`).
+- Auto-switch on `IsPreparationTime`, on crane mode and on a second local player (log state lines, like XLR's `[XLR] Follow camera: ...`).
 - Frame time with first person on vs off (harness heartbeat FPS).
-- Ticket rail contents vs ECS truth: compare the `[CEV] tally` log with an ECS dump of `CWaitingForItem`. Same approach as ARM's Order Display tally log.
+- Ticket rail contents vs ECS truth: compare the `[CV] tally` log with an ECS dump of `CWaitingForItem`. Same approach as ARM's Order Display tally log.
 
 **Needs a human:**
 - mouse and stick feel;
@@ -582,14 +582,14 @@ The harness has: seeded runs, scripted players, ECS JSON dumps, `screen` screens
 4. **World-indicator shaders** may be single-sided or depend on the fixed view. Billboarding fixes orientation, not shader assumptions. UNVERIFIED: stage 3 screenshots.
 5. **Wall heights** make the experience either "see everything over waist-high walls" or "rooms are boxes". It changes the design (the short-wall-raise option). UNVERIFIED (stage 0).
 6. **Cursor lock** fights the game's mouse UI in some menu. Testing cost only.
-7. **Join compatibility:** if vanilla requires matching mod lists, "client-only" means "install-only-if-you-want-it" no longer holds. UNVERIFIED: join a host without CEV.
-8. **Game updates:** patch B copies the walking formula; a change to `PlayerWalkingComponent` needs a re-copy. Log a warning if the method body hash changes, like RoT's transpiler warnings.
+7. **Join compatibility:** if vanilla requires matching mod lists, "client-only" means "install-only-if-you-want-it" no longer holds. UNVERIFIED: join a host without CV.
+8. **Game updates:** patch B copies the walking formula; a change to `PlayerWalkingComponent` needs a re-copy. Log a warning if the method body hash changes, like XLR's transpiler warnings.
 9. **Cinemachine priority assumptions:** the vanilla vcam priority or brain config may differ from expectation. Easy to adapt after stage 0.
 
 ### 8.2 Reasons not to do it
 
 - It is a novelty in a game built around the overview. Most of the effort (stages 3-4) goes into giving back information first person takes away, and it will never fully succeed for solo play at higher days.
-- The collection already has a camera mod (RoT) and more pressing in-progress work (FTF milestones, ARM Order Display bugs, untested RoT/AP2 items in `MOD_ROADMAP.md`).
+- The collection already has a camera mod (XLR) and more pressing in-progress work (RR milestones, ARM Order Display bugs, untested XLR/AP2 items in `MOD_ROADMAP.md`).
 - Motion sickness and accessibility make it a minority option even among players who try it.
 - **The counter-argument:** stage 1 is cheap (2-3 days), entirely client-side, touches no saves or run state, and answers "is this fun?" quickly. If it isn't, stop there.
 
@@ -601,20 +601,20 @@ The harness has: seeded runs, scripted players, ECS JSON dumps, `screen` screens
 
 ### 8.4 Decisions for the user
 
-- **D1. Home:** a new mod `mods/ChefsEyeView/`, or a "First person" feature inside RoT next to the follow camera?
+- **D1. Home:** a new mod `mods/ChefView/`, or a "First person" feature inside XLR next to the follow camera?
 - **D2. Target rule:** "Grab/Act always hits where I look" (recommended), or vanilla "where I'm moving, else where I face"?
 - **D3. Scope of the default:** first person during service only with auto top-down at night (recommended), or a manual toggle only? Allow it in the HQ?
 - **D4. Information policy:** should the ticket rail show exactly what vanilla shows (respect `OrdersOnlyWhenClose`, recommended), or more, as compensation for the handicap?
-- **D5. FTF:** allow first person in Food Truck Frenzy matches (ticket rail off), forbid it, or leave it to the host?
+- **D5. RR:** allow first person in Rolling Rivals matches (ticket rail off), forbid it, or leave it to the host?
 - **D6. Local co-op:** accept "first person only with one local player" (recommended), or budget split-screen?
-- **D7. Bindings:** F5 / Tab and R3-hold / RB as proposed? Does R3 clash with anything the user remembers from the RoT report?
+- **D7. Bindings:** F5 / Tab and R3-hold / RB as proposed? Does R3 clash with anything the user remembers from the XLR report?
 - **D8. Go/no-go after stage 1:** commit to stages 2-4 only if stage 1 is fun in a real session?
 
 ---
 
 ## Stage 0/1 results (2026-11-25)
 
-The details are in [../mods/ChefsEyeView/docs/GAME_INTERNALS.md](../mods/ChefsEyeView/docs/GAME_INTERNALS.md). Harness scenarios: `TestHarness/scenarios/fp-probe.json`, `fp-targeting.json`, `fp-off.json`; all pass.
+The details are in [../mods/ChefView/docs/GAME_INTERNALS.md](../mods/ChefView/docs/GAME_INTERNALS.md). Harness scenarios: `MechChef/scenarios/fp-probe.json`, `fp-targeting.json`, `fp-off.json`; all pass.
 
 **Answered:**
 - **Camera.** The vanilla vcam has priority 10, pitch 50.35, yaw 0, near clip 10. The brain uses SmartUpdate with a default 2 s EaseInOut blend. The camera clears to a solid dark purple; there's no skybox.
@@ -641,7 +641,7 @@ The details are in [../mods/ChefsEyeView/docs/GAME_INTERNALS.md](../mods/ChefsEy
 ## Stages 2-4 results (2026-11-25)
 
 The user's decisions:
-- D1/D5: standalone mod, no special-casing for FTF.
+- D1/D5: standalone mod, no special-casing for RR.
 - D2: aim where you look.
 - D3: service only.
 - D4: the rail never shows more than vanilla.
@@ -649,7 +649,7 @@ The user's decisions:
 - D7: bindings as proposed.
 - D8: continue.
 
-Built and verified with `fp-service.json` and `fp-ftf.json`; the mechanics are in [../mods/ChefsEyeView/docs/GAME_INTERNALS.md](../mods/ChefsEyeView/docs/GAME_INTERNALS.md).
+Built and verified with `fp-service.json` and `fp-rr.json`; the mechanics are in [../mods/ChefView/docs/GAME_INTERNALS.md](../mods/ChefView/docs/GAME_INTERNALS.md).
 
 - **Stage 2.**
   - The held item is drawn low and small in front of the eye, during the first-person render only.
@@ -663,8 +663,8 @@ Built and verified with `fp-service.json` and `fp-ftf.json`; the mechanics are i
   - Edge arrows for urgent things out of view.
   - All built from the client's own views. Hidden information stays hidden.
 - **Stage 5 (minimap): not built.** The screenshots show peek plus the rail cover the overview: every group's state and direction is on the rail, and peek gives the whole room in 0.3 s. Revisit only if play sessions say otherwise.
-- **FTF:** passes as is.
-- **RoT:** coexistence reasoned from code (priority 110 vs RoT's untouched vanilla vcam), not run.
+- **RR:** passes as is.
+- **XLR:** coexistence reasoned from code (priority 110 vs XLR's untouched vanilla vcam), not run.
 - **Still unverified (needs a person):**
   - mouse/stick feel, comfort, judder (rigidbody not interpolated);
   - the cursor in every menu;

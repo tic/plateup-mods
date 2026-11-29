@@ -1,0 +1,529 @@
+{
+ "name": "rr-milestone-c",
+ "description": "RR milestone C on top of B: serving hatches and their seats, parcels opened by a player, day 1 starts, a customer comes to a window and orders, the truck's crew member puts exactly the ordered item on the hatch, and RR counts the serve (+1 reputation, customer leaves). Starting reputation is lowered to 90 so +1 is visible under the 100 cap. Patience is raised so a slow step can't turn the serve into a walk-away.",
+ "mods": [
+  "RollingRivals"
+ ],
+ "prefs": {
+  "tic.rollingrivals": {
+   "match": true
+  },
+  "tic.rollingrivals.config": {
+   "truckCount": 2,
+   "startingReputation": 90,
+   "windowPatienceSeconds": 300,
+   "linePatienceSeconds": 300
+  }
+ },
+ "steps": [
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (dummy)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "timeout": 20
+  },
+  {
+   "name": "player 1 joins (local)",
+   "cmd": "add_player",
+   "kind": "local",
+   "timeout": 20
+  },
+  {
+   "name": "mark log",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "start seeded run (RR dev match)",
+   "cmd": "start_run",
+   "seed": "rrtest1",
+   "dish": "Salad",
+   "timeout": 120,
+   "save": "run"
+  },
+  {
+   "name": "match started",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Match started with 2 trucks at (\\d+) reputation",
+   "timeout": 30,
+   "save": "started",
+   "expect": [
+    {
+     "path": "groups[0]",
+     "op": "==",
+     "value": "90"
+    }
+   ]
+  },
+  {
+   "name": "hatch for truck 0",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Serving hatch created for truck 0",
+   "timeout": 30
+  },
+  {
+   "name": "hatch for truck 1",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Serving hatch created for truck 1",
+   "timeout": 30
+  },
+  {
+   "name": "hatch seat truck 1",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Hatch seat truck 1",
+   "timeout": 30
+  },
+  {
+   "name": "let the scene fade in",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 10
+  },
+  {
+   "name": "hatches",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrHatch"
+   ],
+   "include": [
+    "CAppliance"
+   ],
+   "save": "hatches",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "name": "screenshot setup",
+   "cmd": "screenshot",
+   "file": "c-setup",
+   "timeout": 20
+  },
+  {
+   "name": "no popup open",
+   "cmd": "wait_until",
+   "path": "popupsOpen",
+   "value": 0,
+   "timeout": 15,
+   "optional": true
+  },
+  {
+   "name": "parcels before opening",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CPreventStartDayPost"
+   ],
+   "save": "parcels_before"
+  },
+  {
+   "name": "player 0 opens every parcel",
+   "cmd": "open_parcels",
+   "player": 0,
+   "timeout": 120,
+   "save": "parcels",
+   "expect": [
+    {
+     "path": "remaining",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "screenshot parcels open",
+   "cmd": "screenshot",
+   "file": "c-parcels-open",
+   "timeout": 20
+  },
+  {
+   "name": "start-day warnings",
+   "cmd": "dump",
+   "what": "scene",
+   "save": "prestart"
+  },
+  {
+   "name": "trucks before the day",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrReputation",
+    "CRrLine",
+    "CRrCrewSize"
+   ],
+   "save": "trucks_before"
+  },
+  {
+   "name": "mark log (day)",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "start day 1",
+   "cmd": "start_day",
+   "timeout": 30,
+   "save": "day",
+   "expect": [
+    {
+     "path": "isDay",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "a customer is seated at a window",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Seat truck (\\d+): group",
+   "timeout": 120,
+   "save": "seat"
+  },
+  {
+   "name": "screenshot customer coming",
+   "cmd": "screenshot",
+   "file": "c-customer-coming",
+   "timeout": 20
+  },
+  {
+   "name": "a window customer is ordering",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "min": 1,
+   "timeout": 90,
+   "save": "ordering"
+  },
+  {
+   "name": "customers",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer"
+   ],
+   "include": [
+    "CRrAtWindow",
+    "CRrInLine",
+    "CGroupAwaitingOrder",
+    "CWaitingForItem",
+    "CCustomerGroup",
+    "CRrLeaving"
+   ],
+   "save": "customers"
+  },
+  {
+   "name": "screenshot ordering",
+   "cmd": "screenshot",
+   "file": "c-ordering",
+   "timeout": 20
+  },
+  {
+   "name": "crew member gets the ordered item",
+   "cmd": "create_item",
+   "player": "$ordering.entities[0].CRrCustomer.Truck",
+   "order": {
+    "component": "CRrCustomer",
+    "where": {
+     "Truck": "$ordering.entities[0].CRrCustomer.Truck"
+    },
+    "with": [
+     "CRrAtWindow",
+     "CGroupAwaitingOrder"
+    ]
+   },
+   "save": "item"
+  },
+  {
+   "name": "mark log (serve)",
+   "cmd": "log_mark"
+  },
+  {
+   "name": "crew member puts it on the hatch",
+   "cmd": "interact",
+   "player": "$ordering.entities[0].CRrCustomer.Truck",
+   "component": "CRrHatch",
+   "where": {
+    "Truck": "$ordering.entities[0].CRrCustomer.Truck"
+   },
+   "button": "grab",
+   "save": "place",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "RR counts the serve",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Served truck (\\d+)",
+   "timeout": 20,
+   "save": "served"
+  },
+  {
+   "name": "settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "served truck's reputation is 91",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrReputation",
+    "CRrLine"
+   ],
+   "where": {
+    "CRrTruck.Index": "$ordering.entities[0].CRrCustomer.Truck"
+   },
+   "save": "trucks_after",
+   "expect": [
+    {
+     "path": "entities[0].CRrReputation.Value",
+     "op": "==",
+     "value": 91
+    },
+    {
+     "path": "entities[0].CRrLine.ServedToday",
+     "op": "==",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "served customer is leaving",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer",
+    "CRrServed"
+   ],
+   "save": "served_customers",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "screenshot after serve",
+   "cmd": "screenshot",
+   "file": "c-served",
+   "timeout": 20
+  },
+  {
+   "name": "the window takes a new customer",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Seat truck (\\d+): group",
+   "timeout": 120
+  },
+  {
+   "name": "losses cost nothing from now on (short patience must not end the match)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "customerLostPenalty",
+   "value": 0
+  },
+  {
+   "name": "transferred losses cost nothing either",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "transferredCustomerLostPenalty",
+   "value": 0
+  },
+  {
+   "name": "short window patience (applies to waiting customers too)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "windowPatienceSeconds",
+   "value": 5
+  },
+  {
+   "name": "short line patience",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "linePatienceSeconds",
+   "value": 5
+  },
+  {
+   "name": "shorten the day to 20 s (closing time now)",
+   "cmd": "time",
+   "dayLength": 20
+  },
+  {
+   "name": "day ends on its own once the remaining customers have gone",
+   "cmd": "wait_until",
+   "path": "isNight",
+   "value": true,
+   "timeout": 150,
+   "save": "natural_end"
+  },
+  {
+   "name": "no game over at the natural end",
+   "cmd": "dump",
+   "what": "scene",
+   "expect": [
+    {
+     "path": "gameOver",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "customers left at closing",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrCustomer"
+   ],
+   "include": [
+    "CRrAtWindow",
+    "CRrInLine",
+    "CGroupAwaitingOrder",
+    "CRrLeaving",
+    "CGroupLeaving"
+   ],
+   "save": "customers_at_close"
+  },
+  {
+   "name": "screenshot closing",
+   "cmd": "screenshot",
+   "file": "c-closing",
+   "timeout": 20
+  },
+  {
+   "name": "end day",
+   "cmd": "end_day",
+   "timeout": 60,
+   "save": "night",
+   "expect": [
+    {
+     "path": "isNight",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "trucks at night",
+   "cmd": "dump",
+   "what": "entities",
+   "all": [
+    "CRrTruck"
+   ],
+   "include": [
+    "CRrReputation",
+    "CRrLine"
+   ],
+   "save": "trucks_night"
+  },
+  {
+   "name": "screenshot night",
+   "cmd": "screenshot",
+   "file": "c-night",
+   "timeout": 20
+  },
+  {
+   "name": "no errors since the serve",
+   "cmd": "status",
+   "expect": [
+    {
+     "path": "errorsSinceMark",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore default truckCount (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore default startingReputation (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "startingReputation",
+   "value": 100,
+   "always": true
+  },
+  {
+   "name": "restore default windowPatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "windowPatienceSeconds",
+   "value": 60,
+   "always": true
+  },
+  {
+   "name": "restore default linePatienceSeconds (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "linePatienceSeconds",
+   "value": 75,
+   "always": true
+  },
+  {
+   "name": "restore default baseCustomersPerTruck (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default devTransferChancePercent (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devTransferChancePercent",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore default customerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "customerLostPenalty",
+   "value": 10,
+   "always": true
+  },
+  {
+   "name": "restore default transferredCustomerLostPenalty (preferences outlive the scenario)",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "transferredCustomerLostPenalty",
+   "value": 5,
+   "always": true
+  }
+ ]
+}

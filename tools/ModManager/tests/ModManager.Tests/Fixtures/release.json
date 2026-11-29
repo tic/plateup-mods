@@ -2,13 +2,13 @@
   "tag": "v2026.12.1",
   "manager": { "version": "1.1.0", "sha256": "aaaa" },
   "mods": [
-    { "id": "tic.chefseyeview", "folder": "ChefsEyeView", "name": "Chef's Eye View", "version": "0.3.0", "dev": false,
+    { "id": "tic.chefview", "folder": "ChefView", "name": "Chef View", "version": "0.3.0", "dev": false,
       "requires": [ { "workshop": 2898069883, "name": "KitchenLib" } ],
-      "asset": "ChefsEyeView.dll", "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "size": 100 },
-    { "id": "tic.foodtruckfrenzy", "folder": "FoodTruckFrenzy", "name": "Food Truck Frenzy", "version": "0.3.1", "dev": false,
-      "requires": [], "asset": "FoodTruckFrenzy.dll", "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "size": 200 },
-    { "id": "tic.testharness", "folder": "TestHarness", "name": "Test Harness", "version": "0.1.0", "dev": true,
-      "requires": [], "asset": "TestHarness.dll", "sha256": "3333333333333333333333333333333333333333333333333333333333333333", "size": 300 },
+      "asset": "ChefView.dll", "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "size": 100 },
+    { "id": "tic.rollingrivals", "folder": "RollingRivals", "name": "Rolling Rivals", "version": "0.3.1", "dev": false,
+      "requires": [], "asset": "RollingRivals.dll", "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "size": 200 },
+    { "id": "tic.mechchef", "folder": "MechChef", "name": "MechChef", "version": "0.1.0", "dev": true,
+      "requires": [], "asset": "MechChef.dll", "sha256": "3333333333333333333333333333333333333333333333333333333333333333", "size": 300 },
     { "id": "tic.missingasset", "folder": "Missing", "name": "Missing", "version": "0.1.0", "dev": false,
       "requires": [], "asset": "Missing.dll", "sha256": "4444444444444444444444444444444444444444444444444444444444444444", "size": 1 }
   ]

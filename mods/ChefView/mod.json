@@ -1,0 +1,12 @@
+{
+  "id": "tic.chefview",
+  "name": "Chef View",
+  "description": "Play service in first person, from your own chef's eyes.",
+  "version": "0.1.0",
+  "dev": false,
+  "requires": [
+    { "workshop": 2898069883, "name": "KitchenLib" },
+    { "workshop": 2898033283, "name": "HarmonyX" }
+  ],
+  "gameVersion": ">=1.1.0"
+}

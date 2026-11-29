@@ -25,7 +25,7 @@ namespace ModCommon
             ModName = modName;
         }
 
-        // Short name used in log lines, for example "CEV" (logged as "[CEV] settings: ...").
+        // Short name used in log lines, for example "CV" (logged as "[CV] settings: ...").
         public string ModName { get; }
         public IReadOnlyList<GroupDef> Groups => _groups;
 

@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../../linter/csharp.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>MechChef</AssemblyName>
+    <RootNamespace>MechChef</RootNamespace>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Overridden by build.sh to point at the mounted game / KitchenLib / Harmony folders. -->
+    <ManagedDir Condition="'$(ManagedDir)' == ''">/managed</ManagedDir>
+    <KitchenLibDir Condition="'$(KitchenLibDir)' == ''">/kitchenlib</KitchenLibDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == ''">/harmony</HarmonyDir>
+  </PropertyGroup>
+
+  <!-- Just the version helper from shared source; see ../ModCommon/README.md. -->
+  <ItemGroup>
+    <Compile Include="../ModCommon/src/ModInfo.cs" LinkBase="ModCommon" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="$(ManagedDir)/Controllers.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.Common.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.GameData.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.FranchiseMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.RestaurantMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/KitchenMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/KitchenMods.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.Persistence.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/PlatformSettings.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Collections.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Entities.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.Mathematics.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="$(KitchenLibDir)/KitchenLib-Workshop.dll" Private="false" />
+    <Reference Include="$(HarmonyDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

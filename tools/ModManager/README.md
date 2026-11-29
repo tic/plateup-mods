@@ -52,9 +52,9 @@ The GitHub repository is the single constant `Constants.Repo` in `src/ModManager
 
 - Every write (DLLs, settings, restore) is refused while a `PlateUp` process runs. Backups are allowed.
 - Downloads are verified (SHA-256 on Stable, git blob SHA on Development) before anything on disk changes. Mod folder names from the catalog are checked so they cannot escape the Mods folder.
-- Restore replaces whole category folders, never restores `steam_autocloud.vdf`, and keeps `ModData\TestHarness`. Backups exclude `Player*.log` and `ModData\TestHarness`.
+- Restore replaces whole category folders, never restores `steam_autocloud.vdf`, and keeps `ModData\MechChef`. Backups exclude `Player*.log` and `ModData\MechChef`.
 - Preference files are written to a temp file, then renamed. Keys the manager does not know are kept.
 
 ## Not covered by automated tests
 
-The WPF views, the real GitHub endpoints, the real game folder and a real self-update swap have not been exercised. See the "Open checks" in the proposal (C1 to C6) and test in game with the TestHarness before relying on a release.
+The WPF views, the real GitHub endpoints, the real game folder and a real self-update swap have not been exercised. See the "Open checks" in the proposal (C1 to C6) and test in game with MechChef before relying on a release.

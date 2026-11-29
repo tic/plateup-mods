@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "features",
+      "prefsId": "tic.chefview",
+      "title": "Chef View",
+      "kind": "features",
+      "runLocked": false,
+      "menuPage": "Chef View",
+      "menuInfo": "Applies on this machine only. F5 / hold R3 switches first person on and off during service; hold Tab / RB to peek at the overhead view.",
+      "menuCompact": true,
+      "settings": [
+        { "key": "firstPerson", "bit": 0, "type": "bool", "default": false, "visibility": "menu",
+          "label": "First person", "description": "First-person camera during service (F5 / hold R3 toggles)" },
+        { "key": "targetMarker", "bit": 1, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Target marker", "description": "Outline on the tile Grab/Act will reach" },
+        { "key": "billboards", "bit": 2, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Readable indicators", "description": "Order bubbles, patience bars, bells and progress bars turn to face you" },
+        { "key": "ticketRail", "bit": 3, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Ticket rail", "description": "Every seated group's order, patience and direction along the top of the screen" },
+        { "key": "edgeMarkers", "bit": 4, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Edge markers", "description": "Arrows at the screen edge for urgent things out of view" }
+      ]
+    },
+    {
+      "id": "camera",
+      "prefsId": "tic.chefview.camera",
+      "title": "Camera",
+      "menuPage": "Chef View",
+      "settings": [
+        { "key": "fov", "type": "choice", "default": 1, "visibility": "menu", "label": "Field of view",
+          "description": "Field of view in degrees",
+          "choices": [ { "value": 0, "label": "60" }, { "value": 1, "label": "75" }, { "value": 2, "label": "90" } ] },
+        { "key": "sensitivity", "type": "choice", "default": 1, "visibility": "menu", "label": "Look sensitivity",
+          "description": "Mouse and stick look speed (x0.5, x1, x2)",
+          "choices": [ { "value": 0, "label": "Low" }, { "value": 1, "label": "Normal" }, { "value": 2, "label": "High" } ] },
+        { "key": "invertY", "type": "bool", "default": false, "visibility": "menu", "label": "Invert look Y" },
+        { "key": "snapFacing", "type": "bool", "default": false, "visibility": "menu", "label": "Snap facing to 45 degrees",
+          "description": "Snap the facing the host sees (and so the interaction direction) to the nearest 45 degrees" }
+      ]
+    }
+  ]
+}

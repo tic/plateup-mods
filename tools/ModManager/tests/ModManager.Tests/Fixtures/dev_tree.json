@@ -3,10 +3,10 @@
   "truncated": false,
   "tree": [
     { "path": "mods", "type": "tree", "sha": "t1" },
-    { "path": "mods/ChefsEyeView/mod.json", "type": "blob", "sha": "aa11" },
-    { "path": "mods/ChefsEyeView/bin/ChefsEyeView.dll", "type": "blob", "sha": "ce013625030ba8dba906f756967f9e9ca394464a" },
-    { "path": "mods/FoodTruckFrenzy/mod.json", "type": "blob", "sha": "bb22" },
-    { "path": "mods/FoodTruckFrenzy/bin/FoodTruckFrenzy.dll", "type": "blob", "sha": "2826b7b879fb19b877b2d881ed0a86a99a1bbf0b" },
+    { "path": "mods/ChefView/mod.json", "type": "blob", "sha": "aa11" },
+    { "path": "mods/ChefView/bin/ChefView.dll", "type": "blob", "sha": "ce013625030ba8dba906f756967f9e9ca394464a" },
+    { "path": "mods/RollingRivals/mod.json", "type": "blob", "sha": "bb22" },
+    { "path": "mods/RollingRivals/bin/RollingRivals.dll", "type": "blob", "sha": "2826b7b879fb19b877b2d881ed0a86a99a1bbf0b" },
     { "path": "mods/NoDll/mod.json", "type": "blob", "sha": "cc33" },
     { "path": "mods/ModCommon/src/ModInfo.cs", "type": "blob", "sha": "dd44" }
   ]

@@ -9,7 +9,7 @@
 #
 # Test overrides (used only to test this script; leave unset for a real release):
 #   RELEASE_BUILD_CMD       run instead of "mods/<Mod>/build.sh"; gets the mod name as $1 and MOD_RELEASE=1
-#   RELEASE_HARNESS_CMD     run instead of the TestHarness smoke scenario
+#   RELEASE_HARNESS_CMD     run instead of the MechChef smoke scenario
 #   RELEASE_DLL_VERSION_CMD run instead of powershell.exe; gets the DLL path as $1, prints its product version
 #   RELEASE_SKIP_TOOLCHAIN_CHECKS=1  skip the Docker, env/.env and "PlateUp running" preflight checks
 set -euo pipefail
@@ -398,16 +398,16 @@ if [[ $SKIP_HARNESS == 1 ]]; then
   NOTE_UNTESTED="Not smoke-tested in game."
   info "--skip-harness: $NOTE_UNTESTED"
 else
-  info "running the TestHarness smoke scenario (the game will start)"
+  info "running the MechChef smoke scenario (the game will start)"
   if [[ -n "${RELEASE_HARNESS_CMD:-}" ]]; then
     bash -c "$RELEASE_HARNESS_CMD" || die "smoke scenario failed"
   else
     extra=()
-    for m in "${MODS[@]}"; do [[ "$m" == TestHarness ]] || extra+=("$m"); done
+    for m in "${MODS[@]}"; do [[ "$m" == MechChef ]] || extra+=("$m"); done
     mods_arg="$(IFS=,; echo "${extra[*]}")"
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/mods/TestHarness/runner/run.ps1")" \
-      -Scenario "$(cygpath -w "$ROOT/mods/TestHarness/scenarios/smoke.json")" -Mods "$mods_arg" \
-      || die "smoke scenario failed (see mods/TestHarness/results/)"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/mods/MechChef/runner/run.ps1")" \
+      -Scenario "$(cygpath -w "$ROOT/mods/MechChef/scenarios/smoke.json")" -Mods "$mods_arg" \
+      || die "smoke scenario failed (see mods/MechChef/results/)"
   fi
   # The runner restores saves itself; the results folder is gitignored, so the tree should only hold our changes.
 fi

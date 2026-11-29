@@ -4,7 +4,7 @@ using KitchenLib.Preferences;
 namespace ModCommon
 {
     // Typed access to one declared setting. Every handle reads the live KitchenLib preference object (never a cached
-    // copy), so a change made by anything else that holds the same manager, such as the TestHarness's Prefs, shows up.
+    // copy), so a change made by anything else that holds the same manager, such as MechChef's Prefs, shows up.
     public abstract class Setting
     {
         protected Setting(GroupDef group, SettingDef def, PreferenceManager manager)

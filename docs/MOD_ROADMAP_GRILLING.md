@@ -80,9 +80,9 @@ The agent proposed scraping plates by hand at the disposal (Q36) and letting the
 ### Round 6: layout and naming
 
 - **Q42–44** Accepted: the folder layout, the shop listings (Order Display uncommon, Time Machine rare, disposal uncommon), and this roadmap file.
-- **Renames:** Advanced Kitchen Mechanics became **Advanced Restaurant Mechanics (ARM)**. More Players became **Restaurants of Texas (RoT)**, themed "everything bigger": up to 8 players and 2× the length and width.
+- **Renames:** Advanced Kitchen Mechanics became **Advanced Restaurant Mechanics (ARM)**. More Players became **XL Restaurants (XLR)**, themed "everything bigger": up to 8 players and 2× the length and width.
 
-### Round 7: Restaurants of Texas
+### Round 7: XL Restaurants
 
 - **Q45** Accepted: XL layout variants on the HQ map table, chosen per run, rather than scaling every layout. *Why:* a 4× floor area is miserable with 2 players.
 - **Q46** Accepted: customer numbers keep rising past 4 players on the vanilla per-player curve, with no extra customers for size. *Why:* to avoid making it harder in two ways at once.
@@ -98,7 +98,7 @@ The agent proposed scraping plates by hand at the disposal (Q36) and letting the
 - **8 players:** the decision to assign distinct colors (Q50) was **reversed**. Players already pick a color in the lobby, so assigning one would be confusing.
 - **Follow camera:** added a **bird's-eye toggle**, because a view of the whole restaurant is still useful.
 
-### Round 9: Food Truck Frenzy (PvP)
+### Round 9: Rolling Rivals (PvP)
 
 The user's starting idea:
 
@@ -114,7 +114,7 @@ The user's starting idea:
 
 Decisions:
 
-- **Q52** A separate mod that requires **RoT** for more than 4 players. The agent proposed sharing the player-count code through ModCommon, and the user overrode that.
+- **Q52** A separate mod that requires **XLR** for more than 4 players. The agent proposed sharing the player-count code through ModCommon, and the user overrode that.
 - **Q53** Teams are always the same size.
 - **Q54** A match lasts several days. The user raised that cards would need reworking to work per truck, which led to Q59.
 - **Q55–58** Accepted: customers choose trucks weighted by decor and line length; one recipe per truck with no repeats; interfering with other trucks is deferred; online first.
