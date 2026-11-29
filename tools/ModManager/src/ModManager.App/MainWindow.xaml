@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:ModManager.App.Views"
         Title="{Binding Title}" Width="900" Height="640" MinWidth="720" MinHeight="480"
+        Icon="pack://application:,,,/app.ico"
         WindowStartupLocation="CenterScreen">
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="#FFF4E5" Padding="8,4" Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}">
