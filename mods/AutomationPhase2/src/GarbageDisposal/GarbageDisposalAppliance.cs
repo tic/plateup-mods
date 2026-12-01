@@ -29,13 +29,13 @@ namespace AutomationPhase2.GarbageDisposal
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Garbage Disposal")
-                .SetDescription("Place it next to a sink")
+                .SetDescription("Scrapes leftover plates")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
                     {
                         Title = "Pre-wash",
-                        Description = "Sinks next to it can wash leftover plates. The leftovers come out here as Food Scraps",
+                        Description = "Adjacent sinks can wash leftover plates",
                     },
                     new Appliance.Section { Title = "Scrap Bin", Description = $"Holds {DisposalRules.Capacity} Food Scraps" },
                 })

@@ -45,6 +45,8 @@ namespace AutomationPhase2
             // The smart grabber picker's view: one persistent channel entity that every client renders. See
             // GrabberEditing/SmartGrabberPicker.cs.
             ViewUtils.RegisterView(SmartGrabberPickerView.ViewTypeName, typeof(SAP2PickerChannel), typeof(SmartGrabberPickerView));
+            // Plates carried by Plate Return couriers, drawn on every machine. See PlateReturn/CarriedPlates.cs.
+            ViewUtils.RegisterView(CarriedPlatesView.ViewTypeName, typeof(SAP2CarryChannel), typeof(CarriedPlatesView));
             // The picker's menu runs inside the vanilla pause view; this adds it to that view's menus.
             PauseMenuPreferencesesMenu.RegisterUsableMenu(typeof(SmartGrabberPickerMenu));
         }

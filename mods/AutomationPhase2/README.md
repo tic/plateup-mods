@@ -8,13 +8,15 @@
 
 Customers clear their own plates! Place a red-matted **Plate Return** and diners carry their dirty plates to it on their way out, instead of leaving them on the table.
 
-- Each customer takes one plate to the nearest return with room, even in another room.
+- It isn't sold in the shop: research a **Dish Rack** blueprint to turn it into a Plate Return.
+
+- Each customer carries one plate to the nearest return with room, even in another room.
 - Holds 4 plates, leftovers included. Pull them off the top, or let a grabber do it.
 - With no free space, customers just leave the plates behind as usual.
 
 ## Garbage Disposal
 
-Fit a **Garbage Disposal** next to a sink and leftover plates get scraped before they're washed.
+Fit a **Garbage Disposal** next to a sink and leftover plates get scraped before they're washed. It only shows up in the shop once Picky Eaters is in play.
 
 - Leftover plates go through a quick pre-wash, and the scraps drop into the disposal as **Food Scraps**.
 - The disposal holds 4 scraps in a pile. Bin them by hand or move them with a grabber or conveyor.
@@ -26,7 +28,7 @@ Hang a **Fume Hood** over any appliance and **it never catches fire**. It sits o
 
 ## Grease Trap
 
-Every appliance next to a **Grease Trap** **makes no mess**. Cheap, common, and your mop will thank you.
+Every appliance next to a **Grease Trap** **makes no mess**. Common, and your mop will thank you.
 
 ## Grabbers that empty full bins
 

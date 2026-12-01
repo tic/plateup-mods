@@ -19,6 +19,10 @@ namespace AutomationPhase2.PlateReturn
         // collected from the table for this long after the group gets up.
         public const float CollectWindow = 1.5f;
 
+        // Where a courier's carried plate is drawn on the customer's view (local space): in front, at hand height.
+        public const float CarryForward = 0.35f;
+        public const float CarryHeight = 0.7f;
+
         // Ghost (being carried) and blueprint copies carry the appliance's properties but aren't the placed return.
         public static bool IsPlacedReturn(EntityManager em, Entity e)
         {

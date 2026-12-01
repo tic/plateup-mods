@@ -16,7 +16,7 @@ A PlateUp! mod (KitchenLib) that takes the vanilla automation ideas further. It'
 
 ### Plate Return
 
-A red-matted workstation where customers drop off their dirty plates on their way out. Common, medium price (shop tags: Basic and Front of House).
+A red-matted workstation where customers drop off their dirty plates on their way out. Not sold in the shop (`IsPurchasable` and `IsPurchasableAsUpgrade` false). It is only obtained by researching the vanilla **Dish Rack** (`Dirty Plate Stack`, ID 434150763): `AttachDependentProperties` adds it to the Dish Rack's `Upgrades` and the Dish Rack to its own, so research can go both ways. Price: `VeryExpensive` (250). Because GameData is global, the research link exists even when the feature is off for a run.
 
 - When a group gets up to leave, **each customer returns at most one plate**. Customers take turns claiming a slot at the **closest Plate Return they can walk to** (navmesh path length, any room) that still has space. Slots claimed by their tablemates count.
 - Customers with a slot walk to their own return, which can differ between tablemates, drop their plate off, then leave. Customers without a slot walk straight out.
@@ -24,6 +24,7 @@ A red-matted workstation where customers drop off their dirty plates on their wa
 - A Plate Return holds **4 plates**. Plain dirty plates and leftover plates (`Plate - Dirty with food` / `with Bone`, from picky eaters) are both accepted and can be mixed.
 - Slots claimed by customers still walking over are reserved, so players and other customers can't take them.
 - Players use it like a counter. When it's empty they can set down one item of any kind. Once it holds a dirty or leftover plate, it takes only plates, up to 4. Customers skip a return that holds a non-plate item. Players take items off the top of the pile.
+- Couriers visibly carry their plate. An item entity can't do it: vanilla `ItemView.SetPosition` is empty (an item view only moves when a holder's view parents it to its `HeldItemPosition`) and customer views have no hold point; a free plate entity was seen in game (MechChef) to stay where it was created. Instead the host's `SendCarriedPlates` sends "customer view -> plate item ID" pairs as a string in vanilla `AchievementDistributionView.ViewData` (mod view data doesn't cross the network) to `CarriedPlatesView`, a KitchenLib singleton view on every machine. It attaches the plate item's prefab to each listed customer's GameObject (`PlateReturnRules.CarryForward/CarryHeight`, colliders off) and removes it once the customer stops being a courier ([src/PlateReturn/CarriedPlates.cs](../src/PlateReturn/CarriedPlates.cs)). Checked by MechChef's `playtest-fixes` scenario on the host; clients run the same decode, but no second machine has run it.
 - Customers who can't reach their return within 20 seconds drop their plate off anyway and leave.
 
 ### Grabbers empty full bins
@@ -53,7 +54,7 @@ There is no search box (the game's menus have no text field a controller can use
 
 ### Garbage Disposal, pre-wash, Food Scraps
 
-The **Garbage Disposal** (uncommon, medium price) goes next to a sink. Every sink except the dishwasher then gets a **pre-wash phase** for leftover plates (`Plate - Dirty with food` / `with Bone`):
+The **Garbage Disposal** (uncommon, medium price) goes next to a sink. `FilterDisposalWithoutLeftovers` takes it out of the shop unless `RestaurantStatus.LeaveExtendedDirt` (picky eaters) is active. Every sink except the dishwasher then gets a **pre-wash phase** for leftover plates (`Plate - Dirty with food` / `with Bone`):
 
 - Each leftover plate in the sink pre-washes first, at half its normal wash time, worked exactly like washing: on manual sinks it only progresses (with sound and animation) while a player holds Act; the soaking sink does it by itself. Taking the plate out resets its pre-wash, as with vanilla washing. Vanilla washes each plate as its own process, so pre-wash is per plate too.
 - At 100% each leftover plate puts one **Food Scraps** into the first disposal next to the sink with room, clockwise from up, and immediately turns into a plain dirty plate; the normal wash then starts on it. If no disposal has room, it waits at 100% until space opens.
@@ -64,11 +65,11 @@ The **Garbage Disposal** (uncommon, medium price) goes next to a sink. Every sin
 
 ### Fume Hood
 
-Placed on the same tile as another appliance, on the ceiling layer, so it doesn't clash with floor protectors or mess. The appliance underneath **never catches fire**. Uncommon, medium price. No vanilla appliance uses the ceiling layer, so check in game that it can be placed and picked up.
+Placed on the same tile as another appliance, on the ceiling layer, so it doesn't clash with floor protectors or mess. The appliance underneath **never catches fire**. Uncommon, costs 40 (`PurchaseCostOverride`). No vanilla appliance uses the ceiling layer, so check in game that it can be placed and picked up.
 
 ### Grease Trap
 
-Every appliance next to it (up, right, down, left, not through walls) **makes no mess**. Common, cheap.
+Every appliance next to it (up, right, down, left, not through walls) **makes no mess**. Common, medium price (60).
 
 ## Feature toggles
 

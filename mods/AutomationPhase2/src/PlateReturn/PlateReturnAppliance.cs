@@ -30,13 +30,13 @@ namespace AutomationPhase2.PlateReturn
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Plate Return")
-                .SetDescription("Customers drop off their dirty plates on the way out")
+                .SetDescription("Customers return their dirty plates")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
                     {
                         Title = "Self-Bussing",
-                        Description = $"Customers who can reach a Plate Return with space leave up to {PlateReturnRules.Capacity} dirty plates here instead of on their table",
+                        Description = $"Leaving customers bring their plates here. Holds {PlateReturnRules.Capacity}",
                     },
                 })
                 .SetTags(new List<string>())),
@@ -57,8 +57,14 @@ namespace AutomationPhase2.PlateReturn
             },
         };
 
-        public override bool IsPurchasable => true;
-        public override PriceTier PriceTier => PriceTier.Medium;
+        // Vanilla "Dish Rack" (Dirty Plate Stack). Not in KitchenLib's ApplianceReferences.
+        public const int DishRackId = 434150763;
+
+        // Never in the shop: the Research Desk turns a Dish Rack blueprint into it (and back). See
+        // AttachDependentProperties.
+        public override bool IsPurchasable => false;
+        public override bool IsPurchasableAsUpgrade => false;
+        public override PriceTier PriceTier => PriceTier.VeryExpensive;
         public override RarityTier RarityTier => RarityTier.Common;
         public override ShoppingTags ShoppingTags => ShoppingTags.Basic | ShoppingTags.FrontOfHouse;
 
@@ -69,6 +75,19 @@ namespace AutomationPhase2.PlateReturn
                 Prefab = BuildPrefab(gameData);
             }
             base.AttachDependentProperties(gameData, gameDataObject);
+            // Appliance.Upgrades is the research chain (ImproveBlueprintAfterDuration picks a random entry). Linking
+            // both ways (after the base call, which may set this object's Upgrades) means researching never strands a blueprint on the Plate Return.
+            if (gameDataObject is Appliance self && gameData.TryGet(DishRackId, out Appliance dishRack))
+            {
+                if (!dishRack.Upgrades.Contains(self))
+                {
+                    dishRack.Upgrades.Add(self);
+                }
+                if (!self.Upgrades.Contains(dishRack))
+                {
+                    self.Upgrades.Add(dishRack);
+                }
+            }
         }
 
         private static GameObject BuildPrefab(GameData gameData)

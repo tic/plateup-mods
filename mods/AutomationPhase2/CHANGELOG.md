@@ -4,6 +4,18 @@ All notable changes to this mod are recorded here, in [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Test hooks for MechChef (`AutomationPhase2.Testing.AP2Test`): disposal shop filter check, courier and Plate Return reports, serving every waiting group.
+
+### Changed
+
+- Shorter, clearer blueprint descriptions in the style of the game's own.
+- Plate Return is no longer sold in the shop. Research a Dish Rack blueprint to get it (and back). It now costs 250.
+- Customers taking plates to a Plate Return visibly carry them.
+- Garbage Disposal only appears in the shop when Picky Eaters is in play.
+- Grease Trap now costs 60, Fume Hood 40.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

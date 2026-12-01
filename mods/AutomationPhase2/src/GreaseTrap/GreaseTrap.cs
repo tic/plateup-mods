@@ -32,10 +32,10 @@ namespace AutomationPhase2.GreaseTrap
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Grease Trap")
-                .SetDescription("Place it next to appliances")
+                .SetDescription("Prevents mess")
                 .SetSections(new List<Appliance.Section>
                 {
-                    new Appliance.Section { Title = "Trapped", Description = "Appliances next to it make no mess" },
+                    new Appliance.Section { Title = "Trapped", Description = "Adjacent appliances make no mess" },
                 })
                 .SetTags(new List<string>())),
         };
@@ -43,7 +43,7 @@ namespace AutomationPhase2.GreaseTrap
         public override List<IApplianceProperty> Properties => new List<IApplianceProperty> { new CGreaseTrap() };
 
         public override bool IsPurchasable => true;
-        public override PriceTier PriceTier => PriceTier.Cheap;
+        public override PriceTier PriceTier => PriceTier.Medium;
         public override RarityTier RarityTier => RarityTier.Common;
         public override ShoppingTags ShoppingTags => ShoppingTags.Technology;
 

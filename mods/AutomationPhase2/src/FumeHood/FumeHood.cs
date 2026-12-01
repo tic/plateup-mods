@@ -32,10 +32,10 @@ namespace AutomationPhase2.FumeHood
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Fume Hood")
-                .SetDescription("Place it on the same tile as an appliance")
+                .SetDescription("Prevents fires")
                 .SetSections(new List<Appliance.Section>
                 {
-                    new Appliance.Section { Title = "Ventilated", Description = "The appliance underneath never catches fire" },
+                    new Appliance.Section { Title = "Ventilated", Description = "Hangs over an appliance, which never catches fire" },
                 })
                 .SetTags(new List<string>())),
         };
@@ -45,6 +45,7 @@ namespace AutomationPhase2.FumeHood
         public override OccupancyLayer Layer => OccupancyLayer.Ceiling;
         public override bool IsPurchasable => true;
         public override PriceTier PriceTier => PriceTier.Medium;
+        public override int PurchaseCostOverride => 40;
         public override RarityTier RarityTier => RarityTier.Uncommon;
         public override ShoppingTags ShoppingTags => ShoppingTags.Technology;
 
