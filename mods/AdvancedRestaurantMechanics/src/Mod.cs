@@ -1,6 +1,7 @@
 using System.Reflection;
 using AdvancedRestaurantMechanics.BookingDesk;
 using AdvancedRestaurantMechanics.OrderDisplay;
+using AdvancedRestaurantMechanics.Sync;
 using AdvancedRestaurantMechanics.TimeMachine;
 using KitchenLib;
 using KitchenLib.Utils;
@@ -21,6 +22,7 @@ namespace AdvancedRestaurantMechanics
         public static AIBookingDeskAppliance AIBookingDeskAppliance { get; private set; }
         public static OrderDisplayAppliance OrderDisplayAppliance { get; private set; }
         public const string OrderDisplayHudViewId = MOD_GUID + ".OrderDisplayHud";
+        public const string SyncViewId = MOD_GUID + ".Sync";
 
         public Mod() : base(MOD_GUID, MOD_NAME, MOD_AUTHOR, MOD_VERSION, MOD_GAMEVERSION, Assembly.GetExecutingAssembly())
         {
@@ -37,6 +39,8 @@ namespace AdvancedRestaurantMechanics
             // KitchenLib's ViewCreator keeps one COrderDisplayHud entity (CDoNotPersist, CPersistThroughSceneChanges) with
             // this view type, and its LocalViewRouter patch builds the view prefab as a GameObject with the component.
             ViewUtils.RegisterView(OrderDisplayHudViewId, typeof(COrderDisplayHud), typeof(OrderDisplayHudView));
+            // Carries Time Machine, AI Booking Desk and booked-customer view state to every client (Sync/ArmSync.cs).
+            ViewUtils.RegisterView(SyncViewId, typeof(CArmSync), typeof(ArmSyncView));
         }
     }
 }

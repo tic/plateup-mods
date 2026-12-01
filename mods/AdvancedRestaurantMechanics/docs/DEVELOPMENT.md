@@ -12,7 +12,7 @@ Game internals behind these features (schedule, patience, customer colour, views
 
 ## Time Machine
 
-- A rare blueprint that costs **1000**.
+- A blueprint that costs **1000**. Not sold in the shop (`IsPurchasable` false), like the Teleporter. It forms a research cycle with the vanilla Teleporter (ID 459840623): `AttachDependentProperties` adds each to the other's `Upgrades`.
 - Looks like a desk with a small microwave on it and a flux capacitor on top. The microwave starts open.
 - Press **Act** on it **during service** to close the microwave and start a **10 second** countdown (progress bar). Press Act again before it ends to cancel: the microwave opens and nothing happens. When the countdown ends, the day restarts from the start-of-day autosave. In practice mode it can be run as a dry run: the countdown plays but at the end the microwave just opens again, with no rewind and no fee. A countdown still going when the day ends is cancelled.
 - A large tilted placard (bold black text on white) hanging from the desk's front edge shows the next fee. While the countdown runs the bar uses vanilla's burn style (yellow-to-red flashing with the warning icon, but a clock icon instead of the flame; hidden when idle) and the microwave interior pulses purple and green.
@@ -22,10 +22,10 @@ Game internals behind these features (schedule, patience, customer colour, views
 
 ## AI Booking Desk
 
-- A desk variant. It's sold as a free **Office** upgrade blueprint, and the Research Desk can turn any vanilla desk's blueprint into it.
+- A desk variant. It's sold as an **Office** upgrade blueprint costing **60** (`PriceTier.Medium` with `PurchaseCostOverride = 60`: the middle of the vanilla desks' tiers and the same as the Blueprint Desk, the other upgrade-only desk). The Research Desk can turn any vanilla desk's blueprint into it (priced at the AI desk's cost, as vanilla research does), and turn it back into any of the vanilla desks listed in `AIBookingDesk.cs`, so research can cycle out of it.
 - While it's placed, during service, it books the next scheduled group whenever no group is walking up or queueing outside. So about one group is always waiting. The group comes from the day's schedule, so the day's total doesn't change. Unlike the vanilla booking desk, it doesn't skip the clock forward.
 - Each booking plays the vanilla booking-desk phone ring (`SoundEvent.BookingDeskRing`) and pays the vanilla call-in bonus of `3 + day / 2` coins straight away, with the delivery chime and a money popup over the desk. This copies vanilla `BringNextCustomerAfterDuration`, which pays the bonus when the desk is used rather than tagging the group, so there's no vanilla group component to reuse.
-- **On/off switch:** **hold Act** (~0.4 s) on the desk to switch it off or on, in prep or during service. In prep, tap Act still rotates it like any appliance; during service a tap does nothing (the desk only clones the vanilla booking desk's model, not its `CBookingDesk` call-in interaction). Switching off mid-day stops booking at once; groups already booked keep their fee/patience logic. It starts on. The state is saved on the desk (`CAIBookingDeskOff` present = off), so it carries across days and save/reload. Off means no bookings, no fee, no bonus, no ring. The robot's eyes and antenna ball go dark grey when it's off (synced to every client through `AIBookingDeskStateViewData`). Switching plays `ProcessComplete` (on) or `PlayerItemDrop` (off). The hold detection copies AutomationPhase2's `GrabberHoldAct` (`AllowAnyMode` so it sees both the prep Appliances mode and the service Items mode; release is read from the player's `CInputData`, hence the `Controllers.dll` reference). Looking away mid-hold cancels the toggle; the release then counts as a tap.
+- **On/off switch:** **hold Act** (~0.4 s) on the desk to switch it off or on, in prep or during service. In prep, tap Act still rotates it like any appliance; during service a tap does nothing (the desk only clones the vanilla booking desk's model, not its `CBookingDesk` call-in interaction). Switching off mid-day stops booking at once; groups already booked keep their fee/patience logic. It starts on. The state is saved on the desk (`CAIBookingDeskOff` present = off), so it carries across days and save/reload. Off means no bookings, no fee, no bonus, no ring. The robot's eyes and antenna ball go dark grey when it's off (synced to every client through ARM's sync view, see [Multiplayer sync](#multiplayer-sync)). Switching plays `ProcessComplete` (on) or `PlayerItemDrop` (off). The hold detection copies AutomationPhase2's `GrabberHoldAct` (`AllowAnyMode` so it sees both the prep Appliances mode and the service Items mode; release is read from the player's `CInputData`, hence the `Controllers.dll` reference). Looking away mid-hold cancels the toggle; the release then counts as a tap.
 - Booked customers have **15% less** seating, service and food patience, and they're shaded **grey**.
 - **Fee:** `ceil(day / 5)` coins per customer, charged when the group arrives at the queue. If the money on hand can't cover the next group's fee, it doesn't book. The charge is capped at the money on hand.
 
@@ -38,10 +38,26 @@ Game internals behind these features (schedule, patience, customer colour, views
 - The host logs `[ARM] Order Display tally (...)` whenever the tally changes (at most once a second), listing each `itemID:components` key and count.
 - Order, left to right: lowest patience among the groups waiting for that dish first. *This rule is the roadmap's proposal and isn't confirmed yet.*
 - As many icons as fit across the screen. If they don't all fit, the last slot shows `+N` for the dishes left out.
+- **Look and place (2026-11-30, not yet checked in game).** The row is built from vanilla's UI pieces under vanilla's UI container (shared [../../ModCommon/hud/NativeHud.cs](../../ModCommon/hud/NativeHud.cs), the same approach as Rolling Rivals' styled HUD):
+  - each dish is a `PanelElement` with an orange stripe, its snapshot as a `SpriteRenderer`, and `xN` in the game's font (the dish name when there is no icon);
+  - slots are 1.2 UI units square in the shared top band (`HudLayout`: y 3.95 to 2.75, below vanilla's day bar), so the row never overlaps the patience summary (left column, from y 2.6 down) or Chef View's edge arrows;
+  - if vanilla's pieces can't be found, the IMGUI row is drawn at the same place, scaled to a 720-high reference screen (before, it was 72 px slots at the very top, unscaled).
+- **Chef View.** The row stands down while this machine's Chef View ticket rail is on screen (first person live, HUD visible, rail on). Chef View raises the AppDomain slot `ModCommon.Hud.HudFlags.FirstPersonRail` with the frame number every frame the rail is up; the row reads it in `LateUpdate` / `OnGUI` (up for that frame and the next). Neither mod references the other. Peeking, the overhead view or the rail switched off bring the row back. The wall screens are not affected.
+- Test hook: `AdvancedRestaurantMechanics.OrderDisplay.OrderDisplayHudReport.Report` (`Look` native/fallback/none, `RowShown`, `StoodDownForChefView`, `Slots`).
 - The wall screen itself shows the most pressing order (the HUD's first entry): its dish icon with `xN` under it, or the dish name if the icon couldn't be rendered. Blank when nothing is owed. Every display shows the same entry, whoever is in the room.
 - Icons are snapshots of the dish built like vanilla's order bubble, framed to the dish's own size. Each new variant logs `[ARM] Order Display: icon for ...` with its renderers, size and how much of the image was drawn.
 - Piecemeal dishes (e.g. Sundae) lose parts from the order as each part is served, so their icon and variant change as they're served, like the bubble.
-- Each client draws its own HUD. The host sends the tally and the IDs of players in covered rooms, and a client shows it if one of its local players is in the list.
+- Each client draws its own HUD. The host sends the tally and the IDs of players in covered rooms as a string (`OrderTallyWire`, see [Multiplayer sync](#multiplayer-sync)), and a client shows it if one of its local players is in the list.
+
+## Multiplayer sync
+
+Mod `IViewData` types don't reach remote clients: the game's MessagePack union formatter is pre-generated and writes nil for any type it doesn't know (see [GAME_INTERNALS.md](GAME_INTERNALS.md#views-getting-host-data-to-every-client)). Before this was found, the Time Machine placard and animations, the Order Display and the desk lights / customer shading worked only on the host. Everything ARM shows now travels as a string in vanilla `AchievementDistributionView.ViewData.Achievement`, the same carrier as RollingRivals' HUD and AutomationPhase2's picker:
+
+- **Order Display**: `UpdateOrderDisplayHud` sends `OrderTallyWire` (`ARMOD1`: viewers, then one `I;item;count;components` record per entry) to the KitchenLib HUD view.
+- **Everything per entity** (`src/Sync/ArmSync.cs`): `SendArmSync` sends `ArmSyncWire` (`ARMS1`: `T;view:closed:fee` per Time Machine, `D;view:off` per AI desk, `S;view,...` shaded customers) to a second KitchenLib singleton view (`CArmSync`). Keys are the entities' `CLinkedView` identifiers. On every machine `ArmSyncView` looks each one up in `EntityViewManager.EntityViews` (as ChefView does) and calls `TimeMachineView.Apply`, `AIBookingDeskLights.SetOff` or `CustomerShade.Shade` on that view's GameObject.
+- Both are rebuilt on the host, sent on change and again once a second (late views catch up); `ArmSyncView` also re-applies its last state twice a second for views created after it arrived.
+
+Test in co-op: as a non-host client, the placard should show the fee, the door should close with the purple/green glow and the bar on use, and the Order Display row and wall screen should match the host's.
 
 ## Building
 
@@ -70,5 +86,6 @@ Order Display: place it in the dining room and stand there during service. Once 
 - [src/Mod.cs](../src/Mod.cs): KitchenLib entry point.
 - [src/ARMFeatures.cs](../src/ARMFeatures.cs): feature list, run lock, and concrete ModCommon systems and menu.
 - [src/TimeMachine/](../src/TimeMachine/): the appliance, the use interaction, the post-reload charge, and the ledger file.
-- [src/BookingDesk/](../src/BookingDesk/): the AI Booking Desk, booking, fee charging, and the grey-shading view data and client subview.
-- [src/OrderDisplay/](../src/OrderDisplay/): the Order Display, the host tally view system, and the client IMGUI HUD view.
+- [src/BookingDesk/](../src/BookingDesk/): the AI Booking Desk, booking, fee charging, the on/off toggle, and the client-side light and grey-shading components.
+- [src/OrderDisplay/](../src/OrderDisplay/): the Order Display, the host tally view system, its string wire format, and the client HUD view (vanilla UI pieces, IMGUI fallback); `OrderDisplayHudReport` (test hook).
+- [src/Sync/](../src/Sync/): the host-to-client sync view for per-entity state (Time Machine, AI desk lights, customer shading).

@@ -3,11 +3,7 @@ using System.Reflection;
 using Kitchen;
 using KitchenData;
 using KitchenLib.References;
-using KitchenMods;
-using MessagePack;
 using ModCommon;
-using Unity.Collections;
-using Unity.Entities;
 using UnityEngine;
 
 namespace AdvancedRestaurantMechanics.TimeMachine
@@ -231,59 +227,10 @@ namespace AdvancedRestaurantMechanics.TimeMachine
         }
     }
 
-    // Host side. Sends every placed Time Machine whether its microwave is closed and the fee the next rewind costs.
-    public class UpdateTimeMachineView : IncrementalViewSystemBase<TimeMachineViewData>, IModSystem
-    {
-        private EntityQuery Machines;
-
-        protected override void Initialise()
-        {
-            base.Initialise();
-            Machines = GetEntityQuery(ComponentType.ReadOnly<CTimeMachine>(), ComponentType.ReadOnly<CLinkedView>());
-        }
-
-        protected override void OnUpdate()
-        {
-            int fee = 0;
-            if (ARMFeatures.TryGetLock(EntityManager, out SARMFeatures lockData) && FeatureSet.IsOn(lockData.Bits, ARMFeatures.TimeMachine))
-            {
-                fee = TimeMachineLedger.NextFee(lockData.RunId);
-            }
-            using NativeArray<Entity> machines = Machines.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in machines)
-            {
-                SendUpdate(EntityManager.GetComponentData<CLinkedView>(e).Identifier, new TimeMachineViewData
-                {
-                    Closed = EntityManager.GetComponentData<CTimeMachine>(e).Running,
-                    Fee = fee,
-                }, MessageType.SpecificViewUpdate);
-            }
-        }
-    }
-
-    [MessagePackObject(false)]
-    public struct TimeMachineViewData : ISpecificViewData, IViewData, IViewResponseData, IViewData.ICheckForChanges<TimeMachineViewData>
-    {
-        [Key(0)]
-        public bool Closed;
-
-        // 0 when the feature is off for this run (the display is blank).
-        [Key(1)]
-        public int Fee;
-
-        public IUpdatableObject GetRelevantSubview(IObjectView view)
-        {
-            return view.GetSubView<TimeMachineView>();
-        }
-
-        public bool IsChangedFrom(TimeMachineViewData check)
-        {
-            return Closed != check.Closed || Fee != check.Fee;
-        }
-    }
-
-    // Client side. Swings the microwave door shut or open, spins the flux capacitor while running and shows the fee on the desk placard.
-    public class TimeMachineView : UpdatableObjectView<TimeMachineViewData>
+    // Every machine. Swings the microwave door shut or open, spins the flux capacitor and pulses the interior while
+    // running, and shows the fee on the desk placard. The state comes from the host through ARM's sync view
+    // (Sync/ArmSync.cs), not from mod view data, which doesn't reach remote clients.
+    public class TimeMachineView : MonoBehaviour
     {
         private const float OpenAngle = -110f;
         private const float DoorSpeed = 360f;
@@ -306,10 +253,16 @@ namespace AdvancedRestaurantMechanics.TimeMachine
         private bool _closed;
         private float _angle = OpenAngle;
 
-        protected override void UpdateData(TimeMachineViewData data)
+        private int _fee = -1;
+
+        public void Apply(bool closed, int fee)
         {
-            _closed = data.Closed;
-            TextLabel.SetText(Label, data.Fee > 0 ? $"{data.Fee}<sprite name=\"coin\">" : "-");
+            _closed = closed;
+            if (fee != _fee)
+            {
+                _fee = fee;
+                TextLabel.SetText(Label, fee > 0 ? $"{fee}<sprite name=\"coin\">" : "-");
+            }
         }
 
         private void Update()

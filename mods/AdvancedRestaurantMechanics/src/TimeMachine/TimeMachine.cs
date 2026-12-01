@@ -31,13 +31,18 @@ namespace AdvancedRestaurantMechanics.TimeMachine
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Time Machine")
-                .SetDescription("Interact during service to close the microwave. After 10 seconds the day restarts. Interact again to cancel")
+                .SetDescription("Restarts the day")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
                     {
                         Title = "Rewind",
-                        Description = $"Restarts the day from the start-of-day autosave. Costs {TimeMachineLedger.FeeStep}, then {TimeMachineLedger.FeeStep} more for each later use this run",
+                        Description = "Interact during service to restart the day after 10 seconds. Interact again to cancel",
+                    },
+                    new Appliance.Section
+                    {
+                        Title = "Rising Cost",
+                        Description = $"Costs {TimeMachineLedger.FeeStep}, +{TimeMachineLedger.FeeStep} each use",
                     },
                 })
                 .SetTags(new List<string>())),
@@ -55,7 +60,11 @@ namespace AdvancedRestaurantMechanics.TimeMachine
             Display,
         };
 
-        public override bool IsPurchasable => true;
+        // Vanilla Teleporter (not in KitchenLib's ApplianceReferences under a stable name).
+        public const int TeleporterId = 459840623;
+
+        // Like the Teleporter, never in the shop: only the Research Desk makes it, from a Teleporter blueprint.
+        public override bool IsPurchasable => false;
         public override PriceTier PriceTier => PriceTier.ExtremelyExpensive;
         public override int PurchaseCostOverride => 1000;
         public override RarityTier RarityTier => RarityTier.Rare;
@@ -68,6 +77,20 @@ namespace AdvancedRestaurantMechanics.TimeMachine
                 Prefab = TimeMachineModel.Build(gameData);
             }
             base.AttachDependentProperties(gameData, gameDataObject);
+            // Research cycle with the vanilla Teleporter: the Research Desk can turn either blueprint into the other
+            // (Appliance.Upgrades; ImproveBlueprintAfterDuration picks a random entry). Linked after the base call,
+            // which may set this object's Upgrades.
+            if (gameDataObject is Appliance self && gameData.TryGet(TeleporterId, out Appliance teleporter))
+            {
+                if (!teleporter.Upgrades.Contains(self))
+                {
+                    teleporter.Upgrades.Add(self);
+                }
+                if (!self.Upgrades.Contains(teleporter))
+                {
+                    self.Upgrades.Add(teleporter);
+                }
+            }
         }
     }
 

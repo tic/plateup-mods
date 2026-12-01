@@ -5,7 +5,6 @@ using KitchenLib.Customs;
 using KitchenLib.References;
 using KitchenLib.Utils;
 using KitchenMods;
-using MessagePack;
 using ModCommon;
 using Unity.Collections;
 using Unity.Entities;
@@ -44,18 +43,18 @@ namespace AdvancedRestaurantMechanics.BookingDesk
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("AI Booking Desk")
-                .SetDescription("Books customers by itself to keep one group waiting outside")
+                .SetDescription("Books customers automatically")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
                     {
-                        Title = "Fee",
-                        Description = "Each booked customer costs 1 coin, plus 1 more every 5 days. Stops booking if you can't pay",
+                        Title = "Booking Fee",
+                        Description = "1 coin per customer, +1 every 5 days. Hold interact to switch off",
                     },
                     new Appliance.Section
                     {
                         Title = "Rushed",
-                        Description = "Booked customers are grey and have 15% less patience",
+                        Description = "Booked customers have 15% less patience",
                     },
                 })
                 .SetTags(new List<string>())),
@@ -63,10 +62,16 @@ namespace AdvancedRestaurantMechanics.BookingDesk
 
         public override List<IApplianceProperty> Properties => new List<IApplianceProperty> { new CAIBookingDesk() };
 
-        // Sold like the vanilla desk upgrades: a free Office blueprint that only shows up as an upgrade offer.
+        // Sold like the vanilla desk upgrades: an Office blueprint that only shows up as an upgrade offer. Priced like
+        // the vanilla desks: Medium (60), the middle of their tiers (Booking Free 0, Research MediumCheap 40, Blueprint
+        // (Ordering) Medium 60, Copying and Discount Expensive 120) and the same as the Blueprint Desk, the other
+        // upgrade-only desk. The price applies to the shop offer and to a blueprint researched into it.
         public override bool IsPurchasable => false;
         public override bool IsPurchasableAsUpgrade => true;
-        public override PriceTier PriceTier => PriceTier.Free;
+        public override PriceTier PriceTier => PriceTier.Medium;
+        // Research prices the new blueprint at Appliance.PurchaseCost (ImproveBlueprintAfterDuration), so set the
+        // vanilla Medium cost explicitly rather than rely on the tier being converted.
+        public override int PurchaseCostOverride => 60;
         public override RarityTier RarityTier => RarityTier.Common;
         public override ShoppingTags ShoppingTags => ShoppingTags.Office;
 
@@ -76,17 +81,31 @@ namespace AdvancedRestaurantMechanics.BookingDesk
             {
                 Prefab = BuildPrefab(gameData);
             }
+            base.AttachDependentProperties(gameData, gameDataObject);
             if (gameDataObject is Appliance self)
             {
+                // Both directions: each vanilla desk researches into the AI desk, and the AI desk researches back into
+                // any vanilla desk, so research can cycle out of it instead of the AI desk being a dead end. Done after
+                // the base call so KitchenLib's own (empty) Upgrades list doesn't replace ours.
+                self.Upgrades ??= new List<Appliance>();
                 foreach (int id in Desks)
                 {
-                    if (gameData.TryGet(id, out Appliance desk) && !desk.Upgrades.Contains(self))
+                    if (!gameData.TryGet(id, out Appliance desk))
+                    {
+                        Debug.LogWarning($"[ARM] AI Booking Desk: vanilla desk {id} not found; research link skipped");
+                        continue;
+                    }
+                    desk.Upgrades ??= new List<Appliance>();
+                    if (!desk.Upgrades.Contains(self))
                     {
                         desk.Upgrades.Add(self);
                     }
+                    if (!self.Upgrades.Contains(desk))
+                    {
+                        self.Upgrades.Add(desk);
+                    }
                 }
             }
-            base.AttachDependentProperties(gameData, gameDataObject);
         }
 
         private static GameObject BuildPrefab(GameData gameData)
@@ -394,62 +413,11 @@ namespace AdvancedRestaurantMechanics.BookingDesk
         }
     }
 
-    // Tells each client which customer views to shade grey. Customer colour is baked into the customer prefab and
-    // CustomerView.ViewData carries nothing about it, so this sends an ISpecificViewData to the customer's own view; the
-    // client's LocalViewRouter hands it to whatever GetRelevantSubview returns, which adds the shading component on demand.
-    public class ShadeBookedCustomers : IncrementalViewSystemBase<CustomerShadeViewData>, IModSystem
-    {
-        private EntityQuery Customers;
-
-        protected override void Initialise()
-        {
-            base.Initialise();
-            Customers = GetEntityQuery(ComponentType.ReadOnly<CCustomer>(), ComponentType.ReadOnly<CBelongsToGroup>(),
-                ComponentType.ReadOnly<CLinkedView>());
-        }
-
-        protected override void OnUpdate()
-        {
-            if (!ARMFeatures.IsOn(EntityManager, ARMFeatures.AIBookingDesk))
-            {
-                return;
-            }
-            using NativeArray<Entity> customers = Customers.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in customers)
-            {
-                Entity group = EntityManager.GetComponentData<CBelongsToGroup>(e).Group;
-                if (group == Entity.Null || !EntityManager.Exists(group) || !Has<CARMBookedGroup>(group))
-                {
-                    continue;
-                }
-                SendUpdate(EntityManager.GetComponentData<CLinkedView>(e).Identifier, new CustomerShadeViewData { Shaded = true });
-            }
-        }
-    }
-
-    [MessagePackObject(false)]
-    public struct CustomerShadeViewData : ISpecificViewData, IViewData.ICheckForChanges<CustomerShadeViewData>
-    {
-        [Key(0)]
-        public bool Shaded;
-
-        public IUpdatableObject GetRelevantSubview(IObjectView view)
-        {
-            GameObject go = view?.GameObject;
-            if (go == null)
-            {
-                return null;
-            }
-            CustomerShade shade = go.GetComponent<CustomerShade>();
-            return shade != null ? shade : go.AddComponent<CustomerShade>();
-        }
-
-        public bool IsChangedFrom(CustomerShadeViewData check) => Shaded != check.Shaded;
-    }
-
-    // Client-side: blends every renderer of a booked customer toward grey. Re-scans now and then so cosmetics that load
-    // after the first update (hats) get shaded too.
-    public class CustomerShade : MonoBehaviour, IUpdatableObject
+    // Every machine: blends every renderer of a booked customer toward grey. Re-scans now and then so cosmetics that load
+    // after the first update (hats) get shaded too. Added to the customer's view GameObject on demand by ARM's sync view
+    // (Sync/ArmSync.cs). Customer colour is baked into the customer prefab and CustomerView.ViewData carries nothing
+    // about it, so the host sends the list of booked customer views instead.
+    public class CustomerShade : MonoBehaviour
     {
         private const float Amount = 0.6f;
         private static readonly int[] ColourProperties = { Shader.PropertyToID("_Color0"), Shader.PropertyToID("_Color") };
@@ -459,11 +427,11 @@ namespace AdvancedRestaurantMechanics.BookingDesk
         private bool _shaded;
         private float _nextScan;
 
-        public void UpdateData(IViewData data)
+        public void Shade()
         {
-            if (data is CustomerShadeViewData shade)
+            if (!_shaded)
             {
-                _shaded = shade.Shaded;
+                _shaded = true;
                 _nextScan = 0f;
             }
         }

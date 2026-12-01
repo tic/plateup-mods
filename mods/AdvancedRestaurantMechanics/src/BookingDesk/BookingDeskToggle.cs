@@ -4,7 +4,6 @@ using Controllers;
 using Kitchen;
 using KitchenData;
 using KitchenMods;
-using MessagePack;
 using ModCommon;
 using Unity.Collections;
 using Unity.Entities;
@@ -145,62 +144,24 @@ namespace AdvancedRestaurantMechanics.BookingDesk
         }
     }
 
-    // Sends each AI Booking Desk view its on/off state, so every client lights or darkens the robot's eyes.
-    public class SendAIBookingDeskState : IncrementalViewSystemBase<AIBookingDeskStateViewData>, IModSystem
-    {
-        private EntityQuery Desks;
-
-        protected override void Initialise()
-        {
-            base.Initialise();
-            Desks = GetEntityQuery(ComponentType.ReadOnly<CAIBookingDesk>(), ComponentType.ReadOnly<CLinkedView>());
-        }
-
-        protected override void OnUpdate()
-        {
-            using NativeArray<Entity> desks = Desks.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in desks)
-            {
-                SendUpdate(EntityManager.GetComponentData<CLinkedView>(e).Identifier,
-                    new AIBookingDeskStateViewData { Off = Has<CAIBookingDeskOff>(e) });
-            }
-        }
-    }
-
-    [MessagePackObject(false)]
-    public struct AIBookingDeskStateViewData : ISpecificViewData, IViewData.ICheckForChanges<AIBookingDeskStateViewData>
-    {
-        [Key(0)]
-        public bool Off;
-
-        public IUpdatableObject GetRelevantSubview(IObjectView view)
-        {
-            GameObject go = view?.GameObject;
-            if (go == null)
-            {
-                return null;
-            }
-            AIBookingDeskLights lights = go.GetComponent<AIBookingDeskLights>();
-            return lights != null ? lights : go.AddComponent<AIBookingDeskLights>();
-        }
-
-        public bool IsChangedFrom(AIBookingDeskStateViewData check) => Off != check.Off;
-    }
-
-    // Client-side: on = blue eyes and red antenna ball (as built); off = both dark grey.
-    public class AIBookingDeskLights : MonoBehaviour, IUpdatableObject
+    // Every machine: on = blue eyes and red antenna ball (as built); off = both dark grey. Added to the desk's view
+    // GameObject on demand by ARM's sync view (Sync/ArmSync.cs), which carries the host's on/off state.
+    public class AIBookingDeskLights : MonoBehaviour
     {
         private static readonly string[] Lit = { "EyeL", "EyeR", "AntennaTip" };
 
         private readonly List<(Renderer Renderer, Material On)> _lights = new List<(Renderer, Material)>();
         private Material _offMaterial;
 
-        public void UpdateData(IViewData data)
+        private bool? _off;
+
+        public void SetOff(bool off)
         {
-            if (!(data is AIBookingDeskStateViewData state))
+            if (_off == off)
             {
                 return;
             }
+            _off = off;
             if (_offMaterial == null)
             {
                 _offMaterial = ModUtil.FindMaterial("Plastic - Dark Grey", "Plastic - Black");
@@ -216,7 +177,7 @@ namespace AdvancedRestaurantMechanics.BookingDesk
             {
                 if (r != null)
                 {
-                    r.sharedMaterial = state.Off && _offMaterial != null ? _offMaterial : on;
+                    r.sharedMaterial = off && _offMaterial != null ? _offMaterial : on;
                 }
             }
         }

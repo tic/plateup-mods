@@ -6,7 +6,6 @@ using KitchenLib.Customs;
 using KitchenLib.References;
 using KitchenLib.Utils;
 using KitchenMods;
-using MessagePack;
 using ModCommon;
 using Unity.Collections;
 using Unity.Entities;
@@ -31,7 +30,7 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Order Display")
-                .SetDescription("Shows every placed order to players in this room")
+                .SetDescription("Shows all outstanding orders")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
@@ -39,7 +38,7 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
                         Title = "Order Board",
                         // Vanilla room-wide appliances (e.g. Calm Painting) use this exact string; $range$ becomes the crosshair sprite.
                         RangeDescription = "$range$ Room",
-                        Description = "Players standing in this room see a tally of ordered dishes along the top of the screen, most impatient first. It doesn't say which table wants what",
+                        Description = "Players in this room see every ordered dish, most urgent first",
                     },
                 })
                 .SetTags(new List<string>())),
@@ -221,11 +220,21 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
         }
     }
 
-    // Host side. Keeps one HUD view entity alive and sends it, every frame it changes, the global order tally plus the
+    // Host side. Sends the HUD view (one entity kept alive by KitchenLib's ViewCreator) the global order tally plus the
     // IDs of the players standing in a room that has a placed Order Display. Each client draws the HUD only if one of
     // its own local players is in that list, so every client gets its own view from the same data.
-    public class UpdateOrderDisplayHud : IncrementalViewSystemBase<OrderTallyViewData>, IModSystem
+    //
+    // The data travels as a string (OrderTallyWire) in vanilla AchievementDistributionView.ViewData: a mod IViewData
+    // type arrives on remote clients as null (see GAME_INTERNALS "Views: getting host data to every client"), which is
+    // why the display used to work only on the host. Sent when it changes and again once a second, so a client whose
+    // view is created late catches up.
+    public class UpdateOrderDisplayHud : ViewSystemBase, IModSystem
     {
+        private const float ResendEvery = 1f;
+        private string _sentText;
+        private float _sentAt;
+        private ViewIdentifier _sentTo;
+
         private EntityQuery Displays;
         private EntityQuery Players;
         private EntityQuery Ordered;
@@ -279,7 +288,15 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
             data.Counts ??= new int[0];
             data.Components ??= new int[0];
             data.ComponentCounts ??= new int[0];
-            SendUpdate(view.Identifier, data);
+            string text = OrderTallyWire.Encode(data);
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (text != _sentText || view.Identifier != _sentTo || now - _sentAt > ResendEvery)
+            {
+                SendUpdate(view.Identifier, new AchievementDistributionView.ViewData { Achievement = text });
+                _sentText = text;
+                _sentTo = view.Identifier;
+                _sentAt = now;
+            }
         }
 
         private HashSet<int> CoveredRooms()
@@ -435,50 +452,152 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
         }
     }
 
-    [MessagePackObject(false)]
-    public struct OrderTallyViewData : IViewData, IViewResponseData, IViewData.ICheckForChanges<OrderTallyViewData>
+    // The tally as the host computed it. Plain data: it crosses the network as a string (OrderTallyWire).
+    public struct OrderTallyViewData
     {
         // Player IDs (CPlayer.ID) standing in a covered room.
-        [Key(0)]
         public int[] Viewers;
 
         // Dish item IDs in display order, left to right, with matching counts.
-        [Key(1)]
         public int[] Items;
 
-        [Key(2)]
         public int[] Counts;
 
         // Each item's CItem components, flattened; ComponentCounts[i] says how many belong to Items[i].
-        [Key(3)]
         public int[] Components;
 
-        [Key(4)]
         public int[] ComponentCounts;
-
-        public bool IsChangedFrom(OrderTallyViewData check)
-        {
-            return !Same(Viewers, check.Viewers) || !Same(Items, check.Items) || !Same(Counts, check.Counts)
-                || !Same(Components, check.Components) || !Same(ComponentCounts, check.ComponentCounts);
-        }
-
-        private static bool Same(int[] a, int[] b)
-        {
-            if (a == null || b == null)
-            {
-                return a == b;
-            }
-            return a.SequenceEqual(b);
-        }
     }
 
-    // Client side. Draws the tally with IMGUI across the top of the screen when one of this machine's local players is
-    // among the viewers. Icons are vanilla prefab snapshots of each dish, cached per item.
-    public class OrderDisplayHudView : UpdatableObjectView<OrderTallyViewData>
+    // Wire format, in AchievementDistributionView.ViewData.Achievement. Records are separated by '\n':
+    //   ARMOD1             version tag
+    //   V;id,id,...        viewers
+    //   I;item;count;c,c   one per tally entry, in display order; components in CItem order (never sorted)
+    public static class OrderTallyWire
     {
-        private const float Slot = 72f;
-        private const float Gap = 8f;
-        private const float Top = 12f;
+        public const string Version = "ARMOD1";
+
+        public static string Encode(OrderTallyViewData d)
+        {
+            var sb = new System.Text.StringBuilder(Version);
+            sb.Append("\nV;").Append(string.Join(",", (d.Viewers ?? new int[0]).Select(N)));
+            int offset = 0;
+            int total = Mathf.Min(d.Items?.Length ?? 0, d.Counts?.Length ?? 0);
+            for (int i = 0; i < total; i++)
+            {
+                int n = d.ComponentCounts != null && i < d.ComponentCounts.Length ? d.ComponentCounts[i] : 0;
+                sb.Append("\nI;").Append(N(d.Items[i])).Append(';').Append(N(d.Counts[i])).Append(';');
+                for (int j = 0; j < n && d.Components != null && offset + j < d.Components.Length; j++)
+                {
+                    sb.Append(j > 0 ? "," : "").Append(N(d.Components[offset + j]));
+                }
+                offset += n;
+            }
+            return sb.ToString();
+        }
+
+        public static bool TryDecode(string text, out OrderTallyViewData d)
+        {
+            d = default;
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+            string[] records = text.Split('\n');
+            if (records[0] != Version)
+            {
+                return false;
+            }
+            var viewers = new List<int>();
+            var items = new List<int>();
+            var counts = new List<int>();
+            var components = new List<int>();
+            var componentCounts = new List<int>();
+            for (int r = 1; r < records.Length; r++)
+            {
+                string rec = records[r];
+                if (rec.StartsWith("V;"))
+                {
+                    viewers.AddRange(Ints(rec.Substring(2)));
+                }
+                else if (rec.StartsWith("I;"))
+                {
+                    string[] f = rec.Split(';');
+                    if (f.Length != 4 || !TryN(f[1], out int item) || !TryN(f[2], out int count))
+                    {
+                        continue;
+                    }
+                    List<int> parts = Ints(f[3]);
+                    items.Add(item);
+                    counts.Add(count);
+                    components.AddRange(parts);
+                    componentCounts.Add(parts.Count);
+                }
+            }
+            d = new OrderTallyViewData
+            {
+                Viewers = viewers.ToArray(),
+                Items = items.ToArray(),
+                Counts = counts.ToArray(),
+                Components = components.ToArray(),
+                ComponentCounts = componentCounts.ToArray(),
+            };
+            return true;
+        }
+
+        private static List<int> Ints(string text)
+        {
+            var list = new List<int>();
+            foreach (string part in text.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (TryN(part, out int v))
+                {
+                    list.Add(v);
+                }
+            }
+            return list;
+        }
+
+        private static string N(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private static bool TryN(string text, out int value)
+            => int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out value);
+    }
+
+    // Client side. Shows the tally as a row across the top of the screen when one of this machine's local players is
+    // among the viewers, built from vanilla's UI pieces (ModCommon NativeHud: a panel per dish with its snapshot as a
+    // sprite and the count in the game's font) in the top band of ModCommon HudLayout; IMGUI at the same place if
+    // vanilla's pieces can't be found. Icons are vanilla prefab snapshots of each dish, cached per item.
+    // The row stands down while Chef View's first-person ticket rail is on screen on this machine (HudFlags, an
+    // AppDomain slot; no reference to Chef View): the rail shows the same orders per table. The wall screens are unaffected.
+    public class OrderDisplayHudView : UpdatableObjectView<AchievementDistributionView.ViewData>
+    {
+        private const float SlotUnits = ModCommon.Hud.HudLayout.BandHeight;
+        private const float GapUnits = 0.12f;
+        private static readonly float Slot = ModCommon.Hud.HudLayout.Ref(SlotUnits);
+        private static readonly float Gap = ModCommon.Hud.HudLayout.Ref(GapUnits);
+        private static readonly float Top = ModCommon.Hud.HudLayout.RefFromTop(ModCommon.Hud.HudLayout.BandTop);
+        private static readonly Color Stripe = new Color(0.95f, 0.6f, 0.2f);
+        private static readonly ModCommon.Hud.NativeRoot Native = new ModCommon.Hud.NativeRoot("ARM Order Display HUD", "[ARM]");
+
+        private sealed class NativeSlot
+        {
+            public GameObject Root;
+            public ModCommon.Hud.UiPanel Panel;
+            public ModCommon.Hud.UiImage Image;
+            public ModCommon.Hud.UiText Name;
+            public ModCommon.Hud.UiText Count;
+        }
+
+        private readonly List<NativeSlot> _slots = new List<NativeSlot>();
+        private GameObject _builtFor;
+        private bool _nativeDrawn;
+
+        // For tests: "native", "fallback" or "none"; whether the row is on screen now, and why not.
+        public static string Look => Native.Look;
+        public static bool RowShown { get; private set; }
+        public static bool StoodDownForChefView { get; private set; }
+        public static int SlotsShown { get; private set; }
 
         private const int IconPixels = 128;
         private const int MaxCachedIcons = 64;
@@ -496,8 +615,20 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
         private bool _visible;
         private GUIStyle _badge;
 
-        protected override void UpdateData(OrderTallyViewData data)
+        private string _lastText;
+
+        protected override void UpdateData(AchievementDistributionView.ViewData wire)
         {
+            // The host resends the same payload once a second; only a change needs a redraw.
+            if (wire.Achievement == _lastText)
+            {
+                return;
+            }
+            _lastText = wire.Achievement;
+            if (!OrderTallyWire.TryDecode(wire.Achievement, out OrderTallyViewData data))
+            {
+                return;
+            }
             _data = data;
             _visible = false;
             _keys = new string[0];
@@ -660,9 +791,137 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
             Icons[key] = tex;
         }
 
+        private bool WantRow(out bool stoodDown)
+        {
+            stoodDown = false;
+            if (!_visible || _data.Items == null || _data.Counts == null)
+            {
+                return false;
+            }
+            stoodDown = ModCommon.Hud.HudFlags.Up(ModCommon.Hud.HudFlags.FirstPersonRail);
+            return !stoodDown;
+        }
+
+        private void LateUpdate()
+        {
+            bool want = WantRow(out bool stoodDown);
+            StoodDownForChefView = stoodDown;
+            RowShown = want;
+            if (!want)
+            {
+                Native.Show(false);
+                _nativeDrawn = false;
+                SlotsShown = 0;
+                return;
+            }
+            _nativeDrawn = false;
+            if (!Native.Ensure())
+            {
+                return;
+            }
+            try
+            {
+                SlotsShown = UpdateNative();
+                Native.Show(true);
+                _nativeDrawn = true;
+            }
+            catch (System.Exception ex)
+            {
+                Native.Fail($"updating it threw {ex.GetType().Name}: {ex.Message}");
+                _builtFor = null;
+            }
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            Native.Teardown();
+        }
+
+        // How many dish slots fit across the band (the last becomes "+N" when they don't all fit).
+        private static int Fits(float width) =>
+            Mathf.Max(1, Mathf.FloorToInt((width - (2f * ModCommon.Hud.HudLayout.EdgeInset) + GapUnits) / (SlotUnits + GapUnits)));
+
+        private int UpdateNative()
+        {
+            if (_builtFor == null || _builtFor != Native.Root)
+            {
+                _builtFor = Native.Root;
+                _slots.Clear();
+            }
+            float width = Native.Width;
+            int total = Mathf.Min(_data.Items.Length, _data.Counts.Length);
+            int fits = Fits(width);
+            bool overflow = total > fits;
+            int shown = overflow ? fits - 1 : total;
+            int slots = overflow ? fits : total;
+            float x = (-((slots * (SlotUnits + GapUnits)) - GapUnits) / 2f) + (SlotUnits / 2f);
+            float y = ModCommon.Hud.HudLayout.BandTop - (SlotUnits / 2f);
+            for (int i = 0; i < slots; i++)
+            {
+                while (_slots.Count <= i)
+                {
+                    _slots.Add(BuildSlot(Native.Root.transform));
+                }
+                NativeSlot s = _slots[i];
+                ModCommon.Hud.NativeUi.Show(s.Root, true);
+                s.Root.transform.localPosition = new Vector3(x + (i * (SlotUnits + GapUnits)), y, 0f);
+                if (i < shown)
+                {
+                    Texture2D tex = i < _keys.Length && Icons.TryGetValue(_keys[i], out Texture2D t) ? t : null;
+                    s.Image.Show(tex != null);
+                    s.Image.Set(tex);
+                    s.Name.Show(tex == null);
+                    s.Name.Set(i < _labels.Length ? _labels[i] : "");
+                    s.Count.Show(true);
+                    s.Count.Set("x" + _data.Counts[i].ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    int hidden = 0;
+                    for (int j = shown; j < total; j++)
+                    {
+                        hidden += _data.Counts[j];
+                    }
+                    s.Image.Show(false);
+                    s.Name.Show(true);
+                    s.Name.Set("+" + hidden.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    s.Count.Show(false);
+                }
+            }
+            for (int i = slots; i < _slots.Count; i++)
+            {
+                ModCommon.Hud.NativeUi.Show(_slots[i].Root, false);
+            }
+            return slots;
+        }
+
+        private static NativeSlot BuildSlot(Transform parent)
+        {
+            GameObject root = ModCommon.Hud.NativeUi.Group("ARM order slot", parent);
+            const float s = SlotUnits;
+            var slot = new NativeSlot
+            {
+                Root = root,
+                Panel = new ModCommon.Hud.UiPanel(ModCommon.Hud.NativeUi.Add<Kitchen.Modules.PanelElement>(root.transform)),
+                Image = new ModCommon.Hud.UiImage(root.transform),
+                Name = new ModCommon.Hud.UiText(ModCommon.Hud.NativeUi.Add<Kitchen.Modules.TextElement>(root.transform))
+                    .Style(TMPro.TextAlignmentOptions.Center, 1.4f, 0.5f),
+                Count = new ModCommon.Hud.UiText(ModCommon.Hud.NativeUi.Add<Kitchen.Modules.TextElement>(root.transform))
+                    .Style(TMPro.TextAlignmentOptions.BottomRight, 1.8f),
+            };
+            slot.Panel.Place(0f, 0f, s, s);
+            slot.Panel.Colour(Stripe);
+            slot.Image.Place(0f, s * 0.06f, s * 0.72f);
+            slot.Name.Place(0f, s * 0.06f, s * 0.9f, s * 0.7f);
+            slot.Name.Tmp.enableWordWrapping = true;
+            slot.Count.Place(0f, 0f, s * 0.9f, s * 0.88f, -0.15f);
+            return slot;
+        }
+
         private void OnGUI()
         {
-            if (!_visible || _data.Items == null || _data.Counts == null)
+            if (!WantRow(out _) || _nativeDrawn)
             {
                 return;
             }
@@ -679,12 +938,17 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
                 alignment = TextAnchor.UpperCenter,
             };
 
+            // Same place as the native row: the top band, in a 720-high reference space.
+            float scale = Screen.height / ModCommon.Hud.HudLayout.RefHeight;
+            Matrix4x4 oldMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+            float screenWidth = Screen.width / scale;
             int total = Mathf.Min(_data.Items.Length, _data.Counts.Length);
-            int fits = Mathf.Max(1, Mathf.FloorToInt((Screen.width - 2f * Gap) / (Slot + Gap)));
+            int fits = Fits(screenWidth / ModCommon.Hud.HudLayout.RefPerUnit);
             bool overflow = total > fits;
             int shown = overflow ? fits - 1 : total;
             int slots = overflow ? fits : total;
-            float x = (Screen.width - (slots * (Slot + Gap) - Gap)) / 2f;
+            float x = (screenWidth - (slots * (Slot + Gap) - Gap)) / 2f;
 
             for (int i = 0; i < shown; i++)
             {
@@ -710,6 +974,7 @@ namespace AdvancedRestaurantMechanics.OrderDisplay
                 }
                 GUI.Label(new Rect(x + shown * (Slot + Gap), Top, Slot, Slot), $"+{hidden}", _badge);
             }
+            GUI.matrix = oldMatrix;
         }
     }
 
