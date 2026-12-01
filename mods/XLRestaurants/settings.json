@@ -28,7 +28,9 @@
       "settings": [
         { "key": "followZoom", "type": "choice", "default": 1, "visibility": "menu", "label": "Follow zoom",
           "description": "Room kept around each followed player (3, 6, 8.5 or 11 tiles)",
-          "choices": [ { "value": 0, "label": "Close" }, { "value": 1, "label": "Normal" }, { "value": 2, "label": "Far" }, { "value": 3, "label": "Very far" } ] }
+          "choices": [ { "value": 0, "label": "Close" }, { "value": 1, "label": "Normal" }, { "value": 2, "label": "Far" }, { "value": 3, "label": "Very far" } ] },
+        { "key": "patienceHud", "type": "bool", "default": true, "visibility": "menu", "label": "Patience summary",
+          "description": "While following you: lowest queue, seating, ordering and food patience on the left of the screen" }
       ]
     }
   ]

@@ -22,6 +22,7 @@
 - In the restaurant, the camera **follows you** instead of showing the whole floor. With several players on one screen, it frames all of you.
 - Online, everyone's camera follows their own chef.
 - Press **F6** (or **Select** on a controller) to switch to a **bird's-eye view** of the whole restaurant, zoomed out far enough to fit even an XL floor.
+- While it follows you, a **patience summary** on the left of the screen shows the lowest patience for each kind of wait (queue, seating, ordering, food), so the door queue never runs out off screen. Turn it off under **Options → Mod Preferences → XLR Camera**.
 - Pick how close it follows (Close, Normal, Far or Very far) under **Options → Mod Preferences → XLR Camera**.
 
 ## Turn on only what you want

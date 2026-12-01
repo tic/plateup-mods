@@ -37,7 +37,17 @@ namespace XLRestaurants.XL
         private static EntityQuery _xlLayouts;
 
         // Set only while ToggleXLMap regenerates a map; read by the ConstructLayout and GenerateMap patches.
-        public static bool Requested { get; private set; }
+        public static bool Requested
+        {
+            get => _requested || TestForceXL;
+            private set => _requested = value;
+        }
+
+        private static bool _requested;
+
+        // Test-only (set through XLRestaurants.Testing.XLRTest): every map generated while this is on is built XL,
+        // e.g. the seeded map MechChef's start_run makes. Off unless a test turns it on.
+        public static bool TestForceXL;
 
         // True in a restaurant whose layout was built XL.
         public static bool IsXLRun(EntityManager em)

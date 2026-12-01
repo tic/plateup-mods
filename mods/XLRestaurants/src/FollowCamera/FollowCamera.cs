@@ -103,6 +103,11 @@ namespace XLRestaurants.FollowCamera
             }
 
             FindCameraParts();
+            if (FollowCameraSettings.PatienceHud)
+            {
+                // Created early (HQ) so its one-off font warm-up never lands in service.
+                ModCommon.Hud.PatienceHud.Ensure();
+            }
             bool inRestaurant = GameInfo.CurrentScene == SceneType.Kitchen;
             ApplyZoomLimits(inRestaurant);
 
@@ -122,6 +127,12 @@ namespace XLRestaurants.FollowCamera
                     .Select(t => new CinemachineTargetGroup.Target { target = t, radius = FollowCameraSettings.PlayerRadius, weight = 1f })
                     .ToArray();
                 _overriding = true;
+                // Off-screen patience bars (the door queue especially) summarised on the left. Chef View's first
+                // person outranks this claim if both mods are installed (see ModCommon PatienceHud).
+                if (FollowCameraSettings.PatienceHud)
+                {
+                    ModCommon.Hud.PatienceHud.Show(ModCommon.Hud.PatienceHud.PriorityFollowCamera);
+                }
             }
             else if (_overriding)
             {

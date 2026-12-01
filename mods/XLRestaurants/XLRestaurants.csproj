@@ -19,7 +19,14 @@
   <!-- Shared source; see ../ModCommon/README.md. -->
   <ItemGroup>
     <Compile Include="../ModCommon/src/**/*.cs" LinkBase="ModCommon" />
+    <!-- The shared patience summary HUD (needs Kitchen views and IMGUI). -->
+    <Compile Include="../ModCommon/hud/PatienceHud.cs" LinkBase="ModCommon" />
+    <!-- Vanilla UI kit and the shared HUD layout (needs Shapes and TextMeshPro). -->
+    <Compile Include="../ModCommon/hud/NativeHud.cs" LinkBase="ModCommon" />
   </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);MODCOMMON_HUD_XLR</DefineConstants>
+  </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
@@ -31,6 +38,7 @@
     <Reference Include="$(ManagedDir)/Kitchen.GameData.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.Layouts.dll" Private="false" />
     <Reference Include="$(ManagedDir)/KitchenMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.RestaurantMode.dll" Private="false" />
     <Reference Include="$(ManagedDir)/KitchenMods.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.Persistence.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Sirenix.Serialization.dll" Private="false" />
@@ -40,8 +48,12 @@
     <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.AIModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/ShapesRuntime.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(KitchenLibDir)/KitchenLib-Workshop.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Cinemachine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Unity.InputSystem.dll" Private="false" />
