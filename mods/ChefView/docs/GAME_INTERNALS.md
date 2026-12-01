@@ -100,7 +100,18 @@ Runs: `results/20261125-134852-fp-probe-p23796` (fp-probe) and `results/20261125
 - **Indicators.** Same render-only mechanism as the held item.
   - Each `CustomerIndicatorView` (patience bar, phase icon/bell, queue), `ProgressView`, `PlayerPingView`, `EventIndicatorView` and each incomplete order-bubble holder (`ItemCollectionView.DrawnItems[i].Object`) is rotated by `eyeRotation × inverse(vanillaVcamRotation)` about its renderer-bounds centre, and scaled up to 2× with distance.
   - Shapes renderers (bars, lines) report enormous bounds, the 65536-unit ones the probe saw. Renderers with extents over 3 units must be skipped when computing the centre, or the indicator is flung off screen.
-  - Progress bars hover about head height over their appliance. In first person, standing at the appliance, that is above the view, so their centre is lowered to at most 1.2.
+  - Progress bars hover about head height over their appliance. In first person, standing at the appliance, that is above the view, so their centre is lowered to at most 1.2. (Only with "Indicators at eye level" off; see the next point.)
+  - **Eye level (2026-11-30, setting "Indicators at eye level", default on).** The indicators are sized and placed for a camera 15-20 units away at FOV 10-25, so at eye level they looked wrong: large up close and floating high. During the first-person render only, each one is now also:
+    - lowered so its bottom edge sits at a height per kind: customer patience/bell/queue and event icons 1.25, order bubbles 1.1, progress bars 1.0. It is never raised. Pings and `MoneyPopupView` coin/heart popups keep their height;
+    - scaled by `distance × tan(FOV/2) / (tan(37.5°) × 3.2)`, clamped to 0.5-2.6, so at 3.2 m and FOV 75 it keeps its own size and its size on screen stays about the same nearer or farther;
+    - faded by distance (gone under 0.55 m, full from 1.15 m) and by angle from the look (gone when the cosine is under 0.05, full from 0.3). Indicators mix Shapes, TextMeshPro, sprites and meshes with no common alpha, so the fade shrinks them, and below 3 % sets `forceRenderingOff` on their renderers for that render. These are restored in `endCameraRendering` together with the transforms.
+    - Position, scale and fade all follow `EyeWeight`, so the overhead view and peeking stay exactly vanilla. Nothing networked changes: only view transforms and renderer flags, inside one render.
+    - The heights are first estimates (eye 0.95, counter 0.9, customers about 1.2) and need a look in game.
+  - World indicator view types, from the decompile:
+    - the `IndicatorManager` subclasses with `ViewMode.World`: `ManageCustomerIndicators` and `ManageQueueIndicator` (`CustomerIndicatorView`), `ManageItemProgressIndicators` and `ManageDurationProgressIndicators` (`ProgressView`), `ManageEventIndicators` (`EventIndicatorView`);
+    - the order bubbles (`ItemCollectionView`) and `PlayerPingView`;
+    - `MoneyPopupView` (`ViewType.MoneyPopup` / `LovePopup`, in `Kitchen.RestaurantMode`, created by `GroupHandleAwaitingOrder` and the duration rewards). Added 2026-11-30; the csproj now references `Kitchen.RestaurantMode.dll`.
+    - Everything else is `WorldToScreen` or `Screen`.
 - **Ticket rail data.** Read from the client's own views, every 0.25 s.
   - `CustomerIndicatorView.Data` gives `HasPatience`, `Patience`, `PatienceReason`, `IsHidden`, `IsObfuscated` and `IsActivelyDecreasing`. Queue entries are `PatienceReason.Queue*`.
   - `ItemCollectionView.Data.Items` gives the owed dishes (not `IsComplete` / `IsSatisfiedBySharer`) and `IsHidden`. **Its transform is not at the table** (`UpdatePosition` is empty), so items are matched to their group by `ItemData.TablePosition`.
@@ -113,7 +124,7 @@ Runs: `results/20261125-134852-fp-probe-p23796` (fp-probe) and `results/20261125
     - GetFoodDelivered
     - Eating
 - **Dish icons.** ARM's snapshot technique (copied into `src/Hud/DishIcons.cs`), rendered from the system tick, at most 2 per frame, cached per item + components.
-- **Overlay.** An IMGUI `OnGUI` MonoBehaviour created by the system on its first tick, not at mod activation. It updates normally.
+- **Overlay.** A MonoBehaviour created by the system on its first tick, not at mod activation. It drives the native HUD from `LateUpdate` and draws the IMGUI fallback from `OnGUI` (see "Native HUD and screen layout" below).
 
 ## Verified with Rolling Rivals (its bin DLL as is)
 
@@ -207,3 +218,29 @@ The harness can't judge the feel; at the laptop's frame rate the old smoothing j
 **Cursor.** Vanilla's only cursor writer is `Controllers.MouseUI.UpdateMouseVisibility`, every frame from `MouseUI.Update`: `Cursor.visible = realtimeSinceStartup - LastMoveTime < 10` (shown for 10 s after the mouse position last changed). Nothing in the game sets `Cursor.lockState`; there is no software cursor. While CV holds the lock, the mouse moving kept `LastMoveTime` fresh, so vanilla kept the locked cursor visible in the centre. CV now hides it when locking, and `MouseUICursorPatch` skips vanilla's method while locked, so the two never fight per frame; releasing shows it and vanilla's rule takes over on its next frame. The lock is released (and the cursor handed back) whenever first person goes off, peeks, a popup captures input, a local menu takes the input source's global lock, Alt / the DevUI / the Steam overlay are up, or the window loses focus. The global lock used to be checked only for players with a device; it now blocks look and cursor lock for every first-person player. `fp-smooth` checks `Cursor.visible` / `lockState` in each state through `CVTest.SetMouseLook` (stands in for a mouse player in a focused window) and `CVTest.Cursor`, which also compares with what vanilla's rule gives.
 
 Final run with every `fp-*` scenario (`results/20261126-111922-batch-p21376`, all pass; only the usual Discord init exception): look CV 0.17 ms mean / 4.7 ms max, walk + turn 0.18 / 0.5 ms, eye speed 0 % of 1567 frames more than 25 % off (mean deviation small); the legacy smoothing in the same run 13 % off (0.05-4.22). Cursor in that run: vanilla's rule wanted the cursor shown (`VanillaVisible` true, the mouse had moved), and in first person it was hidden and locked, the exact play-session case; under the menu lock, a popup, a peek and with first person off it was unlocked and equal to vanilla's value.
+
+## Native HUD and screen layout (2026-11-30, not yet checked in game)
+
+- **Look.** The ticket rail, the edge arrows and the shared patience summary are built from vanilla's UI pieces under vanilla's UI container. The orthographic UI camera draws that container over the game. This is the same approach as Rolling Rivals' styled HUD (`mods/RollingRivals/src/Hud/Style/NativeUi.cs`). The shared code is `mods/ModCommon/hud/NativeHud.cs`.
+  - `PanelElement`, the end-of-day summary's backing with a coloured stripe at the bottom, is used once per ticket (the stripe shows the patience colour and flashes red when urgent), per patience row (the kind's colour) and per ARM order slot.
+  - `TextElement`: TextMeshPro in the game's font, coloured through rich text.
+  - Patience bars are copies of the Shapes rectangle in `ConsentElement` (a dark track and a coloured fill, like vanilla's bars). Arrows are two copies of the Shapes line in `MoneyDisplayRow`, forming a chevron.
+  - Dish snapshots are `SpriteRenderer`s (sorting order 5, z -0.1, over the panel).
+- **Fallback.** If the container or a prefab is missing, the old IMGUI drawing is used at the same places, and this is logged once.
+  - A missing prefab means IMGUI for the rest of the session.
+  - A missing container or an exception is retried every 5 s.
+  - A scene change destroys the root along with the container, and the root is rebuilt.
+- **Layout** (`HudLayout`). Units are UI units: 10 from the bottom to the top of the screen, width 10 × aspect, centred on 0. IMGUI uses the same numbers at 72 reference pixels per unit on a 720-high screen.
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Top band | y 3.95 to 2.75 | Below vanilla's day bar and day label (Rolling Rivals' truck strip starts at 3.97). Holds CV's ticket rail or ARM's Order Display row; ARM stands down while the rail is up |
+| Ticket width | at most 1.9, shrunk so every slot fits between 0.3 margins | 8 tickets + queue + alerts + "+N" fit at 4:3 (13.3 wide); each ticket shows as many dish icons as fit |
+| Patience summary | left column: 0.15 from the left edge, 2.1 wide, from y 2.6 down, rows 0.47 high with 0.06 gaps | Bottom at 0.54 with 4 rows. Never in the top band |
+| Edge arrows | inside a box 0.45 from the screen edges, with its top at band bottom - 0.45 (y 2.3) | While any copy of the summary holds its claim, the box's left side moves right of the patience column (2.25 + 0.45) |
+
+- The top band and the left column share no y range, and the arrow box excludes both, so nothing overlaps at 16:9, 16:10, 4:3 or ultrawide (only the width changes). What vanilla draws elsewhere (money, prompts) is unchanged and needs a look in game.
+- **ARM coordination.** `HudFlags.FirstPersonRail` is an AppDomain data slot holding a frame number.
+  - CV raises it every frame that first person's HUD is visible with the ticket rail on (from `EyeCamera.Tick`, in Update).
+  - ARM's HUD view reads it in `LateUpdate` and `OnGUI`, and counts it as up for that frame and the next.
+  - Neither mod references the other.

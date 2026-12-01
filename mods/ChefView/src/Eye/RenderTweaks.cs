@@ -17,7 +17,10 @@ namespace ChefView.Eye
     // 2. World indicators (patience bars and phase icons, ready-to-order bells, order bubbles, progress bars, pings,
     //    event icons). They are flat panels built to face the fixed top-down camera (pitch about 50 degrees, yaw 0).
     //    During the render each one is turned by the rotation between that camera and the eye (about its own centre),
-    //    so it faces the eye exactly as it faced the top-down camera, and scaled up a little with distance.
+    //    so it faces the eye exactly as it faced the top-down camera. With "Indicators at eye level" (default) it is
+    //    also lowered to just above what it belongs to, scaled with distance so its size on screen stays about the
+    //    same (clamped), and faded out (shrunk, then not drawn) when very close to the eye or beside/behind it.
+    //    Without it, it only grows a little with distance and progress bars come down to about eye level.
     // 3. Screen-space prompts (WorldToScreen views: blueprint info, dish choice, generic prompts). The game re-projects
     //    them in LocalViewRouter.UpdateScreenPositions from RouterManager, an ECS system that runs in Update, before
     //    Cinemachine moves the camera in LateUpdate, so they would trail a fast turn by a frame. They are re-projected
@@ -41,6 +44,50 @@ namespace ChefView.Eye
         private const float MaxProgressHeight = 1.2f;
         private const float WarningInterval = 10f;
 
+        // Eye-level placement (CVFeatures.EyeLevelIndicators). The indicators were sized for the overhead camera; at
+        // the reference distance below and the default 75 degree field of view they keep their own size, nearer they
+        // shrink and farther they grow, so their size on screen stays about the same, within the clamp.
+        private const float SteadyDistance = 3.2f;
+        private const float SteadyMinScale = 0.5f;
+        private const float SteadyMaxScale = 2.6f;
+        private const float ReferenceHalfFov = 37.5f;
+        // Within FadeNear of the eye an indicator is gone; by FadeFar it is fully shown. Same toward the side/back:
+        // below FadeBackDot (cosine of the angle from the look) it is gone, from FadeFrontDot it is fully shown.
+        private const float FadeNear = 0.55f;
+        private const float FadeFar = 1.15f;
+        private const float FadeBackDot = 0.05f;
+        private const float FadeFrontDot = 0.3f;
+        private const float HiddenBelow = 0.03f;
+
+        private enum Kind
+        {
+            Customer,
+            Progress,
+            Ping,
+            Event,
+            Bubble,
+        }
+
+        // The lowest an indicator's bottom edge is put, by kind: just above seated/standing customers' heads (the
+        // patience bar, bell and queue), above a counter with an item on it (progress bars), above the table's
+        // customers (order bubbles). Pings mark a spot the player chose, and coin/heart popups rise from the table on
+        // their own: both keep their height.
+        private static float BottomHeight(Kind kind)
+        {
+            switch (kind)
+            {
+                case Kind.Customer:
+                case Kind.Event:
+                    return 1.25f;
+                case Kind.Bubble:
+                    return 1.1f;
+                case Kind.Progress:
+                    return 1.0f;
+                default:
+                    return float.MaxValue;
+            }
+        }
+
         private struct Saved
         {
             public Transform Transform;
@@ -62,6 +109,8 @@ namespace ChefView.Eye
 
         private static readonly List<Saved> _saved = new List<Saved>();
         private static readonly List<Renderer> _renderers = new List<Renderer>();
+        // Indicator renderers switched off for this render (faded out); switched back on in Restore.
+        private static readonly List<Renderer> _hidden = new List<Renderer>();
         private static readonly List<ItemView> _items = new List<ItemView>();
         private static bool _registered;
         private static float _nextWarning;
@@ -71,6 +120,11 @@ namespace ChefView.Eye
         public static int LastIndicatorCount { get; private set; }
         public static int LastHeldCount { get; private set; }
         public static int LastToolCount { get; private set; }
+        // Eye-level placement, last render: indicators lowered, and faded out (hidden) or partly faded.
+        public static int LastLoweredCount { get; private set; }
+        public static int LastHiddenCount { get; private set; }
+        public static int LastFadingCount { get; private set; }
+        public static bool LastEyeLevel { get; private set; }
 
         public static void EnsureRegistered()
         {
@@ -131,6 +185,14 @@ namespace ChefView.Eye
 
         private static void Restore()
         {
+            for (int i = 0; i < _hidden.Count; i++)
+            {
+                if (_hidden[i] != null)
+                {
+                    _hidden[i].forceRenderingOff = false;
+                }
+            }
+            _hidden.Clear();
             for (int i = _saved.Count - 1; i >= 0; i--)
             {
                 Saved s = _saved[i];
@@ -190,28 +252,57 @@ namespace ChefView.Eye
             }
         }
 
+        // Per render: what every indicator is placed against.
+        private struct Pose
+        {
+            public Vector3 Eye;
+            public Vector3 Forward;
+            public Quaternion Delta;
+            public float Weight;
+            public bool EyeLevel;
+            // On-screen-size factor: scale per metre of distance.
+            public float Steady;
+        }
+
         private static void TurnIndicators(UnityEngine.Camera camera, float weight)
         {
             Transform vanilla = EyeCamera.VanillaVcam != null ? EyeCamera.VanillaVcam.transform : null;
             Quaternion vanillaRotation = vanilla != null ? vanilla.rotation : Quaternion.Euler(50.35f, 0f, 0f);
-            Quaternion delta = Quaternion.Slerp(Quaternion.identity, camera.transform.rotation * Quaternion.Inverse(vanillaRotation), weight);
-            Vector3 eye = camera.transform.position;
+            bool eyeLevel = CVFeatures.On(CVFeatures.EyeLevelIndicators);
+            float halfFov = Mathf.Clamp(camera.fieldOfView, 10f, 150f) * 0.5f * Mathf.Deg2Rad;
+            var pose = new Pose
+            {
+                Eye = camera.transform.position,
+                Forward = camera.transform.forward,
+                Delta = Quaternion.Slerp(Quaternion.identity, camera.transform.rotation * Quaternion.Inverse(vanillaRotation), weight),
+                Weight = weight,
+                EyeLevel = eyeLevel,
+                Steady = Mathf.Tan(halfFov) / (Mathf.Tan(ReferenceHalfFov * Mathf.Deg2Rad) * SteadyDistance),
+            };
+            LastEyeLevel = eyeLevel;
+            LastLoweredCount = 0;
+            LastHiddenCount = 0;
+            LastFadingCount = 0;
             int count = 0;
             foreach (CustomerIndicatorView v in ViewCache.Customers)
             {
-                count += Turn(v, eye, delta, weight, false) ? 1 : 0;
+                count += Turn(v, pose, Kind.Customer) ? 1 : 0;
             }
             foreach (ProgressView v in ViewCache.Progress)
             {
-                count += Turn(v, eye, delta, weight, true) ? 1 : 0;
+                count += Turn(v, pose, Kind.Progress) ? 1 : 0;
             }
             foreach (PlayerPingView v in ViewCache.Pings)
             {
-                count += Turn(v, eye, delta, weight, false) ? 1 : 0;
+                count += Turn(v, pose, Kind.Ping) ? 1 : 0;
+            }
+            foreach (MoneyPopupView v in ViewCache.Popups)
+            {
+                count += Turn(v, pose, Kind.Ping) ? 1 : 0;
             }
             foreach (EventIndicatorView v in ViewCache.Events)
             {
-                count += Turn(v, eye, delta, weight, false) ? 1 : 0;
+                count += Turn(v, pose, Kind.Event) ? 1 : 0;
             }
             // Order bubbles: one holder per ordered item; completed items are the eaten dish on the table, left alone.
             foreach (ItemCollectionView v in ViewCache.Collections)
@@ -225,38 +316,105 @@ namespace ChefView.Eye
                 {
                     if (!drawn[i].IsComplete && drawn[i].Object != null)
                     {
-                        count += Turn(drawn[i].Object.transform, eye, delta, weight, false) ? 1 : 0;
+                        count += Turn(drawn[i].Object.transform, pose, Kind.Bubble) ? 1 : 0;
                     }
                 }
             }
             LastIndicatorCount = count;
         }
 
-        private static bool Turn(Component c, Vector3 eye, Quaternion delta, float weight, bool progress) =>
-            c != null && Turn(c.transform, eye, delta, weight, progress);
+        private static bool Turn(Component c, in Pose pose, Kind kind) => c != null && Turn(c.transform, pose, kind);
 
-        private static bool Turn(Transform t, Vector3 eye, Quaternion delta, float weight, bool progress)
+        private static bool Turn(Transform t, in Pose pose, Kind kind)
         {
-            if (t == null || !t.gameObject.activeInHierarchy || !Centre(t, out Vector3 centre))
+            if (t == null || !t.gameObject.activeInHierarchy || !Measure(t, out Bounds bounds))
             {
                 return false;
             }
-            float scale = Mathf.Lerp(1f, Mathf.Clamp(Vector3.Distance(eye, centre) / ScaleStartDistance, 1f, MaxScale), weight);
-            // Progress bars float well above head height over their appliance; from the eye, standing at the appliance,
-            // that is above the top of the view. Bring them down to just above eye level.
-            Vector3 shift = progress && centre.y > MaxProgressHeight ? Vector3.down * ((centre.y - MaxProgressHeight) * weight) : Vector3.zero;
-            Save(t);
-            t.SetPositionAndRotation(centre + shift + (delta * ((t.position - centre) * scale)), delta * t.rotation);
-            t.localScale = t.localScale * scale;
+            Vector3 centre = bounds.center;
+            float weight = pose.Weight;
+            if (!pose.EyeLevel)
+            {
+                // Billboard only: turn, grow a little with distance, and bring progress bars down to about eye level.
+                float grow = Mathf.Lerp(1f, Mathf.Clamp(Vector3.Distance(pose.Eye, centre) / ScaleStartDistance, 1f, MaxScale), weight);
+                Vector3 shift = kind == Kind.Progress && centre.y > MaxProgressHeight ? Vector3.down * ((centre.y - MaxProgressHeight) * weight) : Vector3.zero;
+                Place(t, centre, centre + shift, pose.Delta, grow);
+                return true;
+            }
+
+            // Re-place in the world: lower the indicator so its bottom edge sits just above its owner (never raise it),
+            // and size it by distance so it keeps about the same size on screen. The size depends on the distance and
+            // the height on the size, so settle both in two passes.
+            float bottom = BottomHeight(kind);
+            Vector3 placed = centre;
+            float steady = 1f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                steady = Mathf.Clamp(Vector3.Distance(pose.Eye, placed) * pose.Steady, SteadyMinScale, SteadyMaxScale);
+                if (bottom < float.MaxValue)
+                {
+                    placed.y = Mathf.Min(centre.y, bottom + (bounds.extents.y * steady));
+                }
+            }
+            if (placed.y < centre.y - 0.001f)
+            {
+                LastLoweredCount++;
+            }
+
+            // Fade out what is right at the eye or beside/behind it (it would fill the view or poke in from the edge).
+            // Indicators have many renderer kinds (Shapes, TextMeshPro, sprites, meshes) with no common alpha, so the
+            // fade shrinks them toward their centre, and below a threshold their renderers are switched off for this
+            // render.
+            Vector3 to = placed - pose.Eye;
+            float distance = to.magnitude;
+            float facing = distance > 0.001f ? Vector3.Dot(to / distance, pose.Forward) : -1f;
+            float fade = Smooth((distance - FadeNear) / (FadeFar - FadeNear)) * Smooth((facing - FadeBackDot) / (FadeFrontDot - FadeBackDot));
+            fade = Mathf.Lerp(1f, fade, weight);
+            if (fade < HiddenBelow)
+            {
+                Hide(t);
+                LastHiddenCount++;
+                return true;
+            }
+            if (fade < 0.999f)
+            {
+                LastFadingCount++;
+            }
+            Place(t, centre, Vector3.Lerp(centre, placed, weight), pose.Delta, Mathf.Lerp(1f, steady, weight) * fade);
             return true;
         }
 
-        private static bool Centre(Transform t, out Vector3 centre)
+        // Turn t by delta about its old centre, move that centre to `to`, and scale it about it.
+        private static void Place(Transform t, Vector3 centre, Vector3 to, Quaternion delta, float scale)
+        {
+            Save(t);
+            t.SetPositionAndRotation(to + (delta * ((t.position - centre) * scale)), delta * t.rotation);
+            t.localScale = t.localScale * scale;
+        }
+
+        private static float Smooth(float x) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(x));
+
+        private static void Hide(Transform t)
+        {
+            _renderers.Clear();
+            t.GetComponentsInChildren(false, _renderers);
+            foreach (Renderer r in _renderers)
+            {
+                if (!r.forceRenderingOff)
+                {
+                    r.forceRenderingOff = true;
+                    _hidden.Add(r);
+                }
+            }
+        }
+
+        // The bounds of t's real-sized renderers (its visual centre and half height).
+        private static bool Measure(Transform t, out Bounds bounds)
         {
             _renderers.Clear();
             t.GetComponentsInChildren(false, _renderers);
             bool any = false;
-            Bounds bounds = default;
+            bounds = default;
             foreach (Renderer r in _renderers)
             {
                 // Shapes renderers (bars, lines) report huge bounds (the probe saw 65536 units); they'd fling the
@@ -275,7 +433,10 @@ namespace ChefView.Eye
                     any = true;
                 }
             }
-            centre = any ? bounds.center : t.position;
+            if (!any)
+            {
+                bounds = new Bounds(t.position, Vector3.zero);
+            }
             return any;
         }
 

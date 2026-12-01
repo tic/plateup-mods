@@ -47,9 +47,14 @@ namespace ChefView
 
         public static readonly Feature Billboards = Set.Get("billboards");
 
+        // With Billboards: lower each indicator to just above its owner, keep a steady on-screen size, fade close ones.
+        public static readonly Feature EyeLevelIndicators = Set.Get("eyeLevelIndicators");
+
         public static readonly Feature TicketRail = Set.Get("ticketRail");
 
         public static readonly Feature EdgeMarkers = Set.Get("edgeMarkers");
+
+        public static readonly Feature PatienceHud = Set.Get("patienceHud");
 
         public static bool FirstPersonOn => Set.GetPreference(FirstPerson);
 

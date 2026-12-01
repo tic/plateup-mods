@@ -18,8 +18,10 @@
 ## Never lose track of the restaurant
 
 - **The ticket rail** runs along the top of the screen: one ticket per group, most impatient first, showing what they're waiting for, a patience bar and an arrow pointing to their table. The queue sits on the left, fires on the right.
+- **The patience summary** on the left of the screen shows the lowest patience for each kind of wait (queue, seating, ordering, food), so you know when a line or table is running out even when it is behind you.
 - **Edge arrows** point to urgent things you can't see: tables ready to order, patience running low, and fires.
-- **Order bubbles, patience bars, bells and progress bars** turn to face you and grow a little with distance, so you can read them across the room.
+- **Order bubbles, patience bars, bells, progress bars, pings and coin popups** turn to face you and sit just above the table, counter or customer they belong to, keeping a steady size whether they are near or across the room. Ones right in front of your face or beside you fade away so they never block the view. Prefer the old look? Switch off **Indicators at eye level**.
+- The HUD uses the game's own panels, font and bars, and its pieces never overlap each other or the Advanced Restaurant Mechanics order row (the order row steps aside while your ticket rail is up).
 - **Peek** at the normal overhead view by holding **Tab** (or **RB**), then let go to jump back in.
 
 ![The ticket rail showing a table waiting for food](docs/images/ticket-rail.png)

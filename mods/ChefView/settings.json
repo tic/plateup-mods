@@ -17,10 +17,14 @@
           "label": "Target marker", "description": "Outline on the tile Grab/Act will reach" },
         { "key": "billboards", "bit": 2, "type": "bool", "default": true, "visibility": "menu",
           "label": "Readable indicators", "description": "Order bubbles, patience bars, bells and progress bars turn to face you" },
+        { "key": "eyeLevelIndicators", "bit": 6, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Indicators at eye level", "description": "Readable indicators sit just above what they belong to, keep a steady size and fade when very close" },
         { "key": "ticketRail", "bit": 3, "type": "bool", "default": true, "visibility": "menu",
           "label": "Ticket rail", "description": "Every seated group's order, patience and direction along the top of the screen" },
         { "key": "edgeMarkers", "bit": 4, "type": "bool", "default": true, "visibility": "menu",
-          "label": "Edge markers", "description": "Arrows at the screen edge for urgent things out of view" }
+          "label": "Edge markers", "description": "Arrows at the screen edge for urgent things out of view" },
+        { "key": "patienceHud", "bit": 5, "type": "bool", "default": true, "visibility": "menu",
+          "label": "Patience summary", "description": "Lowest queue, seating, ordering and food patience on the left of the screen" }
       ]
     },
     {

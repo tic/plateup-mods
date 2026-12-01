@@ -1,22 +1,30 @@
 using ChefView.Eye;
+using ModCommon.Hud;
 using UnityEngine;
 
 namespace ChefView.Hud
 {
-    // The first-person HUD, drawn with IMGUI (like ARM's Order Display HUD): the ticket rail along the top (queue at
-    // the left, one ticket per seated group sorted by lowest patience, fire/burn alerts at the right) and arrows at
-    // the screen edge for urgent things out of view. Only drawn while first person is live (not while peeking).
+    // The first-person HUD: the ticket rail along the top (queue at the left, one ticket per seated group sorted by
+    // lowest patience, fire/burn alerts at the right) and arrows at the screen edge for urgent things out of view. Only
+    // shown while first person is live (not while peeking). Drawn with vanilla's UI pieces (NativeOverlay) from
+    // LateUpdate; if those can't be built, with IMGUI here (OnGUI), at the same places (RailLayout / ModCommon HudLayout).
     public class Overlay : MonoBehaviour
     {
-        private const float BaseHeight = 720f;
-        private const float RailTop = 58f;
-        private const float TicketWidth = 138f;
-        private const float TicketHeight = 92f;
-        private const float Gap = 6f;
-        private const int MaxTickets = 8;
+        private const float BaseHeight = HudLayout.RefHeight;
         private const float IconSize = 30f;
+        private static readonly float RailTop = HudLayout.RefFromTop(HudLayout.BandTop);
+        private static readonly float TicketHeight = HudLayout.Ref(HudLayout.BandHeight);
+        private static readonly float Gap = HudLayout.Ref(RailLayout.Gap);
 
         private static Overlay _instance;
+        private readonly NativeOverlay _native = new NativeOverlay();
+        private bool _nativeDrawn;
+
+        // For tests: "native", "fallback" or "none", cards and arrows the native HUD shows, and its card width (units).
+        public static string Look => _instance != null ? _instance._native.Look : "none";
+        public static int NativeCards => _instance != null ? _instance._native.CardsShown : 0;
+        public static int NativeArrows => _instance != null ? _instance._native.ArrowsShown : 0;
+        public static float NativeCardWidth => _instance != null ? _instance._native.CardWidth : 0f;
         private static Texture2D _arrow;
         private static Texture2D _white;
         private GUIStyle _label;
@@ -39,6 +47,19 @@ namespace ChefView.Hud
 
         private static bool MarkersOn => CVFeatures.On(CVFeatures.EdgeMarkers);
 
+        private void LateUpdate()
+        {
+            if (!EyeCamera.HudVisible || (!RailOn && !MarkersOn))
+            {
+                _native.Hide();
+                _nativeDrawn = false;
+                return;
+            }
+            _nativeDrawn = _native.Update(RailOn, MarkersOn);
+        }
+
+        private void OnDestroy() => _native.Teardown();
+
         private void OnGUI()
         {
             long start = Testing.CVPerf.Now();
@@ -52,7 +73,7 @@ namespace ChefView.Hud
             {
                 Warm();
             }
-            if (!EyeCamera.HudVisible || (!RailOn && !MarkersOn))
+            if (!EyeCamera.HudVisible || (!RailOn && !MarkersOn) || _nativeDrawn)
             {
                 return;
             }
@@ -61,45 +82,46 @@ namespace ChefView.Hud
             Matrix4x4 old = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
-            float height = Screen.height / scale;
             if (RailOn)
             {
                 DrawRail(width);
             }
             if (MarkersOn)
             {
-                DrawEdgeMarkers(width, height, scale);
+                DrawEdgeMarkers(width);
             }
             GUI.matrix = old;
         }
 
         private void DrawRail(float width)
         {
-            int shown = Mathf.Min(ViewScan.Tickets.Count, MaxTickets);
+            int shown = Mathf.Min(ViewScan.Tickets.Count, RailLayout.MaxTickets);
             int slots = shown + (ViewScan.Queue != null ? 1 : 0) + ViewScan.Alerts.Count;
             if (slots == 0)
             {
                 return;
             }
-            float total = (slots * (TicketWidth + Gap)) - Gap;
-            float x = Mathf.Max(8f, (width - total) / 2f);
+            bool more = ViewScan.Tickets.Count > shown;
+            float ticketWidth = HudLayout.Ref(RailLayout.TicketWidth(slots, more, width / HudLayout.RefPerUnit));
+            float total = (slots * (ticketWidth + Gap)) - Gap + (more ? HudLayout.Ref(RailLayout.MoreWidth) + Gap : 0f);
+            float x = (width - total) / 2f;
             if (ViewScan.Queue != null)
             {
-                DrawTicket(new Rect(x, RailTop, TicketWidth, TicketHeight), ViewScan.Queue, true);
-                x += TicketWidth + Gap;
+                DrawTicket(new Rect(x, RailTop, ticketWidth, TicketHeight), ViewScan.Queue, true);
+                x += ticketWidth + Gap;
             }
             for (int i = 0; i < shown; i++)
             {
-                DrawTicket(new Rect(x, RailTop, TicketWidth, TicketHeight), ViewScan.Tickets[i], false);
-                x += TicketWidth + Gap;
+                DrawTicket(new Rect(x, RailTop, ticketWidth, TicketHeight), ViewScan.Tickets[i], false);
+                x += ticketWidth + Gap;
             }
             foreach (Alert alert in ViewScan.Alerts)
             {
-                Rect r = new Rect(x, RailTop, TicketWidth, TicketHeight * 0.55f);
+                Rect r = new Rect(x, RailTop, ticketWidth, TicketHeight * 0.55f);
                 Fill(r, new Color(0.75f, 0.12f, 0.05f, Flash(0.75f)));
                 Arrow(new Rect(r.x + 6f, r.y + 8f, 20f, 20f), Bearing(alert.Position), Color.white);
                 GUI.Label(new Rect(r.x + 30f, r.y + 4f, r.width - 34f, 28f), alert.Label, _label);
-                x += TicketWidth + Gap;
+                x += ticketWidth + Gap;
             }
             if (ViewScan.Tickets.Count > shown)
             {
@@ -121,11 +143,13 @@ namespace ChefView.Hud
             float ix = r.x + 6f;
             float iy = r.y + 28f;
             int drawn = 0;
+            // As many icons as the (possibly narrowed) ticket holds, at most 4.
+            int fit = Mathf.Clamp(Mathf.FloorToInt((r.width - 8f) / (IconSize + 2f)), 1, 4);
             foreach (OwedDish dish in t.Owed)
             {
-                if (drawn == 3 && t.Owed.Count > 4)
+                if (drawn == fit - 1 && t.Owed.Count > fit)
                 {
-                    GUI.Label(new Rect(ix, iy + 6f, 30f, 20f), $"+{t.Owed.Count - 3}", _small);
+                    GUI.Label(new Rect(ix, iy + 6f, 30f, 20f), $"+{t.Owed.Count - (fit - 1)}", _small);
                     break;
                 }
                 Rect slot = new Rect(ix, iy, IconSize, IconSize);
@@ -165,83 +189,53 @@ namespace ChefView.Hud
             }
         }
 
-        private void DrawEdgeMarkers(float width, float height, float scale)
+        private static void DrawEdgeMarkers(float width)
         {
             UnityEngine.Camera cam = UnityEngine.Camera.main;
             if (cam == null)
             {
                 return;
             }
+            float units = width / HudLayout.RefPerUnit;
             foreach (Ticket t in ViewScan.Tickets)
             {
                 if (t.Urgent)
                 {
-                    EdgeMarker(cam, t.Position + (Vector3.up * 1.4f), width, height, scale,
-                        t.Reason == KitchenData.PatienceReason.Service ? new Color(1f, 0.85f, 0.1f) : new Color(0.95f, 0.25f, 0.1f));
+                    EdgeMarker(cam, t.Position + (Vector3.up * 1.4f), units, RailLayout.TicketArrowColour(t));
                 }
             }
             foreach (Ticket queue in ViewScan.Queues)
             {
                 if (queue.Urgent)
                 {
-                    EdgeMarker(cam, queue.Position + Vector3.up, width, height, scale, new Color(0.95f, 0.25f, 0.1f));
+                    EdgeMarker(cam, queue.Position + Vector3.up, units, new Color(0.95f, 0.25f, 0.1f));
                 }
             }
             foreach (Alert alert in ViewScan.Alerts)
             {
-                EdgeMarker(cam, alert.Position + Vector3.up, width, height, scale, new Color(1f, 0.4f, 0f));
+                EdgeMarker(cam, alert.Position + Vector3.up, units, new Color(1f, 0.4f, 0f));
             }
         }
 
-        // An arrow at the screen edge pointing toward a world point that is off screen or behind the camera.
-        private static void EdgeMarker(UnityEngine.Camera cam, Vector3 world, float width, float height, float scale, Color colour)
+        // An arrow at the screen edge pointing toward a world point that is off screen or behind the camera, placed by
+        // RailLayout.EdgeArrow (UI units) and converted to the 720-high reference space.
+        private static void EdgeMarker(UnityEngine.Camera cam, Vector3 world, float units, Color colour)
         {
-            Vector3 sp = cam.WorldToScreenPoint(world);
-            bool behind = sp.z < 0f;
-            Vector2 p = new Vector2(sp.x / scale, height - (sp.y / scale));
-            const float margin = 36f;
-            if (!behind && p.x > margin && p.x < width - margin && p.y > margin && p.y < height - margin)
+            if (!RailLayout.EdgeArrow(cam, world, units, out Vector2 at, out float angle))
             {
                 return;
             }
-            Vector2 centre = new Vector2(width / 2f, height / 2f);
-            Vector2 dir = p - centre;
-            if (behind)
-            {
-                dir = -dir;
-                if (dir.sqrMagnitude < 1f)
-                {
-                    dir = Vector2.down;
-                }
-            }
-            float halfW = (width / 2f) - margin;
-            float halfH = (height / 2f) - margin;
-            float k = Mathf.Min(halfW / Mathf.Max(0.001f, Mathf.Abs(dir.x)), halfH / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
-            Vector2 at = centre + (dir * k);
-            float angle = Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg;
-            Arrow(new Rect(at.x - 14f, at.y - 14f, 28f, 28f), angle, new Color(colour.r, colour.g, colour.b, Flash(1f)));
+            float x = HudLayout.Ref(at.x + (units / 2f));
+            float y = HudLayout.RefFromTop(at.y);
+            float size = HudLayout.Ref(HudLayout.ArrowSize);
+            Arrow(new Rect(x - (size / 2f), y - (size / 2f), size, size), angle, new Color(colour.r, colour.g, colour.b, Flash(1f)));
         }
 
-        // Bearing of a world point from the eye, relative to the look direction (0 = ahead, 90 = right).
-        private static float Bearing(Vector3 world)
-        {
-            Transform root = EyeCamera.Root;
-            Vector3 from = root != null ? root.position : Vector3.zero;
-            Vector3 d = world - from;
-            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            return Mathf.DeltaAngle(EyeCamera.Yaw, yaw);
-        }
+        private static float Bearing(Vector3 world) => RailLayout.Bearing(world);
 
-        private static Color PatienceColour(float patience)
-        {
-            if (patience > 0.5f)
-            {
-                return new Color(0.6f, 1f, 0.4f);
-            }
-            return Color.Lerp(new Color(0.93f, 0.27f, 0.12f), new Color(1f, 0.85f, 0.1f), patience / 0.5f);
-        }
+        private static Color PatienceColour(float patience) => RailLayout.PatienceColour(patience);
 
-        private static float Flash(float max) => Mathf.Lerp(0.45f, max, Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)));
+        private static float Flash(float max) => RailLayout.Flash(max);
 
         private static void Fill(Rect r, Color c)
         {

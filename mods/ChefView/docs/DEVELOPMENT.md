@@ -31,7 +31,7 @@ A PlateUp! mod (KitchenLib + Harmony) that lets you play service in **first pers
    If you play online with a friend who doesn't run CV, ask how your chef looks to them: walking forward should animate normally; strafing glides without the walk animation (deliberate).
 
 Settings (same menu, this machine only):
-- each part on/off: target marker, readable indicators, ticket rail, edge markers;
+- each part on/off: target marker, readable indicators, indicators at eye level, ticket rail, edge markers, patience summary;
 - field of view 60/75/90;
 - look sensitivity;
 - invert Y;
@@ -49,15 +49,15 @@ The toggle and peek are real controls, rebindable under Controls while the featu
   - your own body is hidden (its shadow stays);
   - what you carry is drawn low in front of you;
   - the sky is blue by day instead of the game's dark backdrop;
-  - order bubbles, patience bars, bells, progress bars and pings turn to face you and grow a little with distance.
+  - order bubbles, patience bars, bells, progress bars, pings, event icons and coin/heart popups turn to face you. With "Indicators at eye level" (default) they are also lowered to just above their table/counter/customer, scaled with distance to keep a steady size on screen, and faded out when very close to the eye or beside/behind it; without it they only grow a little with distance (the old behaviour).
   - All of this exists only while the first-person camera renders and is undone the moment first person turns off.
-- **HUD (ticket rail, edge markers):** built only from what this client's views already show. Hidden bubbles show "?", hidden or obfuscated patience stays hidden, so it never shows more than vanilla does. The dish pictures use the same technique as ARM's Order Display (copied into `src/Hud/DishIcons.cs`). It could later be shared through ModCommon.
+- **HUD (ticket rail, edge markers):** drawn with vanilla's own UI pieces under its UI container (see GAME_INTERNALS "Native HUD"); IMGUI only if those can't be found. Built only from what this client's views already show. Hidden bubbles show "?", hidden or obfuscated patience stays hidden, so it never shows more than vanilla does. The dish pictures use the same technique as ARM's Order Display (copied into `src/Hud/DishIcons.cs`). It could later be shared through ModCommon.
 
 ## Compatibility
 
 - **Rolling Rivals:** tested in an RR dev match. First person turns on by day for the one local player and Grab aims at the looked-at hatch. No special-casing. The ticket rail shows every customer group this client sees, the same as RR's vanilla camera.
 - **XL Restaurants:** not tested in game. From the code: XLR only edits the vanilla camera's target group and zoom limits. CV's camera has a higher Cinemachine priority, so it wins while live, and XLR's camera takes over again when CV is off or peeking. No bindings clash (XLR: F6 / Select). An 8-player lobby with several local players simply keeps first person off.
-- **ARM:** independent. Its wall Order Display is visible in first person; its HUD tally may overlap the ticket rail (both at the top).
+- **ARM:** independent (no reference either way). Its wall Order Display is visible in first person. Its HUD row shares the top band with the ticket rail and stands down while this machine's rail is on screen: CV raises the process-wide flag `ModCommon.Hud.HudFlags.FirstPersonRail` (an AppDomain slot) every frame the rail is up. Peeking, overhead or the rail switched off: the row is back. Not tested in game.
 
 ## Building
 
@@ -88,6 +88,8 @@ cp env/.env.template env/.env   # then edit paths if your Steam library differs
   - `TargetMarker`;
   - `RenderTweaks`: held item and indicators, applied only during the first-person render.
 - [src/Inputs/](../src/Inputs/): toggle/look/peek controls and the movement/targeting patches.
-- [src/Hud/](../src/Hud/): `ViewScan` (reads the client's views), `DishIcons`, `Overlay` (ticket rail, edge markers).
+- [src/Hud/](../src/Hud/): `ViewScan` (reads the client's views), `DishIcons`, `Overlay` (drives the HUD; IMGUI fallback), `NativeOverlay` (ticket rail and edge arrows from vanilla UI pieces, and `RailLayout`), `HudReport` (test hook: HUD look, card/arrow counts, rail flag, eye-level indicator counts).
+- Shared from ModCommon: [../../ModCommon/hud/NativeHud.cs](../../ModCommon/hud/NativeHud.cs) (vanilla UI kit, `HudLayout`, `HudFlags`).
+- Patience summary: the shared panel in [../../ModCommon/hud/PatienceHud.cs](../../ModCommon/hud/PatienceHud.cs), claimed each frame from `EyeCamera` while `HudVisible` and the `patienceHud` toggle (bit 5) are on. XLR's follow camera uses the same panel; first person outranks it, so only one is drawn.
 - [src/Testing/](../src/Testing/): test hooks and the stage 0 probe.
 - [docs/GAME_INTERNALS.md](GAME_INTERNALS.md): what the game does, what CV hooks, what was measured and verified.

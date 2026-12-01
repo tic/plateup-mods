@@ -21,6 +21,8 @@ namespace ChefView.Eye
         public static readonly List<ProgressView> Progress = new List<ProgressView>();
         public static readonly List<PlayerPingView> Pings = new List<PlayerPingView>();
         public static readonly List<EventIndicatorView> Events = new List<EventIndicatorView>();
+        // Coin and heart popups over a table when a group pays (vanilla MoneyPopupView, ViewType.MoneyPopup / LovePopup).
+        public static readonly List<MoneyPopupView> Popups = new List<MoneyPopupView>();
         public static readonly List<ItemCollectionView> Collections = new List<ItemCollectionView>();
         public static readonly List<ApplianceView> Appliances = new List<ApplianceView>();
 
@@ -40,6 +42,7 @@ namespace ChefView.Eye
             Progress.Clear();
             Pings.Clear();
             Events.Clear();
+            Popups.Clear();
             Collections.Clear();
             Appliances.Clear();
             Dictionary<ViewIdentifier, IObjectView> views = EntityViews();
@@ -49,6 +52,7 @@ namespace ChefView.Eye
                 Progress.AddRange(Object.FindObjectsOfType<ProgressView>());
                 Pings.AddRange(Object.FindObjectsOfType<PlayerPingView>());
                 Events.AddRange(Object.FindObjectsOfType<EventIndicatorView>());
+                Popups.AddRange(Object.FindObjectsOfType<MoneyPopupView>());
                 Collections.AddRange(Object.FindObjectsOfType<ItemCollectionView>());
                 Appliances.AddRange(Object.FindObjectsOfType<ApplianceView>());
                 return;
@@ -65,6 +69,9 @@ namespace ChefView.Eye
                         break;
                     case PlayerPingView v:
                         Pings.Add(v);
+                        break;
+                    case MoneyPopupView v:
+                        Popups.Add(v);
                         break;
                     case EventIndicatorView v:
                         Events.Add(v);

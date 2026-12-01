@@ -141,6 +141,7 @@ namespace ChefView.Eye
             }
             RenderTweaks.EnsureRegistered();
             Overlay.Ensure();
+            ModCommon.Hud.PatienceHud.Ensure();
             Escapes.Ensure();
 
             if (Time.unscaledTime >= _nextScan)
@@ -415,6 +416,16 @@ namespace ChefView.Eye
             {
                 ViewScan.Tick();
                 DishIcons.Tick();
+            }
+            // Tell other mods (ARM's Order Display HUD row) that the ticket rail holds the top of the screen this frame.
+            if (HudVisible && CVFeatures.On(CVFeatures.TicketRail))
+            {
+                ModCommon.Hud.HudFlags.Raise(ModCommon.Hud.HudFlags.FirstPersonRail);
+            }
+            // The patience summary on the left (shared with XLR's follow camera; first person outranks it).
+            if (HudVisible && CVFeatures.On(CVFeatures.PatienceHud))
+            {
+                ModCommon.Hud.PatienceHud.Show(ModCommon.Hud.PatienceHud.PriorityFirstPerson);
             }
         }
 
