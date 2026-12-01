@@ -1,0 +1,72 @@
+{
+  "name": "rr-v02-suddendeath",
+  "description": "RR v0.2-B sudden death (3 trucks, players 0 and 1 dummies, player 2 local; final day 1, everyone tied at 100). The curves: a truck's customer interval falls linearly from the final day's to 5 s at 5 min, to 1 s at 10 min, and holds; patience falls from 100% to 50% at 5 min, to 15% at 10 min, and holds. In the match nobody serves: the first truck to lose a customer is eliminated, and its whole line (the lost customer included) is dealt round robin to the two trucks still in, nobody leaving the lot; when the next truck goes, its customers go to the last one; the match then ends with a winner. Outside sudden death (day 1) an eliminated truck's line would leave as before (covered by rr-milestone-d-elim).",
+  "mods": [ "RollingRivals" ],
+  "prefs": {
+    "tic.rollingrivals": { "match": true },
+    "tic.rollingrivals.config": {
+      "truckCount": 3, "startingReputation": 100, "windowPatienceSeconds": 20, "linePatienceSeconds": 25,
+      "baseCustomersPerTruck": 0, "dailyCustomerIncreasePercent": 40, "customerVolumePercent": 115, "devTransferChancePercent": 0,
+      "finalDay": 1, "devSetupSeconds": 15, "dayBannerSeconds": 2, "resultsSeconds": 30, "countdownSeconds": 2,
+      "suddenDeathRampSeconds": 300, "suddenDeathMidIntervalTenths": 50, "suddenDeathEndIntervalTenths": 10,
+      "suddenDeathMidPatiencePercent": 50, "suddenDeathFinalPatiencePercent": 15, "crewLeftGraceSeconds": 120,
+      "devDishTruck0": -959076098, "devDishTruck1": -133939790, "devDishTruck2": 544487102
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 2 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (RR dev match)", "cmd": "start_run", "seed": "rrsd2", "dish": "Salad", "timeout": 120 },
+    { "name": "three players crewed", "cmd": "wait_entities", "all": [ "CPlayer", "CRrCrew" ], "min": 3, "timeout": 30 },
+
+    { "name": "curves (final day 1)", "cmd": "call", "type": "RollingRivals.Match.V02TestHooks", "method": "SuddenDeathCurves", "args": [ 1 ], "save": "curves",
+      "expect": [
+        { "path": "[0].patience", "op": ">", "value": 0.999 }, { "path": "[1].patience", "op": ">", "value": 0.74 }, { "path": "[1].patience", "op": "<", "value": 0.76 },
+        { "path": "[2].patience", "op": ">", "value": 0.49 }, { "path": "[2].patience", "op": "<", "value": 0.51 },
+        { "path": "[3].patience", "op": ">", "value": 0.32 }, { "path": "[3].patience", "op": "<", "value": 0.33 },
+        { "path": "[4].patience", "op": ">", "value": 0.149 }, { "path": "[4].patience", "op": "<", "value": 0.151 },
+        { "path": "[5].patience", "op": ">", "value": 0.149 }, { "path": "[5].patience", "op": "<", "value": 0.151 },
+        { "path": "[2].intervalPerTruck", "op": "<=", "value": 5.001 }, { "path": "[3].intervalPerTruck", "op": ">", "value": 2.99 }, { "path": "[3].intervalPerTruck", "op": "<=", "value": 3.01 },
+        { "path": "[4].intervalPerTruck", "op": ">", "value": 0.999 }, { "path": "[4].intervalPerTruck", "op": "<", "value": 1.001 },
+        { "path": "[5].intervalPerTruck", "op": ">", "value": 0.999 }, { "path": "[5].intervalPerTruck", "op": "<", "value": 1.001 }
+      ] },
+    { "name": "curves (final day 6, a short first interval holds)", "cmd": "call", "type": "RollingRivals.Match.V02TestHooks", "method": "SuddenDeathCurves", "args": [ 6 ],
+      "expect": [ { "path": "[4].intervalPerTruck", "op": "<", "value": 1.001 }, { "path": "[2].intervalPerTruck", "op": "<=", "value": "$curves.[0].intervalPerTruck" } ] },
+
+    { "name": "start day 1 (final day)", "cmd": "start_day", "timeout": 30 },
+    { "name": "end day 1 (no customers, everyone at 100)", "cmd": "end_day", "timeout": 120 },
+    { "name": "tie: sudden death", "cmd": "wait_log", "match": "\\[RR\\] Final day 1 over: reputation tie at 100 between trucks 0,1,2: sudden death", "timeout": 30 },
+    { "name": "sudden death starts", "cmd": "wait_log", "match": "\\[RR\\] Day 2 starts: sudden death", "timeout": 120 },
+    { "name": "customers flow in sudden death (lines fill up)", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 40 },
+    { "name": "line patience well above window patience", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "linePatienceSeconds", "value": 120 },
+    { "name": "mark sudden death", "cmd": "log_mark", "save": "sd" },
+    { "name": "speed up", "cmd": "time", "speed": 4 },
+    { "name": "first truck out", "cmd": "wait_log", "match": "\\[RR\\] Sudden death: truck (\\d) lost a customer", "timeout": 600, "save": "out1" },
+    { "name": "its customers dealt out", "cmd": "wait_log", "match": "\\[RR\\] Sudden death: truck \\d is out; its (\\d+) customers are dealt out: (.*)", "timeout": 20, "save": "deal1" },
+    { "name": "the lost customer moved, not left", "cmd": "log", "since": "$sd.mark", "match": "\\[RR\\] Customer lost at truck \\d .*-> joins truck \\d's line", "expect": [ { "path": "count", "op": ">=", "value": 1 } ] },
+    { "name": "nobody from the eliminated truck sent away", "cmd": "log", "since": "$sd.mark", "match": "truck \\d is not running \\(uncrewed or eliminated\\)", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "screenshot after the first elimination", "cmd": "screenshot", "file": "v02-sd-first-out", "timeout": 20 },
+    { "name": "mark after the first deal", "cmd": "log_mark" },
+    { "name": "second truck out", "cmd": "wait_log", "match": "\\[RR\\] Sudden death: truck \\d lost a customer", "timeout": 600 },
+    { "name": "match ends with a winner", "cmd": "wait_log", "match": "\\[RR\\] Match over\\. Winner: truck \\d", "timeout": 60 },
+    { "name": "normal speed", "cmd": "time", "speed": 1, "always": true },
+
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "restore truckCount", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "truckCount", "value": 2, "always": true },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore finalDay", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "finalDay", "value": 6, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore devTransferChancePercent", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devTransferChancePercent", "value": -1, "always": true },
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck1", "value": 0, "always": true },
+    { "name": "restore devDishTruck2", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck2", "value": 0, "always": true },
+    { "name": "restore baseCustomersPerTruck after sudden death", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore resultsSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "resultsSeconds", "value": 15, "always": true }
+  ]
+}

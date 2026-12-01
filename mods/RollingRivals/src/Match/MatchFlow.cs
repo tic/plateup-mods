@@ -86,17 +86,18 @@ namespace RollingRivals.Match
     // The match's day (roadmap "How a match runs", "How a match ends"), host only. Each day: timed setup -> 3-second
     // countdown -> service; each night: a short results banner, then the setup timer again for everyone at once.
     //  - Waiting (night 0) -> Setup for day 1 once no player is still joining.
-    //  - Setup: SRrMatch.SetupSeconds of game time (it stops while the game is paused). Countdown when every running
-    //    contestant truck's crew stands on its ready pad (UpdateReadyPads, SRrPhase.ReadyMask), when the timer runs out, or
+    //  - Setup: SRrMatch.SetupSeconds of game time (it stops while the game is paused). Countdown when every player on a
+    //    running truck has pressed ready in vanilla's ready view (v0.2: RrReadyUp, SRrPhase.ReadyMask), when the timer runs out, or
     //    on vanilla StartNewDay.STriggerStartDay (only MechChef's start_day sets it in a match: vanilla's one
     //    producer, StartPracticePopup, can't open).
-    //  - Countdown: RrConfig.CountdownSeconds; not cancelled by stepping off a pad. At 0 the day starts: carried
+    //  - Countdown: RrConfig.CountdownSeconds; not cancelled once started. At 0 the day starts: carried
     //    appliances are put down in their truck and unopened parcels opened (vanilla StartNewDay refuses both), each
     //    truck's reputation is noted for the banner, then vanilla's own StartNewDay.BecomeDay runs (SDay + 1, day flags,
     //    table update). Day 1's service closes the roster. A sudden-death day stops the clock (STime.ForcePause), so
     //    closing never comes and customers keep arriving.
     //  - Service: vanilla AdvanceTime runs the day and ends it once closing has passed and no customer is left.
-    //    In sudden death, SRrPatienceScale shrinks by a step every SuddenDeathStepSeconds.
+    //    In sudden death (v0.2), SRrPatienceScale follows ReputationRules.SuddenDeathPatienceScale and arrivals
+    //    ArrivalRules.SuddenDeathPerSecond, both from SRrMatch.SuddenDeathElapsed.
     //  - Night (SIsNightTime while in Service): after the final day, the highest reputation wins; a tie at the top starts
     //    sudden death between the tied trucks (the others are eliminated). Otherwise the banner (DayBannerSeconds).
     //  - Results (whenever SRrMatch.Ended): the clock stops, ResultsSeconds, then back to HQ with
@@ -217,7 +218,7 @@ namespace RollingRivals.Match
                     }
                     else if (phase.NeededMask != 0 && (phase.ReadyMask & phase.NeededMask) == phase.NeededMask)
                     {
-                        phase = Countdown(phase, $"all running trucks ready, {Mathf.Max(0f, phase.Remaining):0}s of setup left");
+                        phase = Countdown(phase, $"every player ready, {Mathf.Max(0f, phase.Remaining):0}s of setup left");
                     }
                     else if (phase.Remaining <= 0f)
                     {
@@ -586,135 +587,114 @@ namespace RollingRivals.Match
         }
     }
 
-    // The 2-tile ready pad on each truck's apron (roadmap "Ready"): a team is ready while its whole live crew (crew
-    // members who don't spectate) stands on it; stepping off un-readies. One entity per truck with vanilla CGroupSelector
-    // and a GroupSelector view, so every client draws vanilla's border and fill (KC GroupSelectorView). There is no
-    // CSelectorEnabled, so vanilla UpdateSelectorProgress never activates it; it only decays Progress, and this system,
-    // after it, overwrites Progress with the share of the crew on the pad. Writes SRrPhase.ReadyMask (crew complete on
-    // the pad) and NeededMask (running contestants) for RrMatchFlow, and logs readiness changes during setup.
-    [UpdateAfter(typeof(UpdateSelectorProgress))]
-    public class UpdateReadyPads : GameSystemBase, IModSystem
+    // v0.2 (playtest 1: "replace the ready up square with players pressing a button to start the day, same as they would
+    // in a regular restaurant"): vanilla's own ready flow. During setup the host keeps one entity like vanilla
+    // CreateStartDayWarning's (skipped in a match): SStartDayWarnings, CPlayersReadyToStart, CCaptureInput for all users
+    // with passthrough (players keep moving), and the StartDayMessage screen view at the top of the screen. Each player
+    // presses the ready button (Interact3) for their checkmark; once everyone has, vanilla's view fills its meter and
+    // reports IsComplete, which StartDayWarningView.UpdateView writes to CPlayersReadyToStart.Ready. That makes every
+    // running truck ready (SRrPhase.ReadyMask = NeededMask) and RrMatchFlow starts the countdown, as it did for the ready
+    // pads. Vanilla ManageStartDayWarnings is skipped in a match (VanillaFlowPatches), so the only warning is
+    // PlayersNotReady (no table, post or popup warnings, which mean nothing here). Only players on running trucks are
+    // asked: PruneReadyInputs drops spectators (eliminated crews, late joiners) from the view's players. The entity is
+    // removed when setup ends, so each setup starts with nobody ready.
+    public class RrReadyUp : GameSystemBase, IModSystem
     {
-        private EntityQuery _pads;
-        private EntityQuery _players;
-        private int _loggedMask = -1;
-        private readonly int[] _crew = new int[RrLot.MaxTrucks];
-        private readonly int[] _onPad = new int[RrLot.MaxTrucks];
+        private EntityQuery _ready;
+        private bool _loggedReady;
 
         protected override void Initialise()
         {
             base.Initialise();
-            _pads = GetEntityQuery(typeof(CRrReadyPad), typeof(CGroupSelector));
-            _players = GetEntityQuery(new EntityQueryDesc
-            {
-                All = new ComponentType[] { typeof(CPlayer), typeof(CRrCrew), typeof(CPosition) },
-                None = new ComponentType[] { typeof(CRrSpectator) },
-            });
+            _ready = GetEntityQuery(typeof(SStartDayWarnings), typeof(CPlayersReadyToStart));
         }
 
         protected override void OnUpdate()
         {
-            if (!Has<SKitchenMarker>() || !Require(out SRrMatch match) || !Require(out SRrPhase phase))
+            bool inMatch = Has<SKitchenMarker>() && RRFeatures.IsMatch(EntityManager) && Require(out SRrMatch match) && !match.Ended;
+            if (!inMatch || !Require(out SRrPhase phase) || phase.Phase != RrPhase.Setup)
             {
-                _loggedMask = -1;
-                return;
-            }
-            RrLot lot = RrLot.Host(EntityManager);
-            if (lot == null)
-            {
-                return;
-            }
-            if (_pads.IsEmpty)
-            {
-                CreatePads(lot);
-            }
-            int[] crew = _crew;
-            int[] onPad = _onPad;
-            System.Array.Clear(crew, 0, crew.Length);
-            System.Array.Clear(onPad, 0, onPad.Length);
-            using (NativeArray<Entity> players = _players.ToEntityArray(Allocator.Temp))
-            {
-                foreach (Entity p in players)
+                if (!_ready.IsEmpty && RRFeatures.IsMatch(EntityManager))
                 {
-                    CRrCrew c = EntityManager.GetComponentData<CRrCrew>(p);
-                    RrTruckSpace space = c.MatchId == match.MatchId ? lot.Truck(c.Truck) : null;
-                    if (space == null)
-                    {
-                        continue;
-                    }
-                    crew[c.Truck]++;
-                    if (PadBounds(space).Contains(EntityManager.GetComponentData<CPosition>(p).Position))
-                    {
-                        onPad[c.Truck]++;
-                    }
+                    EntityManager.DestroyEntity(_ready);
                 }
+                _loggedReady = false;
+                return;
             }
-            int ready = 0;
+            if (_ready.IsEmpty)
+            {
+                Create();
+                Debug.Log($"[RR] Ready-up shown for day {phase.Day}: every player on a running truck presses ready");
+            }
+            Entity e = _ready.GetSingletonEntity();
+            bool ready = EntityManager.GetComponentData<CPlayersReadyToStart>(e).Ready;
+            SStartDayWarnings warnings = EntityManager.GetComponentData<SStartDayWarnings>(e);
+            warnings.PlayersNotReady = WarningLevel.Error.If(!ready);
+            EntityManager.SetComponentData(e, warnings);
             int needed = 0;
-            using (NativeArray<Entity> pads = _pads.ToEntityArray(Allocator.Temp))
+            for (int t = 0; t < RrLot.MaxTrucks; t++)
             {
-                foreach (Entity pad in pads)
+                Entity truck = RrTrucks.Find(EntityManager, t);
+                if (truck != Entity.Null && RrTrucks.IsRunning(EntityManager, truck))
                 {
-                    int t = EntityManager.GetComponentData<CRrReadyPad>(pad).Truck;
-                    if (t < 0 || t >= RrLot.MaxTrucks)
-                    {
-                        continue;
-                    }
-                    CGroupSelector selector = EntityManager.GetComponentData<CGroupSelector>(pad);
-                    selector.Progress = crew[t] > 0 ? (float)onPad[t] / crew[t] : 0f;
-                    EntityManager.SetComponentData(pad, selector);
-                    if (crew[t] > 0 && onPad[t] == crew[t])
-                    {
-                        ready |= 1 << t;
-                    }
-                    Entity truck = RrTrucks.Find(EntityManager, t);
-                    if (truck != Entity.Null && RrTrucks.IsRunning(EntityManager, truck))
-                    {
-                        needed |= 1 << t;
-                    }
+                    needed |= 1 << t;
                 }
             }
-            phase.ReadyMask = ready;
             phase.NeededMask = needed;
+            phase.ReadyMask = ready ? needed : 0;
             Set(phase);
-            if (phase.Phase != RrPhase.Setup)
+            if (ready != _loggedReady)
             {
-                _loggedMask = -1;
+                _loggedReady = ready;
+                Debug.Log($"[RR] Ready-up {(ready ? "complete: every player is ready" : "no longer complete")}");
+            }
+        }
+
+        private void Create()
+        {
+            Entity entity = EntityManager.CreateEntity(typeof(CRequiresView), typeof(CPosition), typeof(SStartDayWarnings), typeof(CCaptureInput),
+                typeof(CCapturePassthrough), typeof(CPlayersReadyToStart));
+            EntityManager.SetComponentData(entity, new CCaptureInput { AllUsers = true });
+            EntityManager.SetComponentData(entity, new CRequiresView { Type = ViewType.StartDayMessage, ViewMode = ViewMode.Screen });
+            EntityManager.SetComponentData(entity, new CPosition(new Vector3(0.5f, 0.95f, 0f)));
+            EntityManager.SetComponentData(entity, new SStartDayWarnings { PlayersNotReady = WarningLevel.Error });
+        }
+    }
+
+    // Spectators (CRrSpectator: eliminated crews, late joiners) and players with no truck aren't asked to ready up: they are
+    // taken out of the ready view's captured players each frame, after vanilla SetupUserInputCaptures rebuilt the list
+    // (at the end of the previous frame) and before StartDayWarningView.UpdateView reads it.
+    [UpdateInGroup(typeof(ViewSystemsGroup))]
+    [UpdateBefore(typeof(StartDayWarningView.UpdateView))]
+    public class PruneReadyInputs : GenericSystemBase, IModSystem
+    {
+        private EntityQuery _ready;
+
+        protected override void Initialise()
+        {
+            base.Initialise();
+            _ready = GetEntityQuery(typeof(CPlayersReadyToStart), typeof(CCapturedUserInput));
+        }
+
+        protected override void OnUpdate()
+        {
+            if (_ready.IsEmpty || !RRFeatures.IsMatch(EntityManager))
+            {
                 return;
             }
-            if (_loggedMask >= 0 && ready != _loggedMask)
+            using NativeArray<Entity> entities = _ready.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
             {
-                for (int t = 0; t < lot.TruckCount; t++)
+                DynamicBuffer<CCapturedUserInput> users = EntityManager.GetBuffer<CCapturedUserInput>(e);
+                for (int i = users.Length - 1; i >= 0; i--)
                 {
-                    bool now = (ready & (1 << t)) != 0;
-                    if (now != ((_loggedMask & (1 << t)) != 0))
+                    Entity user = users[i].User;
+                    if (!EntityManager.Exists(user) || Has<CRrSpectator>(user) || !Has<CRrCrew>(user))
                     {
-                        Debug.Log($"[RR] Truck {t} {(now ? "ready" : "not ready")} ({onPad[t]}/{crew[t]} crew on the pad)");
+                        users.RemoveAt(i);
                     }
                 }
             }
-            _loggedMask = ready;
-        }
-
-        // The pad's two tiles, as a vanilla selector box (10 high like vanilla's, so height doesn't matter).
-        public static Bounds PadBounds(RrTruckSpace truck)
-        {
-            Vector3 a = RrTruckSpace.World(truck.ReadyPad[0]);
-            Vector3 b = RrTruckSpace.World(truck.ReadyPad[1]);
-            Vector3 size = new Vector3(Mathf.Abs(a.x - b.x) + 1f, 10f, Mathf.Abs(a.z - b.z) + 1f);
-            return new Bounds((a + b) / 2f, size);
-        }
-
-        private void CreatePads(RrLot lot)
-        {
-            foreach (RrTruckSpace truck in lot.Trucks)
-            {
-                Entity pad = EntityManager.CreateEntity(typeof(CRrReadyPad), typeof(CGroupSelector), typeof(CRequiresView));
-                EntityManager.SetComponentData(pad, new CRrReadyPad { Truck = truck.Index });
-                EntityManager.SetComponentData(pad, new CGroupSelector { Bounds = PadBounds(truck) });
-                EntityManager.SetComponentData(pad, new CRequiresView { Type = ViewType.GroupSelector });
-            }
-            Debug.Log($"[RR] Ready pads created for {lot.TruckCount} trucks");
         }
     }
 }

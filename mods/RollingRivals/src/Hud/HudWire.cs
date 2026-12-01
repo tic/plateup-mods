@@ -296,7 +296,7 @@ namespace RollingRivals.Hud
             switch (s.Phase)
             {
                 case 'W': t.Info = "Waiting for players"; break;
-                case 'S': t.Info = $"Setup {s.Seconds / 60}:{s.Seconds % 60:00}   ·   stand on your ready pad"; break;
+                case 'S': t.Info = $"Setup {s.Seconds / 60}:{s.Seconds % 60:00}   ·   press ready to start"; break;
                 case 'C': t.Info = "Get ready"; break;
                 case 'R': t.Info = "Match over"; break;
             }

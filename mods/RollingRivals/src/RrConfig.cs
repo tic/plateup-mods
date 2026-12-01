@@ -22,15 +22,21 @@ namespace RollingRivals
         private static readonly IntSetting _devTransferChancePercent = I("devTransferChancePercent");
         private static readonly IntSetting _maxRecipeStars = I("maxRecipeStars");
         private static readonly IntSetting _poolIncludesDessertBases = I("poolIncludesDessertBases");
-        private static readonly IntSetting _blueprintsPerTruck = I("blueprintsPerTruck");
+        private static readonly IntSetting _blueprintsPerTruck = I("lettersPerTruck");
         private static readonly IntSetting _rerollStartCost = I("rerollStartCost");
+        private static readonly IntSetting _rerollCostStep = I("rerollCostStep");
+        private static readonly IntSetting _upgradeChancePercent = I("upgradeChancePercent");
+        private static readonly IntSetting _paymentMultiplier = I("paymentMultiplier");
         private static readonly IntSetting _devSetupSeconds = I("devSetupSeconds");
         private static readonly IntSetting _countdownSeconds = I("countdownSeconds");
         private static readonly IntSetting _dayBannerSeconds = I("dayBannerSeconds");
         private static readonly IntSetting _resultsSeconds = I("resultsSeconds");
-        private static readonly IntSetting _suddenDeathStepSeconds = I("suddenDeathStepSeconds");
-        private static readonly IntSetting _suddenDeathPatienceStepPercent = I("suddenDeathPatienceStepPercent");
-        private static readonly IntSetting _suddenDeathMinPatiencePercent = I("suddenDeathMinPatiencePercent");
+        private static readonly IntSetting _suddenDeathRampSeconds = I("suddenDeathRampSeconds");
+        private static readonly IntSetting _suddenDeathMidIntervalTenths = I("suddenDeathMidIntervalTenths");
+        private static readonly IntSetting _suddenDeathEndIntervalTenths = I("suddenDeathEndIntervalTenths");
+        private static readonly IntSetting _suddenDeathMidPatiencePercent = I("suddenDeathMidPatiencePercent");
+        private static readonly IntSetting _suddenDeathMinPatiencePercent = I("suddenDeathFinalPatiencePercent");
+        private static readonly IntSetting _customerVolumePercent = I("customerVolumePercent");
         private static readonly IntSetting _crewLeftGraceSeconds = I("crewLeftGraceSeconds");
         private static readonly IntSetting _repPopupTenths = I("repPopupTenths");
         private static readonly IntSetting _windowPatienceSeconds = I("windowPatienceSeconds");
@@ -43,6 +49,7 @@ namespace RollingRivals
         private static readonly IntSetting _leaveTimeoutSeconds = I("leaveTimeoutSeconds");
         private static readonly IntSetting _parkingLotDepth = I("parkingLotDepth");
         private static readonly IntSetting _customerTint = I("customerTint");
+        private static readonly IntSetting _confinePlayers = I("confinePlayers");
         private static readonly IntSetting _customerTintPercent = I("customerTintPercent");
 
         // The match settings the host picks in the "Rolling Rivals Match" menu (Lobby/MatchSettingsMenu.cs).
@@ -73,10 +80,16 @@ namespace RollingRivals
         // sundaes). Open user question; 0 = no.
         public static bool PoolIncludesDessertBases => _poolIncludesDessertBases.Value != 0;
 
-        // Economy (src/Economy/). Blueprint letters each truck gets each night (roadmap: 3), and the first reroll's cost
-        // (vanilla CreateRerollCostTracker: 10; DifficultyHelpers.IncreasedRerollCost adds 10 per reroll).
+        // Economy (src/Economy/). Blueprint letters each truck gets each night (v0.2: 5; key renamed from blueprintsPerTruck
+        // so a saved v0.1 value of 3 doesn't override the new default; suddenDeathFinalPatiencePercent likewise), the first reroll's cost (vanilla
+        // CreateRerollCostTracker: 10) and what each reroll adds (v0.2: 1; vanilla IncreasedRerollCost adds 10), never reset.
         public static int BlueprintsPerTruck => _blueprintsPerTruck.Value;
         public static int RerollStartCost => _rerollStartCost.Value;
+        public static int RerollCostStep => _rerollCostStep.Value;
+        // v0.2: the chance each letter is an upgraded appliance (TruckShopPicker), and the customer payment multiplier
+        // (SettleCustomerPayments; playtest 1: the short match needs more money to automate).
+        public static float UpgradeChance => _upgradeChancePercent.Value / 100f;
+        public static int PaymentMultiplier => _paymentMultiplier.Value;
 
         // Match flow (Match/MatchFlow.cs). Host settings, snapshotted into the match when it starts (RrMatchStart.Prepare):
         // the setup timer (1, 2, 3 or 5 minutes; anything else counts as 2) and the final day.
@@ -96,9 +109,13 @@ namespace RollingRivals
         public static int DayBannerSeconds => _dayBannerSeconds.Value;
         // The results screen, then everyone goes back to HQ.
         public static int ResultsSeconds => _resultsSeconds.Value;
-        // Sudden death: every StepSeconds of service, patience shrinks by StepPercent of its full length, down to MinPercent.
-        public static int SuddenDeathStepSeconds => _suddenDeathStepSeconds.Value;
-        public static float SuddenDeathPatienceStep => _suddenDeathPatienceStepPercent.Value / 100f;
+        // Sudden death (v0.2, user decision 2026-11-30), in two stages of RampSeconds (5 min) each: a truck's customer
+        // interval goes from the final day's down to MidInterval (5 s), then down to EndInterval (1 s) and stays; patience
+        // goes from 100% down to MidPatience (50%), then down to MinPatience (15%) and stays.
+        public static float SuddenDeathRampSeconds => _suddenDeathRampSeconds.Value;
+        public static float SuddenDeathMidInterval => _suddenDeathMidIntervalTenths.Value / 10f;
+        public static float SuddenDeathEndInterval => _suddenDeathEndIntervalTenths.Value / 10f;
+        public static float SuddenDeathMidPatience => _suddenDeathMidPatiencePercent.Value / 100f;
         public static float SuddenDeathMinPatience => _suddenDeathMinPatiencePercent.Value / 100f;
         // A truck whose whole crew left is eliminated after this many seconds unless one of them comes back; it is inert
         // (no customers) meanwhile. 0 = at once.
@@ -117,6 +134,8 @@ namespace RollingRivals
         // Customer volume (Lines/ArrivalRules.cs). PROVISIONAL: customers per truck per 100 s of service on day 1, and
         // how much that rate grows each day, as a percentage of the day-1 rate (vanilla grows 25%; see GAME_INTERNALS.md).
         public static float BaseCustomersPerTruck => _baseCustomersPerTruck.Value;
+        // v0.2: every customer rate (the base and the daily increase alike) x this (playtest 1: 10-20% faster; 115%).
+        public static float CustomerVolume => _customerVolumePercent.Value / 100f;
         public static float DailyCustomerIncrease => _dailyCustomerIncreasePercent.Value / 100f;
         // How strongly an arriving customer prefers short lines: weight / (1 + line length) ^ exponent. 100 = 1.0.
         public static float LineLengthWeightExponent => _lineLengthWeightExponentPercent.Value / 100f;
@@ -135,6 +154,11 @@ namespace RollingRivals
         // 2026-11-26). The switch is the host's (it decides whether the colour is sent); the strength is read by each machine
         // when it draws: 0 = the customer's own vanilla colour, 100 = the pure truck colour.
         public static bool CustomerTint => _customerTint.Value != 0;
+
+        // v0.2 (playtest 1, shared dumpster): players are kept inside their own truck + apron + ring. Off by default, so
+        // anyone can walk to the dumpster (and, for now, to other trucks). Read by every machine (the invisible walls are
+        // built on each) and by the host (ConfinePlayers), so all players should use the same value.
+        public static bool ConfinePlayers => _confinePlayers.Value != 0;
         public static float CustomerTintStrength => _customerTintPercent.Value / 100f;
 
         public static int DevDish(int truck) => truck >= 0 && truck < DevDishSlots ? _devDishes[truck].Value : 0;

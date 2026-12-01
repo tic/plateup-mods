@@ -52,7 +52,8 @@ namespace RollingRivals.Lot
     //  - ClientMatch, which tells this machine's client-side looks (the to-go box art) that a match is loaded;
     //  - the vanilla fence LayoutBuilder puts on the apron's outer edges (the apron is a Garden room) is switched off,
     //    renderers and colliders, so apron and ring are one walkable space;
-    //  - confinement: a 2-unit-high box collider along each side of every team area (truck + apron + ring), on the layer
+    //  - confinement (only with RrConfig.ConfinePlayers, off since v0.2 so players reach the shared dumpster): a 2-unit-high
+    //    box collider along each side of every team area (truck + apron + ring), on the layer
     //    of the vanilla walls, so the local player's own physics stops them at the edge (player movement is
     //    client-side). They are added after LayoutView.UpdateData has baked the navmesh and LayoutView never rebakes, so
     //    they don't cut the customer navmesh (verified: LayoutView never rebakes). Milestone C needs the window customer to
@@ -61,7 +62,8 @@ namespace RollingRivals.Lot
     //  - a carving navmesh obstacle over each team area but its front ring row (KeepCustomersOff), so customers walk
     //    round the teams' rings and aprons, not across them;
     //  - MatchCamera, which lets the camera zoom out far enough for the lot;
-    //  - MatchWeather, which makes the rain or snow cover the whole screen round the lot.
+    //  - MatchWeather, which makes the rain or snow cover the whole screen round the lot;
+    //  - LotDressing (v0.2): curb, sidewalks, parking bays, asphalt patches and props round the lot.
     public static class MatchLotView
     {
         // Wide enough to fill the screen round every lot: the 3- and 4-truck court lots are framed by their height, so the
@@ -125,14 +127,19 @@ namespace RollingRivals.Lot
             {
                 TruckVisual.Build(truck, root, materials);
             }
+            string doors = HideVanillaDoors(parent, root, lot);
 
             int layer = WallLayer(builder);
             var blockers = new GameObject("Confinement");
             blockers.transform.SetParent(root, false);
             var colliders = new List<Collider>();
-            foreach (RrTruckSpace truck in lot.Trucks)
+            // v0.2: only with RrConfig.ConfinePlayers (off by default), so players can reach the shared dumpster.
+            if (RrConfig.ConfinePlayers)
             {
-                Confine(blockers.transform, truck.Outer, layer, colliders);
+                foreach (RrTruckSpace truck in lot.Trucks)
+                {
+                    Confine(blockers.transform, truck.Outer, layer, colliders);
+                }
             }
             blockers.AddComponent<CustomerPassThrough>().Blockers = colliders;
             foreach (RrTruckSpace truck in lot.Trucks)
@@ -142,8 +149,18 @@ namespace RollingRivals.Lot
             root.gameObject.AddComponent<MatchCamera>();
             root.gameObject.AddComponent<MatchWeather>().Lot = lot;
             root.gameObject.AddComponent<Identity.ClientMatch>();
+            string dressing;
+            try
+            {
+                dressing = LotDressing.Build(root, lot, asphalt, materials.White, materials.Yellow);
+            }
+            catch (System.Exception e)
+            {
+                dressing = "failed: " + e.Message;
+                Debug.LogWarning($"[RR] Lot dressing failed: {e}");
+            }
 
-            Debug.Log($"[RR] Match lot view built: {lot.TruckCount} trucks, lot {lot.Bounds}, {fences} apron fence pieces removed, truck walls {Name(wallMaterial)},"
+            Debug.Log($"[RR] Match lot view built: {lot.TruckCount} trucks, dressing: {dressing}, back doors: {doors}, lot {lot.Bounds}, {fences} apron fence pieces removed, truck walls {Name(wallMaterial)},"
                 + $" {truckWalls} vanilla truck wall pieces kept, top {wallTop:0.00}, thickness {(thickMax > 0f ? thickMin : 0f):0.00}..{thickMax:0.00} (median {thickMedian:0.00}, used),"
                 + $" confinement layer {LayerMask.LayerToName(layer)} ({layer}); materials asphalt {Name(asphalt)}, apron {Name(materials.Apron)},"
                 + $" ring {Name(materials.Ring)}, white {Name(materials.White)}, yellow {Name(materials.Yellow)}");
@@ -168,6 +185,60 @@ namespace RollingRivals.Lot
         // (milestone H) measures the truck room's own outer wall pieces (top, thickness, material), which stay as vanilla
         // draws them: the truck body (Identity.TruckBody) is a skin on their outside. Features (the hatch and the back door)
         // are not walls and stay.
+        // v0.2 (playtest 1: "the back of every truck has two doors: one real and one visual-only ... I prefer the
+        // visual-only door"): the vanilla door the truck room's Door feature builds (LayoutBuilder, between DoorInside and
+        // DoorOutside) loses its leaves: every part whose name says door (not the frame) has its renderers and colliders
+        // switched off, so the opening stays walkable and only TruckBody's open door leaves show. The frame and the wall
+        // pieces round it stay. Returns a summary for the log, with the part names when none matched.
+        private static string HideVanillaDoors(Transform parent, Transform root, RrLot lot)
+        {
+            int leaves = 0;
+            var unmatched = new List<string>();
+            foreach (RrTruckSpace truck in lot.Trucks)
+            {
+                var key = new Vector2Int(truck.DoorInside.x + truck.DoorOutside.x, truck.DoorInside.y + truck.DoorOutside.y);
+                bool found = false;
+                foreach (Transform child in parent)
+                {
+                    if (child == root)
+                    {
+                        continue;
+                    }
+                    Vector3 p = child.localPosition;
+                    if (new Vector2Int(Mathf.RoundToInt(p.x * 2f), Mathf.RoundToInt(p.z * 2f)) != key)
+                    {
+                        continue;
+                    }
+                    foreach (Transform part in child.GetComponentsInChildren<Transform>(true))
+                    {
+                        string n = part.name.ToLowerInvariant();
+                        if (part == child || !n.Contains("door") || n.Contains("frame"))
+                        {
+                            continue;
+                        }
+                        foreach (Renderer r in part.GetComponentsInChildren<Renderer>(true))
+                        {
+                            r.enabled = false;
+                        }
+                        foreach (Collider c in part.GetComponentsInChildren<Collider>(true))
+                        {
+                            c.enabled = false;
+                        }
+                        found = true;
+                        leaves++;
+                    }
+                    if (!found)
+                    {
+                        foreach (Transform part in child.GetComponentsInChildren<Transform>(true))
+                        {
+                            unmatched.Add(part.name);
+                        }
+                    }
+                }
+            }
+            return unmatched.Count == 0 ? $"{leaves} vanilla door parts hidden" : $"{leaves} vanilla door parts hidden; no door part found among: {string.Join(", ", unmatched)}";
+        }
+
         private static int HideApronFences(LayoutBuilder builder, LayoutBlueprint bp, Transform parent, Transform root, out int truckWalls, out Material wallMaterial,
             out float wallTop, out float thickMin, out float thickMax, out float thickMedian)
         {

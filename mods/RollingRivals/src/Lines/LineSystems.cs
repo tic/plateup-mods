@@ -70,7 +70,10 @@ namespace RollingRivals.Lines
                 return;
             }
             int serving = ServingTrucks(match);
-            _due += Time.DeltaTime * ArrivalRules.PerSecond(day, serving);
+            float rate = match.SuddenDeath
+                ? ArrivalRules.SuddenDeathPerSecond(match.SuddenDeathElapsed, match.FinalDay, serving)
+                : ArrivalRules.PerSecond(day, serving);
+            _due += Time.DeltaTime * rate;
             if (_due < 1f)
             {
                 return;
@@ -193,7 +196,8 @@ namespace RollingRivals.Lines
     //  - first, window state left on a line customer is cleared (CleanLeftoverWindowState, below);
     //  - a truck that is not running (uncrewed or eliminated), and every truck once the match is over: its line and window
     //    customers leave the lot at no cost (RrWindow.SendAway), roadmap "Reputation and elimination" and "Dev support".
-    //    Customers are never handed on;
+    //    Except in sudden death (v0.2): an eliminated truck's customers are dealt round robin to the trucks still running
+    //    (DealOut);
     //  - the front of the line is seated at the window as soon as it is free (RrWindow.Seat), and the line bar resets
     //    (the line advanced);
     //  - everyone else walks to their place (RrLines.Slot) with a vanilla CMoveToLocation, which CustomerView turns into
@@ -279,7 +283,15 @@ namespace RollingRivals.Lines
                 List<(Entity Group, CRrInLine Place)> waiting = _lines[i];
                 if (!RrTrucks.IsRunning(EntityManager, truck) || match.Ended)
                 {
-                    ClearTruck(i, waiting, match.Ended ? "the match is over" : $"truck {i} is not running (uncrewed or eliminated)");
+                    if (match.SuddenDeath && !match.Ended && RrTrucks.IsEliminated(EntityManager, truck))
+                    {
+                        waiting.Sort(BySeq);
+                        DealOut(i, waiting, now);
+                    }
+                    else
+                    {
+                        ClearTruck(i, waiting, match.Ended ? "the match is over" : $"truck {i} is not running (uncrewed or eliminated)");
+                    }
                     waiting.Clear();
                 }
                 else
@@ -305,11 +317,62 @@ namespace RollingRivals.Lines
                     }
                 }
                 line.Length = waiting.Count;
+                line.Standing = 0;
+                foreach ((Entity group, CRrInLine _) in waiting)
+                {
+                    // Place() may have just set Arrived on the entity, so read it back rather than the copy in the list.
+                    if (Has<CRrInLine>(group) && GetComponent<CRrInLine>(group).Arrived)
+                    {
+                        line.Standing++;
+                    }
+                }
                 EntityManager.SetComponentData(truck, line);
             }
         }
 
         private static int BySeq((Entity Group, CRrInLine Place) a, (Entity Group, CRrInLine Place) b) => a.Place.Seq.CompareTo(b.Place.Seq);
+
+        // v0.2 sudden death: an eliminated truck's customers are dealt round robin to the trucks still running (RrLines,
+        // "sudden death"), the window customer first, then the line front to back. With no truck left they leave.
+        private void DealOut(int truck, List<(Entity Group, CRrInLine Place)> waiting, float now)
+        {
+            var order = new List<(Entity Group, bool AtWindow)>();
+            Entity window = RrWindow.Customer(EntityManager, truck);
+            if (window != Entity.Null && !Has<CRrLeaving>(window) && !Has<CGroupStartLeaving>(window) && !Has<CGroupLeaving>(window))
+            {
+                order.Add((window, true));
+            }
+            foreach ((Entity group, CRrInLine _) in waiting)
+            {
+                order.Add((group, false));
+            }
+            if (order.Count == 0)
+            {
+                return;
+            }
+            int start = RrLines.DealNext[truck];
+            int last = start >= 0 && RrTrucks.IsRunning(EntityManager, start) ? start : truck;
+            RrLines.DealNext[truck] = -1;
+            var counts = new Dictionary<int, int>();
+            foreach ((Entity group, bool atWindow) in order)
+            {
+                int to = RrLines.NextRunning(EntityManager, last, truck);
+                if (!RrLines.MoveTo(EntityManager, group, to, atWindow, now))
+                {
+                    RrWindow.SendAway(EntityManager, group, $"truck {truck} is out and no truck is left to take it");
+                    continue;
+                }
+                last = to;
+                counts.TryGetValue(to, out int n);
+                counts[to] = n + 1;
+            }
+            var parts = new List<string>();
+            foreach (KeyValuePair<int, int> c in counts)
+            {
+                parts.Add($"{c.Value} to truck {c.Key}");
+            }
+            Debug.Log($"[RR] Sudden death: truck {truck} is out; its {order.Count} customers are dealt out: {string.Join(", ", parts)}");
+        }
 
         private void ClearTruck(int truck, List<(Entity Group, CRrInLine Place)> waiting, string why)
         {

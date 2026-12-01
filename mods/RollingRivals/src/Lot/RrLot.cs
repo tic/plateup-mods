@@ -106,9 +106,6 @@ namespace RollingRivals.Lot
         public LayoutPosition DoorInside;
         public LayoutPosition DoorOutside;
 
-        // Milestone E's 2-tile ready pad: the apron's back row, away from the door.
-        public LayoutPosition[] ReadyPad;
-
         // Milestone D: the first customer-area tile of this truck's line (in front of the window tile) and the step from
         // one place in the line to the next.
         public LayoutPosition LineStart;
@@ -127,15 +124,22 @@ namespace RollingRivals.Lot
         public LayoutPosition[] AisleTiles;
 
         // Milestone F, the truck's shop on its apron: the tiles its night's blueprint letters are delivered to, its reroll
-        // trigger, and the free tile a player stands on to reach two of the letters. Each letter and the trigger has a free
-        // orthogonal neighbour (the apron door tile, ShopStand or the ready pad).
+        // trigger, and the free tiles a player stands on (ShopStand on the apron's front row, BackStand on its back row).
+        // v0.2: five letters, two on the apron's front row and three on the ring (letters only exist at night, when the
+        // ring is free, and are cleared at the start of the day). Each letter has a free orthogonal neighbour in its own
+        // room (the apron door tile, ShopStand, or a free ring tile). The reroll trigger stands on the apron's outer back
+        // corner (playtest 1).
         public LayoutPosition[] ShopTiles;
         public LayoutPosition RerollTile;
         public LayoutPosition ShopStand;
+        public LayoutPosition BackStand;
+        // v0.2: every truck starts with a Blueprint Cabinet and a Research Desk on its apron's back row.
+        public LayoutPosition CabinetTile;
+        public LayoutPosition DeskTile;
 
         // Milestone F, the unpacked starting kit (StartingKits): the four standard appliances on fixed tiles, then the
         // tiles for the dish's own appliances in order (the kitchen's four corners, then two apron tiles). Every one has a
-        // free orthogonal side by day (the aisle, the ready pad; the last apron tile only once the night's letters are
+        // free orthogonal side by day (the aisle, the back stand, the ring; the last apron tile only once the night's letters are
         // gone). KitTiles lists all of them, the four standard tiles first.
         public LayoutPosition DispenserTile;
         public LayoutPosition CounterTile;
@@ -292,8 +296,6 @@ namespace RollingRivals.Lot
                     space.LineColumnOffsets[c] = ((c + 1) / 2) * (c % 2 == 1 ? 1 : -1);
                 }
             }
-            int back = depth + apronDepth - 1;
-            space.ReadyPad = new[] { space.Local(space.MinU, back), space.Local(space.MinU + 1, back) };
             DeriveEconomy(space, standV, depth, apronDepth);
             return space;
         }
@@ -301,7 +303,8 @@ namespace RollingRivals.Lot
         // Milestone F's tiles for a 5-wide truck and apron, in the truck's frame (u along the long side, door column 0;
         // kitchen rows y0 hatch, y1 stand, y2 back; apron rows f front, b back), see docs/GAME_INTERNALS.md "Economy".
         // Drawn for a truck facing the front of the screen (-z, Right = +x); the others are the same turned:
-        //   apron b:    pad    | pad    | reroll | letter  | kit 10
+        //   ring r:     letter | -      | letter | -       | letter   (free ring tiles between them and at both ends)
+        //   apron b:    reroll | cabinet| stand  | desk    | kit 10
         //   apron f:    kit 9  | letter | door   | stand   | letter
         //   kitchen y2: kit 7  | bin    | door   | hob     | kit 8
         //   kitchen y1: aisle  | spawn  | stand  | aisle   | aisle
@@ -317,9 +320,14 @@ namespace RollingRivals.Lot
             LayoutPosition K(int du, int v) => s.Local(Mathf.Clamp(du, s.MinU, s.MaxU), v);
             LayoutPosition A(int du, int v) => s.Local(Mathf.Clamp(du, s.MinU, s.MaxU), v);
             s.AisleTiles = new[] { K(-2, y1), K(-1, y1), K(0, y1), K(1, y1), K(2, y1) };
-            s.ShopTiles = new[] { A(-1, f), A(2, f), A(1, b) };
-            s.RerollTile = A(0, b);
+            // Ring tiles (outside the apron, inside the team's area).
+            LayoutPosition R(int du, int v) => s.Local(du, v);
+            s.ShopTiles = new[] { A(-1, f), A(2, f), R(-2, b + 1), R(0, b + 1), R(2, b + 1) };
+            s.RerollTile = A(s.MinU, b);
             s.ShopStand = A(1, f);
+            s.BackStand = A(0, b);
+            s.CabinetTile = A(-1, b);
+            s.DeskTile = A(1, b);
             s.DispenserTile = K(-1, y0);
             s.CounterTile = K(1, y0);
             s.HobTile = K(1, y2);
@@ -410,7 +418,7 @@ namespace RollingRivals.Lot
             {
                 sb.Append($"\n  truck {t.Index}: facing ({t.Forward.x},{t.Forward.y}), kitchen {t.Truck}, apron {t.Apron}, with ring {t.Outer}, hatch ({t.HatchInside.x},{t.HatchInside.y})"
                     + $" -> window ({t.WindowTile.x},{t.WindowTile.y}), door ({t.DoorInside.x},{t.DoorInside.y}), line from ({t.LineStart.x},{t.LineStart.y}),"
-                    + $" ready pad ({t.ReadyPad[0].x},{t.ReadyPad[0].y})+({t.ReadyPad[1].x},{t.ReadyPad[1].y}), hatch stand ({t.HatchStand.x},{t.HatchStand.y}), spawn ({t.Spawn.x},{t.Spawn.y})");
+                    + $" reroll ({t.RerollTile.x},{t.RerollTile.y}), cabinet ({t.CabinetTile.x},{t.CabinetTile.y}), desk ({t.DeskTile.x},{t.DeskTile.y}), hatch stand ({t.HatchStand.x},{t.HatchStand.y}), spawn ({t.Spawn.x},{t.Spawn.y})");
             }
             return sb.ToString();
         }

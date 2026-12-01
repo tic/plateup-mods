@@ -80,7 +80,7 @@ namespace RollingRivals.Identity
             Rect footprint = Rect.MinMaxRect(truck.Truck.MinX - 0.5f, truck.Truck.MinY - 0.5f, truck.Truck.MaxX + 0.5f, truck.Truck.MaxY + 0.5f);
             Vector3 door = (RrTruckSpace.World(truck.DoorInside) + RrTruckSpace.World(truck.DoorOutside)) / 2f;
             Vector3 tile = TruckSign.For(footprint, truck.HatchFacing, truck.HatchWallMidpoint, door).Bottom.OutsideTile;
-            // Never on the apron (letters, the ready pad): past it, on the ring.
+            // Never on the apron (letters, cabinet, desk): past it, on the ring.
             while (truck.Apron.Contains(new Kitchen.Layouts.LayoutPosition(Mathf.RoundToInt(tile.x), Mathf.RoundToInt(tile.z))))
             {
                 tile.z -= 1f;

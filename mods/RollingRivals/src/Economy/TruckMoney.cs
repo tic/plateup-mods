@@ -196,7 +196,9 @@ namespace RollingRivals.Economy
                         Debug.LogWarning($"[RR] A payment of {popup.Change} at ({at.x:0.0},{at.z:0.0}) is at no truck; not booked");
                         continue;
                     }
-                    float factor = RrHandicap.RewardFactor(EntityManager, truck);
+                    // v0.2: payments are multiplied (RrConfig.PaymentMultiplier, 5): the match is short and automation must
+                    // be affordable.
+                    float factor = RrHandicap.RewardFactor(EntityManager, truck) * RrConfig.PaymentMultiplier;
                     int price = popup.Change;
                     int earned = RrHandicap.Scale(price, factor);
                     int money = TruckMoney.Get(EntityManager, truck) + earned;
@@ -299,6 +301,14 @@ namespace RollingRivals.Economy
                         continue;
                     }
                     int t = RrOwnership.TruckOf(em, lot, e);
+                    if (!LetterOwnerLock.OnlyCrewActing(em, e, t))
+                    {
+                        // v0.2: someone outside the truck's crew is at it: no purchase (LetterOwnerLock).
+                        d.Active = false;
+                        em.SetComponentData(e, d);
+                        Debug.Log($"[RR] Truck {t}'s blueprint purchase refused: someone outside its crew is buying it");
+                        continue;
+                    }
                     Due.Add((e, t));
                     if (t >= 0)
                     {
@@ -381,7 +391,9 @@ namespace RollingRivals.Economy
                 foreach (Entity e in letters)
                 {
                     int truck = RrOwnership.TruckOf(EntityManager, lot, e);
-                    Apply(e, truck >= 0 && EntityManager.GetComponentData<CForSale>(e).Price <= TruckMoney.Get(EntityManager, truck));
+                    // v0.2: only the truck's own crew may buy its letters (LetterOwnerLock).
+                    Apply(e, truck >= 0 && EntityManager.GetComponentData<CForSale>(e).Price <= TruckMoney.Get(EntityManager, truck)
+                        && LetterOwnerLock.OnlyCrewActing(EntityManager, e, truck));
                     if (truck >= 0 && truck < _opened.Length && Has<CApplianceBlueprint>(e) && !Has<CHeldBy>(e))
                     {
                         _opened[truck]++;
@@ -394,7 +406,8 @@ namespace RollingRivals.Economy
                 {
                     int truck = RrOwnership.TruckOf(EntityManager, lot, e);
                     bool unlocked = truck >= 0 && truck < _opened.Length && _opened[truck] > 0;
-                    Apply(e, unlocked && TruckMoney.RerollCost(EntityManager, truck) <= TruckMoney.Get(EntityManager, truck));
+                    Apply(e, unlocked && TruckMoney.RerollCost(EntityManager, truck) <= TruckMoney.Get(EntityManager, truck)
+                        && LetterOwnerLock.OnlyCrewActing(EntityManager, e, truck));
                 }
             }
         }

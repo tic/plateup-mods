@@ -38,8 +38,9 @@ namespace RollingRivals.Lot
             public Vector3 doorInside;
             public Vector3 doorOutside;
             public Vector3 lineStart;
-            public Vector3 readyPad0;
-            public Vector3 readyPad1;
+            public Vector3 cabinet;
+            public Vector3 desk;
+            public Vector3 reroll;
             // Area edges in world axes: kitchen, apron, and the whole team area (truck + apron + ring, where the
             // confinement walls stand).
             public Edges kitchen;
@@ -130,7 +131,7 @@ namespace RollingRivals.Lot
                 int left = t.MinU - ring;
                 int right = t.MaxU + ring;
                 int front = -ring;
-                int apronBack = t.LocalOf(t.ReadyPad[0]).y;
+                int apronBack = t.LocalOf(t.RerollTile).y;
                 int back = apronBack + ring;
                 int mid = t.LocalOf(t.DoorInside).y / 2;
                 int apronFront = t.LocalOf(t.DoorOutside).y;
@@ -154,8 +155,9 @@ namespace RollingRivals.Lot
                     doorInside = W(t.DoorInside),
                     doorOutside = W(t.DoorOutside),
                     lineStart = W(t.LineStart),
-                    readyPad0 = W(t.ReadyPad[0]),
-                    readyPad1 = W(t.ReadyPad[1]),
+                    cabinet = W(t.CabinetTile),
+                    desk = W(t.DeskTile),
+                    reroll = W(t.RerollTile),
                     kitchen = Edge(t.Truck),
                     apron = Edge(t.Apron),
                     outer = Edge(t.Outer),

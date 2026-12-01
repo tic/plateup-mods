@@ -37,7 +37,7 @@ namespace RollingRivals.Economy
             public List<int> letterPrices = new List<int>();
             public List<int> letterAppliances = new List<int>();
             public List<Vector3> letterPositions = new List<Vector3>();
-            // Appliances on tiles that must stay free (the kitchen aisle with hatch stand and spawn, door tiles, ready pad, shop stand).
+            // Appliances on tiles that must stay free (the kitchen aisle with hatch stand and spawn, door tiles, back stand, shop stand).
             public int onReservedFreeTiles;
         }
 
@@ -93,7 +93,7 @@ namespace RollingRivals.Economy
                         }
                     }
                 }
-                foreach (LayoutPosition p in t.AisleTiles.Concat(new[] { t.DoorInside, t.DoorOutside, t.ReadyPad[0], t.ReadyPad[1], t.ShopStand }))
+                foreach (LayoutPosition p in t.AisleTiles.Concat(new[] { t.DoorInside, t.DoorOutside, t.BackStand, t.ShopStand }))
                 {
                     if (TruckTiles.IsOccupied(occupied, p))
                     {

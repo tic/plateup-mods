@@ -41,16 +41,19 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 
 ## Build up your truck between days
 
-- Each day starts with a **timed setup**. Stand on your truck's ready pad to skip ahead once your whole crew is set.
-- Every truck has **its own money**. Your customers pay you, and each night you get your own blueprint letters (and a reroll sign) to spend it on.
-- Every truck starts with a working kit for its dish: a to-go dispenser, counter, hob, bin, and whatever the dish needs.
+- Each day starts with a **timed setup**. Press ready, just like in a normal restaurant, to skip ahead once everyone is set.
+- Every truck has **its own money**, and customers pay well, so you can afford to automate in a short match.
+- Each night your truck gets **five blueprint letters** of its own, with plenty of upgraded appliances among them. Only your crew can open, carry or buy them. The reroll sign on the corner of your apron gets just one coin dearer each time you use it.
+- Every truck starts with a working kit for its dish (a to-go dispenser, counter, hob, bin, and whatever the dish needs) plus a **Blueprint Cabinet** and a **Research Desk**.
+- Food goes out in to-go boxes, and an empty box can go back into its dispenser. There are no plates to wash, so there are no plate blueprints either.
+- Full bin bags go in the **shared dumpster** at the top of the court. Anyone can walk there, and to the other trucks too, if you want to make mischief.
 - Each night a summary shows how every truck did that day.
 
 ![The night summary listing each truck's served, lost and earned](docs/images/night-summary.png)
 
 ## Last truck standing, or sudden death
 
-The match ends when only one truck is left, or after the final day, when the highest reputation wins. A tie for the top goes to **sudden death**: reputation is frozen, customers keep coming, patience shrinks every 30 seconds, and the first truck to lose a customer is out.
+The match ends when only one truck is left, or after the final day, when the highest reputation wins. A tie for the top goes to **sudden death**: reputation is frozen, customers arrive faster and faster (one every second per truck after ten minutes) while patience drains away, and the first truck to lose a customer is out. Its whole line walks over to the trucks still standing.
 
 ![The match results screen: Green Machine wins](docs/images/results.png)
 

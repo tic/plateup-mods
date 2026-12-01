@@ -120,7 +120,8 @@ namespace RollingRivals.Hud
                     Index = i,
                     State = isOut ? 'o' : crew.Count > 0 ? 'r' : 'i',
                     Rep = hidden ? -1 : rep.Value,
-                    Line = RrLines.Length(EntityManager, i),
+                    // v0.2: only customers standing in line or at the window, not those still walking there.
+                    Line = RrLines.Standing(EntityManager, i),
                     Crew = crew.Count,
                     Hue = RrTrucks.Hue(EntityManager, e, i),
                     Name = RrTrucks.Name(EntityManager, e, i),

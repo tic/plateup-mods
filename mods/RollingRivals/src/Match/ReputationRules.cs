@@ -32,9 +32,15 @@ namespace RollingRivals.Match
         public static bool MatchOver(int contestants, int contestantsLeft) =>
             (contestants >= 2 && contestantsLeft <= 1) || (contestants == 1 && contestantsLeft == 0);
 
-        // Sudden death: patience shrinks by a fixed step every StepSeconds of service, never below the minimum.
-        public static float SuddenDeathPatienceScale(float elapsed) =>
-            Mathf.Max(RrConfig.SuddenDeathMinPatience,
-                1f - (RrConfig.SuddenDeathPatienceStep * Mathf.Floor(elapsed / RrConfig.SuddenDeathStepSeconds)));
+        // v0.2 sudden death (user decision 2026-11-30: "the same drop off should apply to patience"): patience falls
+        // linearly from 100% to SuddenDeathMidPatience (50%) over SuddenDeathRampSeconds (5 min), then to
+        // SuddenDeathMinPatience (15%) by twice that (10 min), and stays there, so serving becomes impossible.
+        public static float SuddenDeathPatienceScale(float elapsed)
+        {
+            float ramp = Mathf.Max(1f, RrConfig.SuddenDeathRampSeconds);
+            float mid = RrConfig.SuddenDeathMidPatience;
+            float min = Mathf.Min(mid, RrConfig.SuddenDeathMinPatience);
+            return elapsed < ramp ? Mathf.Lerp(1f, mid, elapsed / ramp) : Mathf.Lerp(mid, min, (elapsed - ramp) / ramp);
+        }
     }
 }

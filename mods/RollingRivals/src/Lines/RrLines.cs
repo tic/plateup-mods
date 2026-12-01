@@ -104,6 +104,31 @@ namespace RollingRivals.Lines
             return inLine + (RrWindow.Customer(em, truck) != Entity.Null ? 1 : 0);
         }
 
+        // v0.2 (playtest 1: "the counter ... should only show the customers actually in line, not those walking to the
+        // line"): what the HUD shows. Customers standing at their place in the line (CRrLine.Standing, as of ManageLines'
+        // last update) plus the window customer once it stands at the window (within a tile of the window tile).
+        public static int Standing(EntityManager em, int truck)
+        {
+            Entity e = RrTrucks.Find(em, truck);
+            int standing = e != Entity.Null && em.HasComponent<CRrLine>(e) ? em.GetComponentData<CRrLine>(e).Standing : 0;
+            Entity window = RrWindow.Customer(em, truck);
+            RrTruckSpace space = RrLot.Host(em)?.Truck(truck);
+            if (window != Entity.Null && space != null && em.HasComponent<CGroupMember>(window))
+            {
+                DynamicBuffer<CGroupMember> members = em.GetBuffer<CGroupMember>(window);
+                if (members.Length > 0 && em.HasComponent<CPosition>(members[0].Customer))
+                {
+                    Vector3 d = em.GetComponentData<CPosition>(members[0].Customer).Position - RrTruckSpace.World(space.WindowTile);
+                    d.y = 0f;
+                    if (d.sqrMagnitude <= 1f)
+                    {
+                        standing++;
+                    }
+                }
+            }
+            return standing;
+        }
+
         // Current line lengths (line + window) of every truck index, counted now, for choosing a truck.
         public static int[] Lengths(EntityManager em)
         {
@@ -266,7 +291,15 @@ namespace RollingRivals.Lines
             CRrCustomer customer = em.GetComponentData<CRrCustomer>(group);
             int from = customer.Truck;
             bool transferredIn = customer.Transfers > 0;
-            int to = ReputationRules.TriesTransfer(customer.Transfers, Roll()) ? ChooseTruck(em, from, Lengths(em)) : -1;
+            // v0.2: in sudden death the loss eliminates the truck, and the customer is the first one dealt out to the
+            // trucks still in (SuddenDeathDeal), with no transfer limit.
+            bool suddenDeath = RrMatchRecord.TryGet(em, out SRrMatch match) && match.SuddenDeath && !match.Ended;
+            int to = suddenDeath ? NextRunning(em, from, from)
+                : ReputationRules.TriesTransfer(customer.Transfers, Roll()) ? ChooseTruck(em, from, Lengths(em)) : -1;
+            if (suddenDeath)
+            {
+                DealNext[from] = to;
+            }
             if (to >= 0)
             {
                 if (atWindow)
@@ -289,6 +322,47 @@ namespace RollingRivals.Lines
             em.AddComponentData(e, new CRrCustomerLostEvent { Truck = from, TransferredIn = transferredIn, MovedTo = to });
             Debug.Log($"[RR] Customer lost at truck {from} ({(atWindow ? "window" : "line")} patience ran out,"
                 + $" {(transferredIn ? "had transferred in" : "first loss")}) -> {(to >= 0 ? $"joins truck {to}'s line" : "leaves the lot")}; customer {group}");
+        }
+
+        // v0.2 sudden death (user decision 2026-11-30): when a truck is eliminated its customers don't leave the lot. The
+        // customer whose loss eliminated it goes to the first truck still running after it (Lose), then ManageLines deals
+        // the rest, window customer first and then the line front to back, round robin over the running trucks, starting
+        // after the one the lost customer went to, so they are spread evenly. Each joins the back of its new line (fresh
+        // window patience when seated) and keeps its tint. If one of those trucks is eliminated later the same happens again:
+        // there is no transfer limit in sudden death. Outside sudden death nothing changes: lost customers transfer at
+        // TransferChance and an eliminated truck's line leaves.
+        public static readonly int[] DealNext = { -1, -1, -1, -1 };
+
+        // The first running truck after `after` (cyclic by index), skipping `exclude`; -1 if none.
+        public static int NextRunning(EntityManager em, int after, int exclude)
+        {
+            for (int k = 1; k <= Lot.RrLot.MaxTrucks; k++)
+            {
+                int t = ((after < 0 ? -1 : after) + k + Lot.RrLot.MaxTrucks) % Lot.RrLot.MaxTrucks;
+                if (t != exclude && RrTrucks.IsRunning(em, t))
+                {
+                    return t;
+                }
+            }
+            return -1;
+        }
+
+        // Moves one customer of an eliminated truck to another truck's line (sudden death). True if it was moved.
+        public static bool MoveTo(EntityManager em, Entity group, int to, bool atWindow, float now)
+        {
+            if (to < 0)
+            {
+                return false;
+            }
+            if (atWindow)
+            {
+                RrWindow.Unseat(em, group);
+            }
+            CRrCustomer customer = em.GetComponentData<CRrCustomer>(group);
+            customer.Transfers++;
+            em.SetComponentData(group, customer);
+            Join(em, group, to, now);
+            return true;
         }
 
         private static void Queries(EntityManager em)

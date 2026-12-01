@@ -40,6 +40,10 @@ namespace RollingRivals.Economy
         public static int DispenserId =>
             GameData.Main.TryGet(AssetReference.Plate, out Item plate) && plate.DedicatedProvider != null ? plate.DedicatedProvider.ID : ApplianceReferences.PlateStack;
 
+        // v0.2: on every truck's apron from the start (TruckKits), though neither is sold in a match (ShopRules rule 6).
+        public const int BlueprintCabinet = -571205127;
+        public const int ResearchDesk = 1139247360;
+
         public static List<KitItem> Standard() => new List<KitItem>
         {
             new KitItem { Appliance = DispenserId },
@@ -234,6 +238,17 @@ namespace RollingRivals.Economy
                     TruckTiles.Occupy(occupied, space.KitTiles[tile], 1);
                     placed++;
                     tile++;
+                }
+                // v0.2 (playtest 1): every truck also starts with a Blueprint Cabinet and a Research Desk on its apron.
+                foreach ((LayoutPosition at, int id) in new[] { (space.CabinetTile, StartingKits.BlueprintCabinet), (space.DeskTile, StartingKits.ResearchDesk) })
+                {
+                    if (TruckTiles.IsOccupied(occupied, at) || !GameData.Main.TryGet(id, out Appliance _))
+                    {
+                        missing.Add(StartingKits.Name(id));
+                        continue;
+                    }
+                    Place(at, new KitItem { Appliance = id }, space);
+                    TruckTiles.Occupy(occupied, at, 1);
                 }
                 Debug.Log($"[RR] Starting kit truck {truck.Index} (dish {(dish != null ? dish.name : truck.Dish.ToString())}): placed {placed} of {kit.Count}: {StartingKits.Describe(kit)}");
                 if (missing.Count > 0)

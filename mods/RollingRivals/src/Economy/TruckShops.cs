@@ -12,19 +12,16 @@ using UnityEngine;
 
 namespace RollingRivals.Economy
 {
-    // Each night each truck still in the match gets its own blueprint letters on its own apron (roadmap "Money and
-    // blueprints": RrConfig.BlueprintsPerTruck, 3), replacing RM CreateShopRequests (skipped in a match,
+    // Each night each truck still in the match gets its own blueprint letters on its own apron and ring (roadmap "Money
+    // and blueprints"; v0.2: RrConfig.BlueprintsPerTruck, 5), replacing RM CreateShopRequests (skipped in a match,
     // EconomyPatches). Same group as vanilla (EndOfDayProgressionGroup), once per night (SRrEconomy.ShopNight): on the
     // night's first frame, and on night 0 as soon as the match exists (vanilla's night-0 first frame comes before it). Not on
-    // a restarted day, and not once the match has ended (the results night). For each letter it makes vanilla's own
-    // request, CNewShop with FixedLocation on one of the truck's shop tiles (another free tile of its area if that one is
-    // taken), and vanilla HandleNewShop (not patched) picks the appliance from the shop options (RrShopFilter has taken
-    // out what RR removes) and prices it as vanilla (PurchaseCost); HandleNewShop drops a request no option matches
-    // without a word, so CountDeliveredLetters reports what really arrived. Requests are made round-robin across trucks;
-    // HandleNewShop offers each appliance once per pass (TmpOffered), so no two trucks get the same appliance on the same
-    // night (coordinator decision 6). Staples: vanilla's share of staple letters (StapleCount / TotalShopCount, 4 of 5
-    // early), applied to each truck's letters (2 of 3 early, fewer later), no more than there are staple options.
-    // Vanilla's every-fifth-night decoration shop is not made: decor is out of the mode.
+    // a restarted day, and not once the match has ended (the results night). Since v0.2 RR picks each letter itself
+    // (TruckShopPicker: per-truck pool, upgraded letters at RrConfig.UpgradeChance, duplicates allowed) and makes it as
+    // vanilla does (PostHelpers.CreateBlueprintLetter, vanilla price) on one of the truck's shop tiles (another free tile
+    // of its area if that one is taken), tagged CRrOwned with its truck: only that truck's crew may open, carry or buy it
+    // (LetterOwnerLock). Letters are made round-robin across trucks. Vanilla's every-fifth-night decoration shop is not
+    // made: decor is out of the mode.
     [UpdateInGroup(typeof(EndOfDayProgressionGroup))]
     [UpdateAfter(typeof(CreateShopRequests))]
     [UpdateBefore(typeof(HandleNewShop))]
@@ -37,13 +34,7 @@ namespace RollingRivals.Economy
         public static int Night;
         public static int MatchId;
 
-        private EntityQuery _options;
-
-        protected override void Initialise()
-        {
-            base.Initialise();
-            _options = GetEntityQuery(typeof(CShopBuilderOption));
-        }
+        private int _poolMatch = -1;
 
         protected override void OnUpdate()
         {
@@ -69,33 +60,25 @@ namespace RollingRivals.Economy
             Night = day + 1;
             MatchId = match.MatchId;
             int perTruck = RrConfig.BlueprintsPerTruck;
-            int stapleOptions = 0;
-            using (NativeArray<CShopBuilderOption> options = _options.ToComponentDataArray<CShopBuilderOption>(Allocator.Temp))
+            if (_poolMatch != match.MatchId)
             {
-                foreach (CShopBuilderOption o in options)
-                {
-                    if (o.TakesStapleSlot)
-                    {
-                        stapleOptions++;
-                    }
-                }
+                TruckShopPicker.Forget();
+                _poolMatch = match.MatchId;
             }
-            int staples = Mathf.Clamp(Mathf.RoundToInt((float)DifficultyHelpers.StapleCount(day) * perTruck / Mathf.Max(1, DifficultyHelpers.TotalShopCount(day))), 0, perTruck);
             Dictionary<LayoutPosition, int> occupied = TruckTiles.Occupancy(EntityManager);
-            var trucks = new List<RrTruckSpace>();
+            var trucks = new List<(RrTruckSpace Space, int Dish)>();
             foreach (RrTruckSpace t in lot.Trucks)
             {
                 Entity e = RrTrucks.Find(EntityManager, t.Index);
                 if (e != Entity.Null && !RrTrucks.IsEliminated(EntityManager, e))
                 {
-                    trucks.Add(t);
+                    trucks.Add((t, EntityManager.GetComponentData<CRrTruck>(e).Dish));
                 }
             }
             var placed = new Dictionary<int, List<string>>();
-            int staplesLeft = stapleOptions;
             for (int k = 0; k < perTruck; k++)
             {
-                foreach (RrTruckSpace t in trucks)
+                foreach ((RrTruckSpace t, int dish) in trucks)
                 {
                     LayoutPosition? tile = k < t.ShopTiles.Length && !TruckTiles.IsOccupied(occupied, t.ShopTiles[k])
                         ? t.ShopTiles[k]
@@ -105,37 +88,32 @@ namespace RollingRivals.Economy
                         Debug.LogWarning($"[RR] Truck {t.Index} has no free tile for blueprint letter {k + 1}");
                         continue;
                     }
-                    TruckTiles.Occupy(occupied, tile.Value, 1);
-                    bool staple = k < staples && staplesLeft > 0;
-                    if (staple)
+                    int appliance = TruckShopPicker.Pick(dish, out bool upgraded);
+                    if (appliance == 0)
                     {
-                        staplesLeft--;
+                        Debug.LogWarning($"[RR] Truck {t.Index} has an empty blueprint pool; letter {k + 1} not made");
+                        continue;
                     }
-                    Entity request = EntityManager.CreateEntity(typeof(CNewShop));
-                    EntityManager.SetComponentData(request, new CNewShop
-                    {
-                        Tags = staple ? ShoppingTags.Basic : ShoppingTagsExtensions.DefaultShoppingTag,
-                        FixedLocation = true,
-                        Location = RrTruckSpace.World(tile.Value),
-                    });
+                    TruckTiles.Occupy(occupied, tile.Value, 1);
+                    TruckShopPicker.CreateLetter(EntityManager, RrTruckSpace.World(tile.Value), t.Index, appliance);
                     Requested[t.Index]++;
                     RequestedTiles[tile.Value] = t.Index;
                     if (!placed.TryGetValue(t.Index, out List<string> at))
                     {
                         placed[t.Index] = at = new List<string>();
                     }
-                    at.Add($"({tile.Value.x},{tile.Value.y}){(staple ? " staple" : "")}");
+                    at.Add($"{StartingKits.Name(appliance)}{(upgraded ? " (upgraded)" : "")} at ({tile.Value.x},{tile.Value.y})");
                 }
             }
             foreach (KeyValuePair<int, List<string>> p in placed)
             {
-                Debug.Log($"[RR] Shop for night {day}: truck {p.Key}: {p.Value.Count} letter requests at {string.Join(", ", p.Value)}");
+                Debug.Log($"[RR] Shop for night {day}: truck {p.Key}: {p.Value.Count} letters: {string.Join(", ", p.Value)}");
             }
         }
     }
 
-    // Reports the letters each truck really got for the night, once vanilla HandleNewShop has handled every request (no
-    // CNewShop left): HandleNewShop silently drops a request no shop option matches. Counts only blueprint letters on the
+    // Reports the letters each truck really got for the night, once no CNewShop request is left (since v0.2 RR makes its
+    // letters directly; a truck with an empty pool gets fewer). Counts only blueprint letters on the
     // tiles RR asked for (not, say, vanilla's free starting letter, which DropVanillaParcels removes a moment later).
     // Logs the count per truck, and a warning for a truck that got fewer than it asked for.
     [UpdateInGroup(typeof(EndOfDayProgressionGroup))]
@@ -316,8 +294,8 @@ namespace RollingRivals.Economy
     // completes (CTakesDuration active, no time left: KM UpdateTakesDuration makes that last one frame) and its truck can
     // pay (ShopAffordability already stops the hold otherwise, and while the truck has no opened blueprint), each of the
     // truck's unbought blueprints standing in its area is replaced in place by an opened one, as HandleShopReroll does:
-    // destroyed, and a CNewShop at its position (FixedLocation, StartOpen) for vanilla HandleNewShop. Only if at least one
-    // is replaced, the truck pays its CRrRerollCost and the cost goes up by DifficultyHelpers.IncreasedRerollCost (+10,
+    // destroyed, and an opened letter from TruckShopPicker at its position (v0.2). Only if at least one is replaced, the
+    // truck pays its CRrRerollCost and the cost goes up by RrConfig.RerollCostStep (v0.2: +1, was vanilla's +10;
     // never reset). Not replaced: blueprints a player is carrying (vanilla HandleShopReroll replaces those too, at a post
     // tile: a deliberate deviation, there is no post tile for one truck), and a blueprint whose purchase hold completed this
     // frame: RM PurchaseAfterDuration only turns it into the bought appliance at the end of the frame (ECB.End), and this
@@ -375,19 +353,18 @@ namespace RollingRivals.Economy
                     continue;
                 }
                 TruckMoney.Set(EntityManager, truck, money - cost);
-                TruckMoney.SetRerollCost(EntityManager, truck, DifficultyHelpers.IncreasedRerollCost(cost));
+                TruckMoney.SetRerollCost(EntityManager, truck, cost + RrConfig.RerollCostStep);
+                Entity truckEntity = RrTrucks.Find(EntityManager, truck);
+                int dish = truckEntity != Entity.Null ? EntityManager.GetComponentData<CRrTruck>(truckEntity).Dish : 0;
                 foreach (Entity letter in _replace)
                 {
                     Vector3 pos = EntityManager.GetComponentData<CPosition>(letter).Position;
                     ShopLetters.Destroy(EntityManager, TileManager, letter);
-                    Entity request = EntityManager.CreateEntity(typeof(CNewShop));
-                    EntityManager.SetComponentData(request, new CNewShop
+                    int appliance = TruckShopPicker.Pick(dish, out _);
+                    if (appliance != 0)
                     {
-                        Tags = ShoppingTagsExtensions.DefaultShoppingTag,
-                        FixedLocation = true,
-                        Location = pos,
-                        StartOpen = true,
-                    });
+                        TruckShopPicker.CreateOpenedLetter(EntityManager, pos, truck, appliance);
+                    }
                 }
                 Debug.Log($"[RR] Truck {truck} rerolled its shop for {cost} ({_replace.Count} letters replaced); next reroll {TruckMoney.RerollCost(EntityManager, truck)};"
                     + $" money {money - cost}");
@@ -445,7 +422,7 @@ namespace RollingRivals.Economy
 
     // Letters not bought are gone when the day starts (roadmap "Money and blueprints"): every blueprint letter, closed
     // (CLetterBlueprint) or opened and still for sale (CApplianceBlueprint), carried ones included (the carrier's hands
-    // are emptied), on the first frame of each day. Vanilla only clears the ones on the sidewalk, by its sidewalk rule.
+    // are emptied), on the first frame of each day. Not one standing on an appliance (v0.2: the Research Desk). Vanilla only clears the ones on the sidewalk, by its sidewalk rule.
     public class ClearUnboughtLetters : StartOfDaySystem, IModSystem
     {
         private EntityQuery _letters;
@@ -471,6 +448,11 @@ namespace RollingRivals.Economy
             using NativeArray<Entity> letters = _letters.ToEntityArray(Allocator.Temp);
             foreach (Entity letter in letters)
             {
+                // v0.2: a blueprint on an appliance (the truck's Research Desk) is kept, as in vanilla.
+                if (Has<CHeldBy>(letter) && !Has<CPlayer>(GetComponent<CHeldBy>(letter).Holder))
+                {
+                    continue;
+                }
                 int truck = RrOwnership.TruckOf(EntityManager, lot, letter);
                 names.Add(StartingKits.Name(ShopLetters.Appliance(EntityManager, letter)));
                 counts.TryGetValue(truck, out int n);

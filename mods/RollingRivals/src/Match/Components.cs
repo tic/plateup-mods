@@ -77,7 +77,7 @@ namespace RollingRivals.Match
         public float Remaining;
         // The day the phase belongs to: the day being set up or served, or the day that just ended (banner).
         public int Day;
-        // Bit i set: truck i's whole live crew stands on its ready pad (UpdateReadyPads).
+        // Bit i set: truck i is ready (v0.2: every player has pressed ready in vanilla's ready view, RrReadyUp).
         public int ReadyMask;
         // Bit i set: truck i is taking part (running contestant) and must be ready for an early countdown.
         public int NeededMask;
@@ -188,12 +188,6 @@ namespace RollingRivals.Match
         // The night whose blueprint letters have been delivered, as SDay + 1 (0: none yet), so each night gets its shop once,
         // night 0 included (CreateTruckShopRequests).
         public int ShopNight;
-    }
-
-    // On a ready-pad entity (with vanilla CGroupSelector and a GroupSelector view): the truck whose crew readies on it.
-    public struct CRrReadyPad : IComponentData, IModComponent
-    {
-        public int Truck;
     }
 
     public enum RrSpectateReason
@@ -342,6 +336,9 @@ namespace RollingRivals.Match
         public float BarRemaining;
         public bool BarRunning;
         public int Length;
+        // v0.2: of Length, the customers standing at their place (CRrInLine.Arrived), not still walking to the line: what
+        // the HUD counts (playtest 1).
+        public int Standing;
         public int NextSeq;
         public int CountedDay;
         public int ServedToday;

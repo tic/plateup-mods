@@ -69,7 +69,7 @@ namespace RollingRivals.Lobby
             ParkingLotLayout.WorldRect(plan, out Vector3 min, out Vector3 max);
             Debug.Log($"[RR] Parking lot view built ({plan.Left + plan.RightExtent + 1}x{plan.Depth} at ({plan.Origin.x},{plan.Origin.y})"
                 + $" facing ({plan.Forward.x},{plan.Forward.y}), world x {min.x}..{max.x}, z {min.z}..{max.z}, fence layer {fenceLayer},"
-                + $" {fenceEdges} fence edges, {gapWalls} wall pieces removed for the {plan.GapTo - plan.GapFrom + 1}-tile opening; foliage: {foliage})");
+                + $" {fenceEdges} fence edges ({GateTilesBuilt} of them the gate), {gapWalls} wall pieces removed for the {plan.GapTo - plan.GapFrom + 1}-tile opening; foliage: {foliage})");
             if (gapWalls == 0)
             {
                 Debug.LogWarning("[RR] Parking lot: no layout wall pieces found between the loading bay and the lot; the opening may still be blocked");
@@ -117,8 +117,8 @@ namespace RollingRivals.Lobby
         }
 
         // Vanilla decoration appliances (KitchenLib ApplianceReferences.Tree / .Bush) used as visual props when present.
-        private const int TreeApplianceId = 532701855;
-        private const int BushApplianceId = -2135829561;
+        internal const int TreeApplianceId = 532701855;
+        internal const int BushApplianceId = -2135829561;
 
         // Decorative planting beyond the far fence: a grass strip FoliageDepth tiles deep along the lot's whole far
         // side, with trees and bushes. Outside the fence, so not walkable; no colliders. Uses the vanilla Tree/Bush
@@ -192,7 +192,7 @@ namespace RollingRivals.Lobby
                 + $" bush prefab {(bushPrefab != null ? "found" : "missing")}), grass material {grassMat?.name}";
         }
 
-        private static float Hash(int i)
+        internal static float Hash(int i)
         {
             uint h = (uint)i * 2654435761u;
             h ^= h >> 13;
@@ -200,7 +200,7 @@ namespace RollingRivals.Lobby
             return (h & 0xFFFF) / 65535f;
         }
 
-        private static Material Tinted(Material source, Color color, string name)
+        internal static Material Tinted(Material source, Color color, string name)
         {
             Material m = source != null ? new Material(source) : new Material(Shader.Find("Standard"));
             m.name = name;
@@ -212,7 +212,7 @@ namespace RollingRivals.Lobby
             return m;
         }
 
-        private static GameObject AppliancePrefab(int id)
+        internal static GameObject AppliancePrefab(int id)
         {
             KitchenData.GameData data = KitchenData.GameData.Main;
             return data != null && data.TryGet(id, out KitchenData.Appliance appliance) ? appliance.Prefab : null;
@@ -220,7 +220,7 @@ namespace RollingRivals.Lobby
 
         // Clones an appliance prefab as a pure visual: built under the inactive prefab container so no Awake runs,
         // every behaviour and collider removed, then moved into place and activated.
-        private static bool Prop(GameObject prefab, Transform parent, Vector3 localPos, Quaternion rot, float scale)
+        internal static bool Prop(GameObject prefab, Transform parent, Vector3 localPos, Quaternion rot, float scale)
         {
             GameObject go = null;
             try
@@ -355,9 +355,27 @@ namespace RollingRivals.Lobby
                 layer = layer < 0 ? 0 : layer;
             }
 
+            // v0.2 (playtest 1, lore): a closed double gate in the far fence behind the parked trucks, so they have a way
+            // out. Purely visual: the gate edges keep their colliders.
+            var gate = new HashSet<Vector2Int>();
+            int gateMid = (plan.RightExtent - plan.Left) / 2;
+            for (int a = gateMid - (GateTiles / 2) + 1; a <= gateMid + (GateTiles / 2); a++)
+            {
+                Vector3 p = plan.World(a, plan.Depth - 0.5f, 0f);
+                gate.Add(new Vector2Int(Mathf.RoundToInt(p.x * 2f), Mathf.RoundToInt(p.z * 2f)));
+            }
+            GateTilesBuilt = 0;
             foreach ((Vector3 mid, Vector3 along) in edges)
             {
-                Panel(batch, mid, along, posts);
+                if (gate.Contains(new Vector2Int(Mathf.RoundToInt(mid.x * 2f), Mathf.RoundToInt(mid.z * 2f))))
+                {
+                    GatePanel(batch, mid, along, posts);
+                    GateTilesBuilt++;
+                }
+                else
+                {
+                    Panel(batch, mid, along, posts);
+                }
                 var blocker = new GameObject("Fence collider");
                 blocker.layer = layer;
                 blocker.transform.SetParent(root, false);
@@ -367,6 +385,36 @@ namespace RollingRivals.Lobby
             }
             fenceEdges = edges.Count;
             return layer;
+        }
+
+        private const int GateTiles = 6;
+
+        // Far-fence tiles drawn as the gate in the last build (test hook and log).
+        public static int GateTilesBuilt { get; private set; }
+
+        // One tile of the closed gate: heavy posts, a top, middle and bottom rail, vertical bars and a diagonal brace.
+        private static void GatePanel(MeshBatch batch, Vector3 mid, Vector3 along, HashSet<Vector2Int> posts)
+        {
+            Quaternion railRotation = Quaternion.LookRotation(along, Vector3.up);
+            foreach (float end in new[] { -0.5f, 0.5f })
+            {
+                Vector3 p = mid + (along * end);
+                if (posts.Add(new Vector2Int(Mathf.RoundToInt(p.x * 2f), Mathf.RoundToInt(p.z * 2f))))
+                {
+                    batch.Cylinder(p + new Vector3(0f, (FenceHeight + 0.25f) / 2f, 0f), Quaternion.identity, new Vector3(0.1f, (FenceHeight + 0.25f) / 2f, 0.1f));
+                }
+            }
+            foreach (float y in new[] { 0.08f, FenceHeight / 2f, FenceHeight + 0.05f })
+            {
+                batch.Cube(mid + new Vector3(0f, y, 0f), railRotation, new Vector3(0.06f, 0.06f, 1f));
+            }
+            for (float u = -0.4f; u <= 0.41f; u += 0.16f)
+            {
+                batch.Cube(mid + (along * u) + new Vector3(0f, (FenceHeight + 0.05f) / 2f, 0f), Quaternion.identity, new Vector3(0.03f, FenceHeight, 0.03f));
+            }
+            Vector3 b1 = mid + (along * -0.45f) + new Vector3(0f, 0.1f, 0f);
+            Vector3 b2 = mid + (along * 0.45f) + new Vector3(0f, FenceHeight, 0f);
+            batch.Cube((b1 + b2) / 2f, Quaternion.LookRotation(b2 - b1, Vector3.up), new Vector3(0.05f, 0.05f, (b2 - b1).magnitude));
         }
 
         // One tile-wide chain-link panel: posts, top and bottom rails, and a diamond mesh of thin wires.

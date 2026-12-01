@@ -323,3 +323,14 @@ Added mid-round when the research came back.
 - Build only through `build.sh` (Docker). Don't run toolchains on the host.
 - Read `Player.log` first when a bug is reported. RR logs with the `[RR]` prefix.
 - Commit only when the user asks.
+
+## v0.2 session (2026-11-30, after the first playtest)
+
+The result is [ROADMAP_v0.2.md](ROADMAP_v0.2.md). The user accepted the recommendations unless noted below.
+
+- **Sudden-death spawns.** The proposed linear-then-exponential curve was turned down for something simpler: linear to one customer every 5 s at minute 5, then to every 1 s at minute 10, then held.
+- **Sudden-death patience.** The user wants patience to drop on the same schedule (100% → 50% → 15%), so that serving eventually becomes impossible and the mode forces a loss. The 30-second step is dropped.
+- **Shop pool.** No plate items, and only the plain Sink kept (there are no plates to wash). The to-go container stack is added to the pool. Duplicate letters are allowed.
+- **Readying.** It uses vanilla's real flow: press ready, get a checkmark; when everyone is ready the meter fills, then 3-2-1. Vanilla's flow is a press, not a hold.
+- **Reroll.** +1 per reroll; the cost never resets during a match.
+- **Angry customers in sudden death.** The user replaced "100% transfer" with redistribution on elimination: the eliminated truck's whole line is dealt round robin to the remaining trucks, and this repeats on each later elimination. It applies **only in sudden death**. Normal days keep the 35% transfer and the line-leaves-on-elimination rule.

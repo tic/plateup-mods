@@ -69,13 +69,14 @@ namespace RollingRivals.ToGo
                 return;
             }
             var plates = new List<GameObject>();
+            bool byName = false;
             if (want)
             {
                 if (data.ItemID == AssetReference.Plate)
                 {
                     plates.Add(container);
                 }
-                else if (data.Components.Contains(AssetReference.Plate))
+                else if (data.Components.Contains(AssetReference.Plate) || IsServedDish(data.ItemID))
                 {
                     foreach (ItemGroupView group in container.GetComponentsInChildren<ItemGroupView>(true))
                     {
@@ -99,6 +100,18 @@ namespace RollingRivals.ToGo
                             }
                         }
                     }
+                    // Playtest 1 (v0.2-C): some plated dishes (steak, toast) still showed a plate. Their prefab draws the
+                    // plate as a fixed child, not as an ItemGroupView component group, so nothing above finds it. Fall back
+                    // to the children named like a plate.
+                    if (plates.Count == 0)
+                    {
+                        byName = true;
+                        FindPlatesByName(container.transform, plates);
+                        if (plates.Count == 0 && UnmatchedLogged.Add(data.ItemID))
+                        {
+                            Debug.Log($"[RR] To-go box art: no plate found in item {data.ItemID} ({container.name}): {Hierarchy(container.transform)}");
+                        }
+                    }
                 }
             }
             foreach (ToGoTray tray in container.GetComponentsInChildren<ToGoTray>(true))
@@ -111,6 +124,7 @@ namespace RollingRivals.ToGo
             foreach (GameObject plate in plates)
             {
                 ToGoTray tray = plate.GetComponent<ToGoTray>() ?? plate.AddComponent<ToGoTray>();
+                tray.OnlyPlateNamed = byName;
                 if (tray.Apply())
                 {
                     Trays++;
@@ -120,6 +134,60 @@ namespace RollingRivals.ToGo
             {
                 view.gameObject.AddComponent<ToGoMark>();
             }
+        }
+
+        private static readonly HashSet<int> UnmatchedLogged = new HashSet<int>();
+        private static readonly Dictionary<int, bool> ServedDish = new Dictionary<int, bool>();
+
+        // v0.2-C (MechChef rr-v02-togo): "Steak - Plated" and "Breakfast - Plated" don't list the Plate among their
+        // components, though their prefab draws one. A served dish is also an item that left dirty servingware before
+        // the match cleared DirtiesTo (ApplyToGoServingware, host), or, on any machine, one whose name says Plated.
+        private static bool IsServedDish(int itemId)
+        {
+            if (ApplyToGoServingware.WasDirtying(itemId))
+            {
+                return true;
+            }
+            if (!ServedDish.TryGetValue(itemId, out bool served))
+            {
+                served = GameData.Main.TryGet(itemId, out KitchenData.Item item) && item.name.IndexOf("Plated", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                ServedDish[itemId] = served;
+            }
+            return served;
+        }
+
+        // The outermost children whose name says plate (e.g. "Plate", "Plate (1)", "Steak Plate") and that draw something.
+        // RR's own trays are skipped.
+        private static void FindPlatesByName(Transform root, List<GameObject> plates)
+        {
+            foreach (Transform child in root)
+            {
+                if (child.GetComponent<ToGoTray>() == null && child.name.IndexOf("plate", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    && !child.name.StartsWith("RR ", System.StringComparison.Ordinal) && child.GetComponentInChildren<Renderer>(true) != null)
+                {
+                    plates.Add(child.gameObject);
+                    continue;
+                }
+                if (child.GetComponent<ToGoTray>() != null)
+                {
+                    plates.Add(child.gameObject);
+                    continue;
+                }
+                FindPlatesByName(child, plates);
+            }
+        }
+
+        private static string Hierarchy(Transform root)
+        {
+            var names = new List<string>();
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != root && t.GetComponent<Renderer>() != null)
+                {
+                    names.Add(t.name);
+                }
+            }
+            return string.Join(", ", names);
         }
 
         public static void Appliance(ApplianceView view, ApplianceView.ViewData data)
@@ -216,6 +284,10 @@ namespace RollingRivals.ToGo
         private readonly List<Renderer> _hidden = new List<Renderer>();
         private GameObject _tray;
 
+        // Found by name (ToGoBoxArt.FindPlatesByName): the food may be a child of the plate, so only renderers on
+        // plate-named objects are hidden.
+        public bool OnlyPlateNamed { get; set; }
+
         public bool Apply()
         {
             if (_tray != null && _tray.activeSelf)
@@ -244,7 +316,8 @@ namespace RollingRivals.ToGo
             _hidden.Clear();
             foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
             {
-                if (r.enabled && !r.transform.IsChildOf(_tray.transform))
+                if (r.enabled && !r.transform.IsChildOf(_tray.transform)
+                    && (!OnlyPlateNamed || r.name.IndexOf("plate", System.StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     r.enabled = false;
                     _hidden.Add(r);

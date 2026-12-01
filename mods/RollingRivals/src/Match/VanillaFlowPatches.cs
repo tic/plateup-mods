@@ -10,8 +10,9 @@ namespace RollingRivals.Match
     // Vanilla's own day flow, switched off in an RR match (host; every prefix early-outs outside a match). RrMatchFlow
     // runs the day instead. Each was checked in the decompile:
     //  - StartNewDay.OnUpdate: starts the day on hold-to-ready and autosaves the morning (Persistence.FullWorld.Save).
-    //  - CreateStartDayWarning.OnUpdate: creates SStartDayWarnings, the hold-to-ready view (ViewType.StartDayMessage) and
-    //    its input capture. Without it ManageStartDayWarnings and ResetTableWarning don't run (RequireSingletonForUpdate).
+    //  - CreateStartDayWarning.OnUpdate: creates SStartDayWarnings, the ready view (ViewType.StartDayMessage) and its input
+    //    capture. Since v0.2 RrReadyUp makes the same entity itself during setup only.
+    //  - ManageStartDayWarnings.OnUpdate (v0.2): its warnings are replaced by RrReadyUp's PlayersNotReady.
     //  - CreatePracticeTrigger.OnUpdate: the practice-mode sign on the street (AssetReference.PracticeModeTrigger).
     //  - StartPracticeMode.OnUpdate: the trigger's interaction and the pause menu's request (PlayerManager.HandleRequest,
     //    GameStateRequest.StartPractice, sets CRequestPracticeMode). With no SStartDayWarnings vanilla would log "Has No
@@ -33,6 +34,15 @@ namespace RollingRivals.Match
     public static class SkipStartDayWarnings
     {
         public static bool Prefix(CreateStartDayWarning __instance) => !RRFeatures.IsMatch(__instance.EntityManager);
+    }
+
+    // v0.2: RrReadyUp keeps vanilla's ready view during setup, with only the PlayersNotReady warning. Vanilla
+    // ManageStartDayWarnings would add table, post and popup warnings, which mean nothing in a match and would hide the
+    // ready prompt (StartDayWarningView only takes ready presses while the primary warning is PlayersNotReady or Ready).
+    [HarmonyPatch(typeof(ManageStartDayWarnings), "OnUpdate")]
+    public static class SkipManageStartDayWarnings
+    {
+        public static bool Prefix(ManageStartDayWarnings __instance) => !RRFeatures.IsMatch(__instance.EntityManager);
     }
 
     [HarmonyPatch(typeof(CreatePracticeTrigger), "OnUpdate")]

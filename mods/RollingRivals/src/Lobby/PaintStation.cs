@@ -20,7 +20,7 @@ namespace RollingRivals.Lobby
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Truck Paint")
-                .SetDescription("Interact to change this truck's stripe colour; grab to go back")
+                .SetDescription("Changes your truck's colour")
                 .SetSections(new List<Appliance.Section>())
                 .SetTags(new List<string>())),
         };

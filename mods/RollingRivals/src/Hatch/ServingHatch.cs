@@ -33,13 +33,13 @@ namespace RollingRivals.Hatch
         {
             (Locale.English, LocalisationBuilder.NewBuilder<ApplianceInfo>()
                 .SetName("Serving Hatch")
-                .SetDescription("Put the order here for the customer at the window")
+                .SetDescription("Serves the customer at the window")
                 .SetSections(new List<Appliance.Section>
                 {
                     new Appliance.Section
                     {
                         Title = "To Go",
-                        Description = "The customer at the window takes their food from here and leaves at once",
+                        Description = "Customers take their order and leave at once",
                     },
                 })
                 .SetTags(new List<string>())),

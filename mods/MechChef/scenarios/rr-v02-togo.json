@@ -1,0 +1,52 @@
+{
+  "name": "rr-v02-togo",
+  "description": "RR v0.2-C serving fixes (2 trucks: truck 0 Steak crewed by player 0, a dummy; truck 1 Breakfast crewed by player 1, local). Every plated dish is drawn in a to-go tray: a plated steak and a plated breakfast (toast) made in hand get trays and no 'no plate found' log line. Dispensers sit one short of full and take returns. An empty to-go box goes back into its dispenser (the player's hands empty, the dispenser count goes back up); a box holding food does not.",
+  "mods": [ "RollingRivals" ],
+  "prefs": {
+    "tic.rollingrivals": { "match": true },
+    "tic.rollingrivals.config": {
+      "truckCount": 2, "devDishTruck0": -959076098, "devDishTruck1": -2075899,
+      "devSetupSeconds": 900, "baseCustomersPerTruck": 0
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 1 joins (local)", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (RR dev match)", "cmd": "start_run", "seed": "rrtogo2", "dish": "Salad", "timeout": 120 },
+    { "name": "to-go serving on", "cmd": "wait_log", "match": "\\[RR\\] To-go serving on", "timeout": 30 },
+    { "name": "both players crewed", "cmd": "wait_entities", "all": [ "CPlayer", "CRrCrew" ], "min": 2, "timeout": 30 },
+    { "name": "lot geometry", "cmd": "call", "type": "RollingRivals.Lot.RrLotReport", "method": "Host", "save": "geo" },
+    { "name": "let the kits arrive", "cmd": "wait_seconds", "seconds": 4, "timeout": 10 },
+
+    { "name": "dispensers one short of full, returns allowed", "cmd": "call", "type": "RollingRivals.Match.V02TestHooks", "method": "Dispensers", "save": "disp0",
+      "expect": [ { "path": "count", "op": ">=", "value": 2 }, { "path": "[0].preventReturns", "op": "==", "value": false }, { "path": "[1].preventReturns", "op": "==", "value": false } ] },
+
+    { "name": "start day 1 (at night grab picks appliances up)", "cmd": "start_day", "timeout": 30 },
+    { "name": "day settles", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "P0 takes a box from truck 0's dispenser", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ], "button": "grab", "expect": [ { "path": "held.id", "op": "==", "value": 793377380 } ] },
+    { "name": "settle (top-up)", "cmd": "wait_frames", "n": 10 },
+    { "name": "P0 puts the empty box back", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ], "button": "grab", "expect": [ { "path": "held", "op": "missing" } ] },
+    { "name": "settle (return)", "cmd": "wait_frames", "n": 10 },
+    { "name": "dispensers still stocked and taking returns", "cmd": "call", "type": "RollingRivals.Match.V02TestHooks", "method": "Dispensers",
+      "expect": [ { "path": "[0].preventReturns", "op": "==", "value": false } ] },
+
+    { "name": "P0 holds a plated steak", "cmd": "create_item", "item": "Steak - Plated", "player": 0, "replace": true },
+    { "name": "P0 tries to put the steak into the dispenser", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[0].dispenserTile.x", "$geo.trucks[0].dispenserTile.z" ], "button": "grab", "allowFail": true },
+    { "name": "the plated steak is not taken by the dispenser", "cmd": "dump", "what": "entities", "all": [ "CItem", "CHeldBy" ], "expect": [ { "path": "count", "op": ">=", "value": 1 } ] },
+    { "name": "P1 holds a plated breakfast (toast)", "cmd": "create_item", "item": "Breakfast - Plated", "player": 1, "replace": true },
+    { "name": "let the item views update", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "trays drawn on this machine", "cmd": "call", "type": "RollingRivals.Identity.IdentityTestHooks", "method": "ToGo",
+      "expect": [ { "path": "clientMatch", "op": "==", "value": true }, { "path": "traysApplied", "op": ">=", "value": 2 } ] },
+    { "name": "no plated item without a plate part", "cmd": "log", "since": "$mark0.mark", "match": "\\[RR\\] To-go box art: no plate found", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "screenshot (steak and breakfast in trays)", "cmd": "screenshot", "file": "v02-togo-trays", "timeout": 20 },
+
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore baseCustomersPerTruck", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 5, "always": true },
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck1", "value": 0, "always": true }
+  ]
+}

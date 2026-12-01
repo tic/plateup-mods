@@ -13,6 +13,10 @@ namespace RollingRivals.Lot
     // spawn tile, in setup and in service. That covers spawning (vanilla MovePlayersToStartRestaurant and
     // MoveUnplacedPlayers put everyone at the front door, in the customer area), reloads and reconnects.
     //
+    // v0.2 (playtest 1, the shared dumpster): players may leave their area (RrConfig.ConfinePlayers, off by default), so
+    // they can reach the dumpster and, for now, other trucks. Then only a player entity that has never stood in its own
+    // area yet is put there (spawning, reconnects); after that it walks freely.
+    //
     // Player movement is client-authoritative: each client moves its own players (PlayerView, PlayerWalkingComponent's
     // Rigidbody) and sends the position up (PlayerView.ResponseData); UpdatePlayerView copies it into CPosition unless
     // the host set CPosition.ForceSnap, which UpdateViewPositions then sends down as a forced position. So this system can
@@ -28,6 +32,8 @@ namespace RollingRivals.Lot
         // Last snap-back log time per CPlayer.ID while a player stays outside (player entities get new IDs at every save, so
         // keying by Entity grew without bound). Cleared when the player is back inside, so every excursion is logged.
         private readonly Dictionary<int, float> _lastLog = new Dictionary<int, float>();
+        private readonly HashSet<Entity> _placed = new HashSet<Entity>();
+        private int _placedMatch = -1;
         private EntityQuery _players;
 
         protected override void Initialise()
@@ -52,9 +58,19 @@ namespace RollingRivals.Lot
             {
                 return;
             }
+            if (_placedMatch != match.MatchId)
+            {
+                _placedMatch = match.MatchId;
+                _placed.Clear();
+            }
+            bool confine = RrConfig.ConfinePlayers;
             using NativeArray<Entity> players = _players.ToEntityArray(Allocator.Temp);
             foreach (Entity e in players)
             {
+                if (!confine && _placed.Contains(e))
+                {
+                    continue;
+                }
                 CRrCrew crew = EntityManager.GetComponentData<CRrCrew>(e);
                 RrTruckSpace space = crew.MatchId == match.MatchId ? lot.Truck(crew.Truck) : null;
                 if (space == null)
@@ -68,6 +84,7 @@ namespace RollingRivals.Lot
                 {
                     // Back inside: the next excursion is logged again at once.
                     _lastLog.Remove(playerId);
+                    _placed.Add(e);
                     continue;
                 }
                 EntityManager.SetComponentData(e, new CPosition(RrTruckSpace.World(space.Spawn), pos.Rotation));
@@ -122,19 +139,19 @@ namespace RollingRivals.Lot
         //  - in the kitchen, every row but the back one (the hatch row, where the crew works the hatch: in game, parcels
         //    the inside drop left beside the hatch could not be opened by MechChef's scripted player from any
         //    side, cause not found; and the hatch stand / spawn row), plus the back door tile;
-        //  - on the apron, the door tile, the shop stand and the whole back row, which holds the ready pad, the reroll
-        //    trigger and one shop tile.
+        //  - on the apron, the door tile, the shop stand and the whole back row, which holds the reroll trigger, the
+        //    blueprint cabinet, the back stand and the research desk (v0.2).
         // So parcels land on the kitchen's back row and the apron's front row, each tile next to a reserved one.
         public static HashSet<LayoutPosition> Reserved(RrTruckSpace truck)
         {
-            var reserved = new HashSet<LayoutPosition>(truck.ReadyPad)
+            var reserved = new HashSet<LayoutPosition>
             {
-                truck.DoorOutside, truck.HatchInside, truck.HatchStand, truck.Spawn, truck.DoorInside, truck.ShopStand, truck.RerollTile,
+                truck.BackStand, truck.CabinetTile, truck.DeskTile, truck.DoorOutside, truck.HatchInside, truck.HatchStand, truck.Spawn, truck.DoorInside, truck.ShopStand, truck.RerollTile,
             };
             // Rows in the truck's frame (RrTruckSpace.LocalOf(p).y): the kitchen's back row and the apron's back row are
             // the deepest of each.
             int kitchenBack = truck.LocalOf(truck.DoorInside).y;
-            int apronBack = truck.LocalOf(truck.ReadyPad[0]).y;
+            int apronBack = truck.LocalOf(truck.RerollTile).y;
             foreach (LayoutPosition p in truck.Truck.Tiles())
             {
                 if (truck.LocalOf(p).y < kitchenBack)

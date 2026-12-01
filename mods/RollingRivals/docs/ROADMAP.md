@@ -2,6 +2,8 @@
 
 Written 2026-11-24, after the second design session. "Rolling Rivals" (RR) is still a working name.
 
+**v0.2 (2026-11-30):** the first playtest's changes are in [ROADMAP_v0.2.md](ROADMAP_v0.2.md), which overrides this file where they disagree.
+
 This file is the current design and build plan for RR. Where it disagrees with the RR section of [../../../docs/MOD_ROADMAP.md](../../../docs/MOD_ROADMAP.md) or with the "Decisions" and "Milestones" sections of [RESEARCH.md](RESEARCH.md), **this file wins**. RESEARCH.md is still the reference for how the game works internally. The reasoning behind each decision, and the options that were turned down, are in [ROADMAP_GRILLING.md](ROADMAP_GRILLING.md).
 
 ## The mode in one paragraph

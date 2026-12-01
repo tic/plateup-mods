@@ -110,7 +110,7 @@ namespace RollingRivals.Match
     // start while one is carried; spectating). Done like RM CreateItemReturns: CHeldAppliance and CHeldBy removed, the
     // view rebuilt as an appliance (CRemoveView), CPosition and TileManager occupancy set, the player's hands emptied.
     // The tile: where the player stands if it is a free truck or apron tile that is not reserved (MoveLettersIntoTrucks.
-    // Reserved: the walkway, hatch row, ready pad), else the first such free tile on the apron, then in the truck.
+    // Reserved: the walkway, hatch row, back stand), else the first such free tile on the apron, then in the truck.
     // Also used for an appliance whose carrier disconnected (ReturnCarriedAppliances): then there is no player.
     public static class HeldAppliances
     {
@@ -169,9 +169,9 @@ namespace RollingRivals.Match
                     return p;
                 }
             }
-            // Every unreserved tile is taken: a reserved one (walkway, ready pad) rather than none, but never the hatch
+            // Every unreserved tile is taken: a reserved one (walkway, back stand) rather than none, but never the hatch
             // or the tile behind it, where the crew serves. Not the ring: vanilla clears it at the start of the day. The apron's
-            // back row (the ready pad) comes first, so the tile outside the back door, the only way between kitchen and apron,
+            // back row (the back stand) comes first, so the tile outside the back door, the only way between kitchen and apron,
             // is taken last.
             foreach (LayoutPosition p in TruckTiles.InFrameOrder(truck, truck.Apron, backFirst: true))
             {

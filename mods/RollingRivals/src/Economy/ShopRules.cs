@@ -20,6 +20,7 @@ namespace RollingRivals.Economy
     // 2026-11-26). One pure function used by the shop filter (RrShopFilter), the inventory dump (VanillaInventory) and the
     // in-game audit (EconomyTestHooks.ShopAudit), so the three always agree. Rules are read from each appliance's GameData
     // at runtime; the first that matches wins:
+    //  0. explicit keeps by ID (ForceKeep, v0.2: the plain sink);
     //  1. explicit overrides by ID (ForceRemove, filled from docs/VANILLA_INVENTORY.md);
     //  2. Automation: Phase 2's dish appliances, looked up by mod ID and name through KitchenLib (null without AP2);
     //  3. tables, chairs, and providers of items placed at a table (an item effect with CEffectCreator.AffectTables);
@@ -41,6 +42,15 @@ namespace RollingRivals.Economy
         private static readonly Dictionary<int, string> ForceRemove = new Dictionary<int, string>
         {
             { -262439022, "plate rack (washing up)" },
+        };
+
+        // v0.2 (user decision 2026-11-30): the plain sink stays in the shop (pans and pots); its upgrades (Soaking Sink,
+        // Power Sink, Wash Basin, Dish Washer) and every plate item stay out by rule 4.
+        public const int PlainSink = 1083874952;
+
+        private static readonly Dictionary<int, string> ForceKeep = new Dictionary<int, string>
+        {
+            { PlainSink, "plain sink (kept for pans and pots)" },
         };
 
 
@@ -119,6 +129,10 @@ namespace RollingRivals.Economy
         private static ShopVerdict Decide(Appliance a, out string reason, out int provides)
         {
             provides = 0;
+            if (ForceKeep.TryGetValue(a.ID, out reason))
+            {
+                return ShopVerdict.Keep;
+            }
             if (ForceRemove.TryGetValue(a.ID, out reason))
             {
                 return ShopVerdict.Remove;

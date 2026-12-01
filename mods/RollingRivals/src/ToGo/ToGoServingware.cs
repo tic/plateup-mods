@@ -24,6 +24,9 @@ namespace RollingRivals.ToGo
     {
         private static Dictionary<int, Item> _originals;
 
+        // The item left dirty servingware before the match (its DirtiesTo was cleared): a dish served on servingware.
+        public static bool WasDirtying(int itemId) => _originals != null && _originals.ContainsKey(itemId);
+
         // Clean servingware item IDs while a match is loaded, else null.
         public static HashSet<int> Servingware { get; private set; }
 
@@ -138,6 +141,7 @@ namespace RollingRivals.ToGo
     // every take. Entity-only and per run, so nothing needs restoring outside a match.
     //
     // Milestone H's seam: the to-go box look goes on these same providers (and the plate item); nothing here changes.
+    // v0.2-C: topped up to Maximum - 1, not Maximum, so an empty container can be put back (see OnUpdate).
     public class TopUpServingware : GameSystemBase, IModSystem
     {
         private EntityQuery _providers;
@@ -160,9 +164,18 @@ namespace RollingRivals.ToGo
             foreach (Entity e in entities)
             {
                 CItemProvider provider = EntityManager.GetComponentData<CItemProvider>(e);
-                if (provider.Maximum > 0 && provider.Available < provider.Maximum && servingware.Contains(provider.ProvidedItem))
+                if (provider.Maximum <= 0 || !servingware.Contains(provider.ProvidedItem))
                 {
-                    provider.Available = provider.Maximum;
+                    continue;
+                }
+                // v0.2-C: an empty container can go back into its dispenser. Vanilla AcceptIntoProvider refuses a return
+                // into a full provider (Available >= Maximum) or one with PreventReturns, so a dispenser is kept one short
+                // of full and returns are allowed. Only an item equal to the provided one (an empty container) matches.
+                int target = provider.Maximum > 1 ? provider.Maximum - 1 : provider.Maximum;
+                if (provider.Available < target || provider.PreventReturns)
+                {
+                    provider.Available = Mathf.Max(provider.Available, target);
+                    provider.PreventReturns = false;
                     EntityManager.SetComponentData(e, provider);
                 }
             }
