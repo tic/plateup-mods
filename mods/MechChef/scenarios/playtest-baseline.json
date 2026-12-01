@@ -1,0 +1,33 @@
+{
+  "name": "playtest-baseline",
+  "description": "Baseline for playtest-fixes, run after it in the same process: the same seed and dish on a normal-size map, with the same mods. Records the starting tables (to compare with the XL run's), and checks the map is not XL and XLR's despawn replacement stays out of the way (customers leave normally).",
+  "mods": [ "AutomationPhase2", "AdvancedRestaurantMechanics", "XLRestaurants", "ChefView" ],
+  "allowLog": [ "KL Internal. Assigning fallback side prefab" ],
+  "prefs": { "tic.chefview": { "firstPerson": false } },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "add local", "cmd": "add_player", "kind": "local", "timeout": 20 },
+    { "name": "XL not forced", "cmd": "call", "type": "XLRestaurants.Testing.XLRTest", "method": "ForceXL", "args": [ false ] },
+    { "name": "start seeded normal run", "cmd": "start_run", "seed": "xlbig6", "dish": "Salad", "timeout": 120 },
+    { "name": "restaurant settles", "cmd": "wait_seconds", "seconds": 4, "timeout": 10 },
+    { "name": "no popup open", "cmd": "wait_until", "path": "popupsOpen", "value": 0, "timeout": 15 },
+    { "name": "open parcels", "cmd": "open_parcels", "player": 0, "timeout": 120 },
+    { "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "normal map and its tables", "cmd": "call", "type": "XLRestaurants.Testing.XLRTest", "method": "Report", "save": "normal_tables",
+      "expect": [ { "path": "IsXL", "op": "==", "value": false }, { "path": "Tables", "op": ">=", "value": 1 } ] },
+    { "name": "no patience loss", "cmd": "singleton", "type": "SCheatNoPatienceDecrease", "on": true },
+    { "name": "start day 1", "cmd": "start_day", "timeout": 20 },
+    { "name": "speed up", "cmd": "time", "speed": 4, "timeout": 10 },
+    { "name": "a group sits", "cmd": "wait_entities", "any": [ "CGroupReadyToOrder" ], "min": 1, "timeout": 120 },
+    { "name": "take orders", "cmd": "call", "type": "AutomationPhase2.Testing.AP2Test", "method": "ServeAll" },
+    { "name": "orders placed", "cmd": "wait_entities", "any": [ "CWaitingForItem" ], "min": 1, "timeout": 30 },
+    { "name": "serve", "cmd": "call", "type": "AutomationPhase2.Testing.AP2Test", "method": "ServeAll" },
+    { "name": "a group leaves", "cmd": "wait_entities", "any": [ "CGroupLeaving" ], "min": 1, "timeout": 120 },
+    { "name": "and is gone (vanilla despawn still works)", "cmd": "wait_entities", "all": [ "CGroupLeaving" ], "max": 0, "timeout": 60 },
+    { "name": "normal speed", "cmd": "time", "speed": 1, "always": true },
+    { "name": "scene change: no HUD or render-tweak failures after the rebuild", "cmd": "log", "match": "Render tweak failed|updating it threw|drawn with the plain look", "always": true,
+      "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "no errors", "cmd": "status", "always": true, "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] }
+  ]
+}

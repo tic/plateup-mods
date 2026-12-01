@@ -7,3 +7,7 @@ mods/*/obj/
 # Built output of the settings.json validator (mods/ModCommon/tools/SettingsCheck).
 mods/ModCommon/tools/*/obj/
 mods/ModCommon/tools/*/out/
+
+# Built output of MechChef helper tools (mods/MechChef/tools).
+mods/MechChef/tools/*/obj/
+mods/MechChef/tools/*/bin/

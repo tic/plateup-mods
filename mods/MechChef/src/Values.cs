@@ -84,6 +84,17 @@ namespace MechChef
             {
                 return value.ToString();
             }
+            // Dictionaries (e.g. test hooks returning Dictionary<string, object>) become objects keyed by the key text, so
+            // checks can use "Key" paths.
+            if (value is IDictionary dict)
+            {
+                JObject o = new JObject();
+                foreach (DictionaryEntry entry in dict)
+                {
+                    o[Convert.ToString(entry.Key, System.Globalization.CultureInfo.InvariantCulture)] = ToJson(entry.Value, depth + 1);
+                }
+                return o;
+            }
             if (value is IEnumerable list && !t.IsValueType)
             {
                 JArray arr = new JArray();

@@ -11,7 +11,14 @@
 #>
 param(
     # One or more scenario files. They run in order in one game process (each should start with new_game).
-    [Parameter(Mandatory = $true)] [string[]]$Scenario,
+    # With -Validate and no -Scenario: every file in scenarios\.
+    [string[]]$Scenario = @(),
+    # Only validate the scenarios offline (JSON, commands, args, references, prefs, call hooks); never launches the
+    # game. Exit code 0 when there are no errors, 2 otherwise. Validation also runs before every launch.
+    [switch]$Validate,
+    # Keep going after a failed step or check: only steps that depend on it ("$save" references, "requires") are
+    # skipped. Same as "keepGoing": true in a scenario. See docs\DEVELOPMENT.md, "Keep-going mode".
+    [switch]$KeepGoing,
     # Rebuild the deployed mods (their build.sh, in Docker) before deploying. Default: deploy the DLLs already in bin/.
     [switch]$Build,
     # Extra mods to deploy beyond the scenarios' own "mods" lists.
@@ -33,11 +40,38 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'HarnessRunner.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $PSScriptRoot 'ScenarioValidation.psm1') -Force -DisableNameChecking
 
-$config = Get-HarnessConfig
 # With powershell -File, "-Scenario a.json,b.json" arrives as one string; split it.
 $Scenario = @($Scenario | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Mods = @($Mods | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+if ($Scenario.Count -eq 0) {
+    if (-not $Validate) { Write-Host 'run.ps1: -Scenario is required (or pass -Validate alone to check every scenario)'; exit 2 }
+    $Scenario = @(Get-ChildItem (Join-Path (Split-Path -Parent $PSScriptRoot) 'scenarios') -Filter *.json | ForEach-Object { $_.FullName })
+}
+foreach ($s in $Scenario) { if (-not (Test-Path $s)) { Write-Host "run.ps1: no scenario file $s"; exit 2 } }
+
+# Offline validation, before the lock and before anything touches the machine. Every problem is reported at once.
+# With -Validate each file is checked against its own "mods" (+ -Mods); a launch checks the whole run's mod set.
+$paths = @($Scenario | ForEach-Object { (Resolve-Path $_).Path })
+if ($Validate) {
+    $errors = 0
+    foreach ($p in $paths) {
+        $own = @('MechChef') + $Mods
+        try { $j = Get-Content $p -Raw | ConvertFrom-Json; if ($j.PSObject.Properties['mods']) { $own += @($j.mods) } } catch { }
+        $errors += Test-Scenarios @($p) $own -Quiet
+    }
+    Write-Host ("Validated {0} scenario file(s): {1}" -f $paths.Count, $(if ($errors -eq 0) { 'no errors' } else { "$errors error(s)" }))
+    if ($errors -gt 0) { exit 2 } else { exit 0 }
+}
+$runMods = @('MechChef') + $Mods
+foreach ($p in $paths) { try { $j = Get-Content $p -Raw | ConvertFrom-Json; if ($j.PSObject.Properties['mods']) { $runMods += @($j.mods) } } catch { } }
+if ((Test-Scenarios $paths $runMods -Quiet) -gt 0) {
+    Write-Host 'Scenario validation failed; the game was not launched. Fix every problem above, then run again (run.ps1 -Validate checks without launching).'
+    exit 2
+}
+
+$config = Get-HarnessConfig
 $scenarios = @()
 foreach ($s in $Scenario) {
     $path = (Resolve-Path $s).Path
@@ -105,9 +139,20 @@ try {
                 }
             }
         }
-        $steps = Invoke-Scenario $conn $sc.Data $sub
+        $kg = $KeepGoing -or ($sc.Data.PSObject.Properties['keepGoing'] -and [bool]$sc.Data.keepGoing)
+        if ($kg) { Write-Note $dir 'Keep-going mode: failed steps do not stop the scenario' }
+        $steps = Invoke-Scenario $conn $sc.Data $sub -KeepGoing:$kg -Deadline $deadline
         $allow = if ($sc.Data.PSObject.Properties['allowLog']) { [string[]]$sc.Data.allowLog } else { @() }
         $allResults += [pscustomobject]@{ Scenario = $sc.Data.name; Steps = $steps; Allow = $allow }
+        # Game gone, connection lost or run timeout: don't start further scenarios; the finally block still stops the
+        # game and restores the saves.
+        if (@($steps | Where-Object { $_.fatal }).Count -gt 0) {
+            $rest = @($scenarios | Select-Object -Skip ([array]::IndexOf($scenarios, $sc) + 1))
+            foreach ($r in $rest) {
+                $allResults += [pscustomobject]@{ Scenario = $r.Data.name; Steps = @([pscustomobject]@{ n = 0; name = '(not run)'; cmd = ''; status = 'skipped'; error = 'an earlier scenario ended fatally'; checks = @() }); Allow = @() }
+            }
+            break
+        }
     }
 }
 catch {
@@ -160,6 +205,22 @@ $summary = New-Object System.Text.StringBuilder
 if ($restoreFailed) { [void]$summary.AppendLine("!!! SAVE RESTORE FAILED: your saves/preferences are still the test ones until the next harness run restores them (marker results\.restore-pending kept). Backup: $backup") }
 [void]$summary.AppendLine("Mods loaded (game log): " + $(if ($null -eq $loaded.count) { 'unknown (no player.log)' } else { "$($loaded.count): " + ($loaded.mods -join ', ') }))
 foreach ($p in $modProblems) { [void]$summary.AppendLine("  MOD SET PROBLEM: $p") }
+# Every failure in one list, so one relaunch can fix them all.
+$failLines = @()
+foreach ($r in $allResults) {
+    foreach ($s in @($r.Steps | Where-Object { $_.status -eq 'fail' })) {
+        $e = if ($s.error) { " - $($s.error)" } else { '' }
+        $failLines += "  [$($r.Scenario)] step $($s.n) $($s.name)$e"
+        foreach ($c in @($s.checks)) {
+            if ($c -and -not $c.pass) { $failLines += "      expected $($c.path) $($c.op) $($c.expected) (tol $($c.tol)), got $($c.actual)" }
+        }
+    }
+}
+$skippedCount = @($allResults | ForEach-Object { $_.Steps } | Where-Object { $_.status -eq 'skipped' }).Count
+if ($failedSteps.Count -gt 0) {
+    [void]$summary.AppendLine("Failures ($($failedSteps.Count) step(s); $skippedCount skipped):")
+    foreach ($l in $failLines) { [void]$summary.AppendLine($l) }
+}
 foreach ($r in $allResults) {
     [void]$summary.AppendLine("Scenario $($r.Scenario)")
     foreach ($s in $r.Steps) {

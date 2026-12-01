@@ -591,7 +591,7 @@ function Get-Distance2D($A, $B) {
     return [math]::Sqrt($dx * $dx + $dz * $dz)
 }
 
-# One check: { "path": "...", "op": "==|!=|<|<=|>|>=|near|far|exists|missing|matches", "value": ..., "tol": 1.0 }
+# One check: { "path": "...", "op": "==|!=|<|<=|>|>=|near|far|exists|missing|matches|contains", "value": ..., "tol": 1.0 }
 function Test-Expectation($Data, $Check, $Saved) {
     $actual = Get-PathValue $Data $Check.path
     $op = if ($Check.PSObject.Properties['op']) { $Check.op } else { '==' }
@@ -610,6 +610,7 @@ function Test-Expectation($Data, $Check, $Saved) {
         'near' { $pass = ($null -ne $actual) -and ($null -ne $expected) -and ((Get-Distance2D $actual $expected) -le $tol) }
         'far' { $pass = ($null -ne $actual) -and ($null -ne $expected) -and ((Get-Distance2D $actual $expected) -gt $tol) }
         'matches' { $pass = ($null -ne $actual) -and ("$actual" -match "$expected") }
+        'contains' { $pass = ($null -ne $actual) -and ("$actual".IndexOf("$expected", [StringComparison]::OrdinalIgnoreCase) -ge 0) }
         default { throw "unknown op '$op'" }
     }
     $shown = if ($null -eq $actual) { 'null' } elseif ($actual -is [string] -or $actual -is [ValueType]) { "$actual" } else { $actual | ConvertTo-Json -Compress -Depth 5 }
@@ -640,47 +641,124 @@ function Get-LogProblems([string]$LogPath, [string[]]$Allow = @()) {
     return , $problems.ToArray()
 }
 
+# Step fields the runner consumes; the rest is sent to the game.
+$script:StepMetaFields = @('name', 'save', 'expect', 'optional', 'always', 'allowFail', 'timeout', 'requires', 'fatal', 'comment')
+# Commands whose failure leaves nothing for later steps to work on (no world, no scene, no players). In keep-going
+# mode a failed one still stops the scenario; "fatal": true/false on a step overrides this list.
+$script:GateCommands = @('new_game', 'wait_scene', 'start_run', 'scene_transition', 'add_player')
+
+# Every "$name..." reference in a node (command args and check values).
+function Get-ScenarioRefNames($Node) {
+    $out = New-Object System.Collections.Generic.List[string]
+    $stack = New-Object System.Collections.Stack
+    $stack.Push($Node)
+    while ($stack.Count -gt 0) {
+        $x = $stack.Pop()
+        if ($null -eq $x) { continue }
+        if ($x -is [string]) {
+            if ($x.Length -gt 1 -and $x.StartsWith('$')) { $r = $x.Substring(1); $d = $r.IndexOf('.'); $out.Add($(if ($d -ge 0) { $r.Substring(0, $d) } else { $r })) }
+        }
+        elseif ($x -is [System.Management.Automation.PSCustomObject]) { foreach ($p in $x.PSObject.Properties) { $stack.Push($p.Value) } }
+        elseif ($x -is [System.Collections.IEnumerable]) { foreach ($e in $x) { $stack.Push($e) } }
+    }
+    return , $out.ToArray()
+}
+
 # Runs a scenario's steps over an open connection. Returns step results. Never throws for a failed step.
-function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir) {
+# Default: the first failed step skips everything after it except "always" steps.
+# KeepGoing: a failed step or check is recorded and the run goes on; only steps that refer to a save of a failed or
+# skipped step ("$name..."), or "requires" a failed/skipped step (by name or save), are skipped. A failed gate step
+# (GateCommands, or "fatal": true) stops the scenario as in default mode.
+# Fatal (game stopped answering, connection lost, run deadline passed): every later step is skipped, "always"
+# included, and a result carries fatal = $true so the caller stops running scenarios.
+function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoing, $Deadline = $null) {
     $saved = @{}
+    $badSaves = @{}      # save name -> why it can't be trusted
+    $badSteps = @{}      # step name -> failed/skipped
     $results = New-Object System.Collections.Generic.List[object]
-    $failed = $false
+    $stopped = $null
+    $fatal = $null
     $n = 0
     foreach ($step in $Scenario.steps) {
         $n++
         $name = if ($step.PSObject.Properties['name']) { $step.name } else { "$n-$($step.cmd)" }
-        if ($failed -and -not ($step.PSObject.Properties['always'] -and $step.always)) {
-            $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = 'skipped'; error = $null; checks = @() })
+        $isAlways = $step.PSObject.Properties['always'] -and $step.always
+        $saveName = if ($step.PSObject.Properties['save']) { [string]$step.save } else { $null }
+        $skip = $null
+        if ($fatal) { $skip = "not run: $fatal" }
+        elseif ($null -ne $Deadline -and (Get-Date) -gt $Deadline) { $fatal = 'run timeout'; $skip = "not run: $fatal" }
+        elseif ($stopped -and -not $isAlways) { $skip = "not run: $stopped" }
+        else {
+            $refNames = Get-ScenarioRefNames $step
+            $deps = @($refNames) + @(if ($step.PSObject.Properties['requires']) { @($step.requires) } else { @() })
+            foreach ($d in $deps) {
+                if ($badSaves.ContainsKey($d)) { $skip = "depends on `$$d ($($badSaves[$d]))"; break }
+                if ($badSteps.ContainsKey($d)) { $skip = "requires '$d' ($($badSteps[$d]))"; break }
+            }
+        }
+        if ($skip) {
+            $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = 'skipped'; seconds = 0; error = $skip; checks = @(); data = $null; fatal = $false })
+            if ($saveName) { $badSaves[$saveName] = "step '$name' skipped" }
+            $badSteps[$name] = 'skipped'
             continue
         }
-        $cmd = Resolve-Refs $step $saved
-        foreach ($k in 'name', 'save', 'expect', 'optional', 'always', 'allowFail') { if ($cmd.Contains($k)) { $cmd.Remove($k) } }
         $timeout = if ($step.PSObject.Properties['timeout']) { [double]$step.timeout } else { 30 }
         $started = Get-Date
-        $resp = Invoke-Harness $Conn $cmd $timeout
+        $isFatal = $false
+        try {
+            # Only the command is resolved here. Checks are resolved after this step's save is stored, so a check
+            # may compare two fields of the same response through the step's own save.
+            $plain = [pscustomobject]@{}
+            foreach ($p in $step.PSObject.Properties) { if ($script:StepMetaFields -notcontains $p.Name) { $plain | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value } }
+            $cmd = Resolve-Refs $plain $saved
+            if ($step.PSObject.Properties['timeout']) { $cmd['timeout'] = $step.timeout }
+            try { $resp = Invoke-Harness $Conn $cmd $timeout }
+            catch { $resp = [pscustomobject]@{ ok = $false; error = "connection failed: $($_.Exception.Message)"; data = $null; noAnswer = $true } }
+            if ($resp.PSObject.Properties['noAnswer'] -and $resp.noAnswer) { $isFatal = $true }
+        }
+        catch {
+            $resp = [pscustomobject]@{ ok = $false; error = $_.Exception.Message; data = $null }
+        }
         $elapsed = [math]::Round(((Get-Date) - $started).TotalSeconds, 2)
         $data = if ($resp.PSObject.Properties['data']) { $resp.data } else { $null }
-        if ($step.PSObject.Properties['save']) {
-            $saved[$step.save] = $data
-            Save-Json $ResultDir $step.save $data
+        if ($saveName) {
+            $saved[$saveName] = $data
+            Save-Json $ResultDir $saveName $data
         }
         $checks = @()
         if ($step.PSObject.Properties['expect']) {
-            foreach ($c in @($step.expect)) { $checks += Test-Expectation $data $c $saved }
+            foreach ($c in @($step.expect)) {
+                try { $checks += Test-Expectation $data $c $saved }
+                catch {
+                    $cp = if ($c.PSObject.Properties['path']) { $c.path } else { '?' }
+                    $co = if ($c.PSObject.Properties['op']) { $c.op } else { '==' }
+                    $checks += [pscustomobject]@{ pass = $false; path = $cp; op = $co; expected = ''; actual = "error: $($_.Exception.Message)"; tol = '' }
+                }
+            }
         }
         $okResp = [bool]$resp.ok -or ($step.PSObject.Properties['allowFail'] -and $step.allowFail)
         $okChecks = -not ($checks | Where-Object { -not $_.pass })
         $optional = $step.PSObject.Properties['optional'] -and $step.optional
         $status = if ($okResp -and $okChecks) { 'pass' } elseif ($optional) { 'warn' } else { 'fail' }
         $err = if ($resp.PSObject.Properties['error']) { $resp.error } else { $null }
-        $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = $status; seconds = $elapsed; error = $err; checks = $checks; data = $data })
+        if ($isFatal) { $status = 'fail'; $fatal = "game stopped answering at step $n '$name' ($err)" }
+        $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = $status; seconds = $elapsed; error = $err; checks = $checks; data = $data; fatal = $isFatal })
         $mark = switch ($status) { 'pass' { 'PASS' } 'warn' { 'WARN' } default { 'FAIL' } }
         $detail = if ($err) { " - $err" } else { '' }
         Write-Note $ResultDir ("{0} {1} ({2}s){3}" -f $mark, $name, $elapsed, $detail)
         foreach ($c in $checks) {
             if (-not $c.pass) { Write-Note $ResultDir ("     expected {0} {1} {2} (tol {3}), got {4}" -f $c.path, $c.op, $c.expected, $c.tol, $c.actual) }
         }
-        if ($status -eq 'fail') { $failed = $true }
+        if ($status -eq 'fail') {
+            if ($saveName) { $badSaves[$saveName] = "step '$name' failed" }
+            $badSteps[$name] = 'failed'
+            $gate = if ($step.PSObject.Properties['fatal']) { [bool]$step.fatal } else { $script:GateCommands -contains $step.cmd }
+            if (-not $stopped -and (-not $KeepGoing -or $gate)) { $stopped = "step $n '$name' failed" }
+        }
+    }
+    if ($fatal) {
+        Write-Note $ResultDir "FATAL: $fatal"
+        if ($results.Count -gt 0 -and -not ($results | Where-Object { $_.fatal })) { $results[$results.Count - 1].fatal = $true }
     }
     return , $results.ToArray()
 }

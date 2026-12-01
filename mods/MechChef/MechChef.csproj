@@ -16,6 +16,12 @@
     <HarmonyDir Condition="'$(HarmonyDir)' == ''">/harmony</HarmonyDir>
   </PropertyGroup>
 
+  <!-- tools/ holds standalone helper projects (built separately in Docker), not part of the mod. -->
+  <ItemGroup>
+    <Compile Remove="tools/**" />
+    <None Remove="tools/**" />
+  </ItemGroup>
+
   <!-- Just the version helper from shared source; see ../ModCommon/README.md. -->
   <ItemGroup>
     <Compile Include="../ModCommon/src/ModInfo.cs" LinkBase="ModCommon" />
@@ -32,6 +38,7 @@
     <Reference Include="$(ManagedDir)/Kitchen.FranchiseMode.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.RestaurantMode.dll" Private="false" />
     <Reference Include="$(ManagedDir)/KitchenMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Kitchen.Layouts.dll" Private="false" />
     <Reference Include="$(ManagedDir)/KitchenMods.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Kitchen.Persistence.dll" Private="false" />
     <Reference Include="$(ManagedDir)/PlatformSettings.dll" Private="false" />

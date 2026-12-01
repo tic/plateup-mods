@@ -84,6 +84,7 @@ namespace MechChef
             _handlers["ready_up"] = ReadyUp;
             _handlers["save_slots"] = SaveSlots;
             _handlers["quit"] = Quit;
+            RegisterApplianceCommands();
         }
 
         public PendingCommand Enqueue(JObject request)

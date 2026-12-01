@@ -49,7 +49,9 @@ powershell -ExecutionPolicy Bypass -File plateup\mods\MechChef\runner\run.ps1 -S
   - `-Sound` turns the game's sound on.
   - `-TimeoutSec N` sets the hard limit for the whole run (default 900).
   - `-Port N` sets the command port (default 47811).
-- Exit code: 0 when every step passes **and** `player.log` has no unexpected exception; 1 otherwise; 3 and 4 see "Concurrent runs". `-WaitMinutes N` / `-NoWait` control queueing.
+  - `-Validate` only validates the scenarios (see "Validation"); never launches. Without `-Scenario` it checks every file in `scenarios\`.
+  - `-KeepGoing` keeps going after failed steps (see "Keep-going mode").
+- Exit code: 0 when every step passes **and** `player.log` has no unexpected exception; 1 otherwise; 2 scenario validation failed (nothing launched); 3 and 4 see "Concurrent runs". `-WaitMinutes N` / `-NoWait` control queueing.
 - Results go in `results\<yyyyMMdd-HHmmss>-<scenario>-p<runner PID>\` (gitignored). That folder holds:
   - `summary.txt` and `report.json`;
   - `runner.log`;
@@ -65,10 +67,36 @@ powershell -ExecutionPolicy Bypass -File plateup\mods\MechChef\runner\run.ps1 -S
   - `rr-milestone-c.json`: hatches, parcels, day 1, window customers, a real serve (+1 reputation), closing.
   - `diag-walk.json`: debugging scripted movement.
   - `harness-commands.json`: proves game prefs, held appliances, `wait_entities` with only `max`, `ready_up` (blocked while carrying, then the real ready path) and `scene_transition` back to HQ.
+  - `playtest-fixes.json`: every fix from the first play test in one XL run (AP2, ARM, XLR, Chef View): blueprint data, disposal shop filter, far Plate Return with carried plates, XL despawn bounds, ARM sync wire (Time Machine, AI desk, Order Display), the shared patience panel.
   - `fp-*` (ChefView) and the other `rr-*` files belong to those mods' agents.
 - Several scenarios in one call share one game process (`-Scenario a.json,b.json`). Each should start with `new_game`.
 
 To build only the mod: `./build.sh` from Git Bash (output `bin/MechChef.dll`). `env/.env` needs `PLATEUP_DIR`, `KITCHENLIB_DIR` and `HARMONY_DIR` (see `env/.env.template`). The mod's id and version live in `mod.json` and are stamped into the DLL at build time (product version `X.Y.Z+dev.<commit>`; see [../Directory.Build.targets](../../Directory.Build.targets)). Record user-visible changes in [CHANGELOG.md](../CHANGELOG.md) under `[Unreleased]`.
+
+## Validation
+
+`run.ps1 -Validate [-Scenario a.json,b.json] [-Mods X]` checks scenarios without starting the game, and every launch runs the same checks first: any error means exit code 2 and no launch. Every problem in every file is printed at once (`ERROR` blocks, `WARN` doesn't). Code: `runner/ScenarioValidation.psm1`.
+
+- JSON is well-formed (PowerShell's parser, as the runner uses), top-level fields are known, `mods` folders exist, and `allowLog`, `wait_log`/`log` `match` and `matches` values are valid regexes.
+- Each step's `cmd` is a known command, required arguments are present (e.g. `wait_scene` needs `scene`, `interact` needs `pos` or `component`), and unknown arguments warn (e.g. `id`, which the runner overwrites with the request id). The table is `runner/commands.json`; the validator compares it with every `_handlers["x"]` in `src/*.cs` on each run and fails on any difference, so **add a command there whenever you add a handler**.
+- Checks have a `path` and a known `op`, and a `value` unless the op is `exists`/`missing`.
+- `"$name.path"` references: in command arguments, `name` must be the `save` of an earlier step (arguments resolve before the step runs); in check values it may also be the step's own `save`. `requires` must name an earlier step or save.
+- Preferences (`prefs` and `set_pref`): every mod's `settings.json` declares groups, each registered as one KitchenLib `PreferenceManager` under the group's `prefsId` with one preference per setting `key` (ModCommon `ModSettings`). An unknown key under a known id is an error, and so is a known id whose mod the run doesn't deploy. An id no settings.json declares only warns.
+- `call`: the class is looked up in every mod's C# sources (`namespace` + `class`). Not found warns (game and library types can't be checked); found without a `public static <method>(` is an error, and so is a class only in a mod the run doesn't deploy (ModCommon classes are compiled into several mods and pass). For `set_pref` and `call`, errors in `optional`/`allowFail` steps are downgraded to warnings.
+
+With `-Validate` each file is checked against its own `mods` plus `-Mods`; before a launch, against the whole run's mod set.
+
+## Keep-going mode
+
+By default the first failed step skips the rest of the scenario (except `always` steps), so each relaunch only reaches the next failure. With `-KeepGoing`, or `"keepGoing": true` in a scenario:
+
+- A failed step or check is recorded and the scenario continues.
+- A step is skipped only when it depends on a failed or skipped step: a `"$name..."` reference to that step's `save`, or `"requires": ["step name or save name", ...]`. Skips cascade (a skipped step's save is untrusted too), and the reason is in the summary.
+- A failed **gate** step still stops the scenario (later steps skipped, `always` steps still run): `new_game`, `wait_scene`, `start_run`, `scene_transition` and `add_player`, since nothing after them means anything without a world, scene or players. Mark any other step `"fatal": true` to make it a gate (e.g. a `wait_log` that later steps rely on), or a gate `"fatal": false` to continue after it.
+- **Fatal** conditions end the run cleanly in either mode: the game stops answering (socket timeout, closed connection, crashed process) or the run's `-TimeoutSec` deadline passes. Every later step, `always` included, and every later scenario is reported as not run; then the game is stopped and the saves restored as usual.
+- `summary.txt` lists every failed step and check across all scenarios under `Failures (N step(s); M skipped):`, then the per-step list.
+
+**Rule for agents:** run `-Validate` before any launch and fix everything it reports. While developing a scenario, run with `-KeepGoing`; read the whole failure list and fix **all** failures in one batch before relaunching. Every launch costs minutes and replays all setup, so keep relaunches to a minimum: never relaunch to fix one failure when the summary shows several.
 
 ## Concurrent runs
 
@@ -122,6 +150,8 @@ Your checklist:
 3. **After:** open the results folder it prints. Read `summary.md`, then look at the PNGs in `screenshots\`. Do they look like the game? Is anything black, frozen or partly drawn that the summary didn't flag?
 4. **Optional, about 2 minutes:** exit Steam completely, then run `phase0.ps1 -NoSteamTest`. This records whether the game starts, hangs or quits without Steam (E2). Start Steam again afterwards.
 
+How to write scenarios (placing appliances, XL maps, mod test hooks, gotchas): [WRITING_SCENARIOS.md](WRITING_SCENARIOS.md).
+
 ## Scenario format
 
 JSON. The runner reads it with `ConvertFrom-Json`.
@@ -157,11 +187,14 @@ JSON. The runner reads it with `ConvertFrom-Json`.
   - `optional`: a failure only warns.
   - `allowFail`: the step passes even if the command itself fails; checks still apply.
   - `always`: runs even after an earlier step failed. Steps after a failure are skipped otherwise.
+  - `requires`: step names (or save names) this step needs; with keep-going, it is skipped if one failed or was skipped.
+  - `fatal`: in keep-going mode, whether a failure of this step stops the scenario (see "Keep-going mode").
+- Top level: `keepGoing: true` turns on keep-going mode for this scenario.
 - Checks are written `{ "path", "op", "value", "tol" }`:
   - `path` goes into the response's `data`, e.g. `players[1].pos.z` or `entities[0].CRrCrew.Truck`.
-  - `op` is one of `== != < <= > >= near far exists missing matches`.
+  - `op` is one of `== != < <= > >= near far exists missing matches contains` (`contains`: case-insensitive substring).
   - `near`/`far` compare `{x, z}` positions within `tol` (default 0.5).
-- References: any string value `"$name.path"` (in a check value or a command argument) is replaced by that path in an earlier saved result.
+- References: any string value `"$name.path"` (in a check value or a command argument) is replaced by that path in a saved result. Command arguments can only use earlier steps' saves; check values are resolved after the step's own `save` is stored, so they can also compare two fields of the same response (`"save": "x"` with a check value `"$x.other"`).
 - Wait on log lines or state (`wait_log`, `wait_scene`, `wait_entities`), not on time. Before an action whose log line you want to catch, run `log_mark`; `new_game` also sets the mark.
 
 ## Commands
@@ -208,6 +241,9 @@ Commands run on the game's main thread, one at a time. Waiting commands answer w
 | `scene_transition` | `scene` (default `Franchise`), `save?` (default true) | The game's own transition in the same world. Restaurant to HQ does what "Quit to lobby" does: full save of the run to its slot, then the transition. Answers when the scene has settled, with `sameWorld` |
 | `ready_up` | | Every scripted player presses Ready (SecondaryAction1) once, the vanilla hold-to-ready path; answers when the day starts, or on timeout with the start-day warnings and `playersReady` |
 | `save_slots` | | The run slots as HQ lists them (`Persistence.FullWorld.All()`): per slot `state`, saved `day` (-1 if none) and `entities`, plus a `signature` string to compare two calls (e.g. "a match left the slots untouched"). Read-only; slow-ish (loads every slot) |
+| `spawn_appliance` | `appliance` (display name, GDO name or ID), `pos` [x, z], `yaw?`, `replace?` | Places an appliance as a parcel opening does (`CCreateAppliance` + `CPosition`, tile claimed) |
+| `appliance_info` | `appliances` [names or IDs] | Price, price tier, shop flags, rarity, research `upgrades`/`upgradeIds`/`upgradesText`, English description and sections; also keyed as `byName.<query>` |
+| `find_free_tile` | `minAbs?`, `room?` (RoomType name), `near?` [x, z], `avoid?` | An empty indoor floor tile in the layout (vanilla `IsSuitableEmptyTile`): nearest `near`, else furthest from the centre |
 | `quit` | | Quits the game (the runner also does this) |
 
 Scripted players:
@@ -216,6 +252,16 @@ Scripted players:
 - `local`: the local machine's input source with an ID no device owns. The player view treats it as "my player" and walks it from the ECS input, with real collisions.
 
 Both kinds join through `PlayerManager` like real players and get one input update per frame. That keeps them connected, and RR and other mods count them like real players. Up to 4 players (vanilla limit; XLR raises it).
+
+## Troubleshooting
+
+- **`save_slots` reports a slot as `"Failed"`** (day -1, 0 entities) and `player.log` shows `Cannot find TypeIndex for type hash N`: the save references a component from a mod this run doesn't load (typically a third-party mod in your `Mods` folder, which the runner moves aside for the run). The save is not damaged; it loads again with that mod present. To find the mod: Unity's stable type hash is FNV-1a over the type's namespace, name and fields, and `tools/TypeHashScan` recomputes it for every type in a set of DLLs. From Git Bash (runs in Docker, paths from `env/.env`):
+
+  ```bash
+  mods/MechChef/tools/TypeHashScan/run.sh 1234567890123456789 "C:/Program Files (x86)/Steam/steamapps/workshop/content/1599600"
+  ```
+
+  It always scans the game's `Managed` folder and KitchenLib, plus any folders given (the workshop folder, `<game>/Mods-harness-aside`, a mod's `bin`), and prints `MATCH <hash> <type> in <dll>`. Give several hashes comma-separated.
 
 ## How it works
 
@@ -227,4 +273,4 @@ Both kinds join through `PlayerManager` like real players and get one input upda
 - `src/Patches.cs`: Harmony patches, installed only when active. A `GameCreator.Update` postfix acts as the main-thread pump (it runs every frame from boot, menu included). The achievement and leaderboard calls become no-ops.
 - `src/CommandServer.cs`: a loopback TCP listener on a background thread that hands each request to the main thread.
 - `src/Commands.cs` and `src/RunCommands.cs`: the commands above. `src/ScriptedPlayers.cs`, `src/Dump.cs`, `src/Capture.cs`, `src/Prefs.cs` and `src/Values.cs` (component values to JSON) do the work.
-- `runner/HarnessRunner.psm1`: backup and restore, deploy, launch and stop, the command client, scenario evaluation, log scan. `runner/run.ps1` runs scenarios. `runner/phase0.ps1` runs the Phase 0 probe.
+- `runner/HarnessRunner.psm1`: backup and restore, deploy, launch and stop, the command client, scenario evaluation (including keep-going), log scan. `runner/ScenarioValidation.psm1` with `runner/commands.json`: offline validation. `runner/run.ps1` runs scenarios. `runner/phase0.ps1` runs the Phase 0 probe.
