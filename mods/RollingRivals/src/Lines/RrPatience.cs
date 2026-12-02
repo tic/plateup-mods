@@ -16,12 +16,16 @@ namespace RollingRivals.Lines
         private static World _world;
         private static EntityQuery _scale;
 
+        // v0.2.1 (playtest 5): both bars are also divided by LoneTruckDrain's factor (1 except for a lone truck after
+        // closing), so its customers' patience drains faster; a change of length keeps the bar's fraction.
         public static float WindowSeconds(EntityManager em, Entity truck) =>
-            RrConfig.WindowPatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor;
+            RrConfig.WindowPatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor
+            / LoneTruckDrain.Factor(Index(em, truck));
 
         // v0.2.1-D: both bars also x the cards' patience factor (Short Fuse, Easygoing Crowd, Skeleton Crew).
         public static float LineSeconds(EntityManager em, Entity truck) =>
-            RrConfig.LinePatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor;
+            RrConfig.LinePatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor
+            / LoneTruckDrain.Factor(Index(em, truck));
 
         // 1 + 15% per star above 1: a 2-star dish 1.15, a 3-star dish 1.30. A truck without a dish (0) gets 1.
         public static float RecipeBonus(int dish) => 1f + (RrConfig.RecipeStarPatienceBonus * Mathf.Max(0, Stars(dish) - 1));
@@ -56,6 +60,9 @@ namespace RollingRivals.Lines
             }
             return stars;
         }
+
+        private static int Index(EntityManager em, Entity truck) =>
+            truck != Entity.Null && em.HasComponent<CRrTruck>(truck) ? em.GetComponentData<CRrTruck>(truck).Index : -1;
 
         private static int Dish(EntityManager em, Entity truck) =>
             truck != Entity.Null && em.HasComponent<CRrTruck>(truck) ? em.GetComponentData<CRrTruck>(truck).Dish : 0;

@@ -147,7 +147,7 @@ namespace RollingRivals.Cards
 
         // A letter price card: every unbought letter and blueprint of a truck (closed or opened) is priced again at vanilla's
         // price x the new factor, so the card shows on the letters already out this night.
-        private static void Reprice(EntityManager em)
+        internal static void Reprice(EntityManager em)
         {
             float factor = RrCardEffects.LetterPriceFactor;
             int letters = 0;

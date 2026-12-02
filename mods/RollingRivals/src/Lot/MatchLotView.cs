@@ -146,6 +146,11 @@ namespace RollingRivals.Lot
                     Confine(blockers.transform, truck.Outer, layer, colliders);
                 }
             }
+            // v0.2.1 (playtest): an invisible wall round the whole lot on the painted lot edge (the layout CBounds plus
+            // half a tile, where vanilla EnforcePlayerBounds would otherwise snap a player who steps over it to the front
+            // door, near the middle of the lot). It closes the front door too: customers pass it (CustomerPassThrough),
+            // players don't. EnforcePlayerBounds stays as the host's fail-safe for a player who really is out of the world.
+            LotWalls(blockers.transform, lot, layer, colliders);
             blockers.AddComponent<CustomerPassThrough>().Blockers = colliders;
             // v0.2.1-B: a barrier across each back door, solid in service for everyone but that truck's crew
             // (Match/Ownership.cs, DoorBarriers).
@@ -158,7 +163,7 @@ namespace RollingRivals.Lot
                 Collider door = Blocker(blockers.transform, layer, (inside + outside) / 2f, size);
                 door.gameObject.name = $"Back-door barrier {truck.Index}";
                 door.enabled = false;
-                doorBarriers.Barriers.Add(door);
+                doorBarriers.Add(door, inside, outside);
             }
             foreach (RrTruckSpace truck in lot.Trucks)
             {
@@ -381,6 +386,32 @@ namespace RollingRivals.Lot
             colliders.Add(Blocker(parent, layer, new Vector3((x1 + x2) / 2f, 0f, z2), new Vector3(x2 - x1, BlockerHeight, BlockerThickness)));
             colliders.Add(Blocker(parent, layer, new Vector3(x1, 0f, (z1 + z2) / 2f), new Vector3(BlockerThickness, BlockerHeight, z2 - z1)));
             colliders.Add(Blocker(parent, layer, new Vector3(x2, 0f, (z1 + z2) / 2f), new Vector3(BlockerThickness, BlockerHeight, z2 - z1)));
+        }
+
+        private const float LotWallThickness = 1f;
+
+        // Four walls whose inner faces lie on the lot edge (lot.Bounds +- 0.5), thick enough that no step tunnels through.
+        private static void LotWalls(Transform parent, RrLot lot, int layer, List<Collider> colliders)
+        {
+            float x1 = lot.Bounds.MinX - 0.5f;
+            float x2 = lot.Bounds.MaxX + 0.5f;
+            float z1 = lot.Bounds.MinY - 0.5f;
+            float z2 = lot.Bounds.MaxY + 0.5f;
+            float t = LotWallThickness;
+            float w = x2 - x1 + (2f * t);
+            float d = z2 - z1 + (2f * t);
+            var walls = new List<Collider>
+            {
+                Blocker(parent, layer, new Vector3((x1 + x2) / 2f, 0f, z1 - (t / 2f)), new Vector3(w, BlockerHeight, t)),
+                Blocker(parent, layer, new Vector3((x1 + x2) / 2f, 0f, z2 + (t / 2f)), new Vector3(w, BlockerHeight, t)),
+                Blocker(parent, layer, new Vector3(x1 - (t / 2f), 0f, (z1 + z2) / 2f), new Vector3(t, BlockerHeight, d)),
+                Blocker(parent, layer, new Vector3(x2 + (t / 2f), 0f, (z1 + z2) / 2f), new Vector3(t, BlockerHeight, d)),
+            };
+            foreach (Collider c in walls)
+            {
+                c.gameObject.name = "Lot wall";
+            }
+            colliders.AddRange(walls);
         }
 
         // A carving navmesh obstacle over the team area minus its front ring row (the window tile and the tiles beside

@@ -8,7 +8,7 @@
   "tic.rollingrivals": {
    "match": true
   },
-  "tic.rollingrivals.config": {
+  "tic.rollingrivals.config": { "devFirstSetupLetters": 1,
    "truckCount": 3,
    "devSetupSeconds": 900,
    "baseCustomersPerTruck": 0,

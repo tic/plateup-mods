@@ -251,8 +251,9 @@ namespace RollingRivals.Lines
         // vanilla CGroupQueue, which GroupDeriveStatuses turns into CGroupPhaseQueue so MembersUpdateState plays the
         // standing queue pose (CustomerView ShouldQueue). CGroupQueue feeds no vanilla queue logic on its own:
         // CustomersInQueue needs CQueuePosition and CustomersAtWaitingTables needs CGroupGoingToTable or
-        // CGroupAtWaitingTable. ManageLines gives it its place on its next update.
-        public static void Join(EntityManager em, Entity group, int truck, float now)
+        // CGroupAtWaitingTable. ManageLines gives it its place on its next update. lineRemaining: the line patience it
+        // starts with (v0.2.1: full for a new or transferred customer; a sudden-death deal-out keeps what it had).
+        public static void Join(EntityManager em, Entity group, int truck, float now, float lineRemaining = 1f)
         {
             Entity truckEntity = RrTrucks.Find(em, truck);
             int seq = 0;
@@ -262,7 +263,7 @@ namespace RollingRivals.Lines
                 seq = line.NextSeq++;
                 em.SetComponentData(truckEntity, line);
             }
-            var inLine = new CRrInLine { Seq = seq, JoinedAt = now, Arrived = false };
+            var inLine = new CRrInLine { Seq = seq, JoinedAt = now, Arrived = false, LineRemaining = Mathf.Clamp01(lineRemaining) };
             if (em.HasComponent<CRrInLine>(group))
             {
                 em.SetComponentData(group, inLine);
@@ -359,10 +360,11 @@ namespace RollingRivals.Lines
             {
                 RrWindow.Unseat(em, group);
             }
+            float keep = !atWindow && em.HasComponent<CRrInLine>(group) ? em.GetComponentData<CRrInLine>(group).LineRemaining : 1f;
             CRrCustomer customer = em.GetComponentData<CRrCustomer>(group);
             customer.Transfers++;
             em.SetComponentData(group, customer);
-            Join(em, group, to, now);
+            Join(em, group, to, now, keep > 0f ? keep : 1f);
             return true;
         }
 

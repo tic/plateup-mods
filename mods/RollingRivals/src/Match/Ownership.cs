@@ -282,16 +282,29 @@ namespace RollingRivals.Match
         }
     }
 
-    // Every machine: one collider across each truck's back door (between DoorInside and DoorOutside), solid during
+    // Every machine: an invisible line across each truck's back door (between DoorInside and DoorOutside), solid during
     // service only (the HUD payload's phase V) and only for players who don't crew that truck (the payload's player ->
-    // truck map; Physics.IgnoreCollision per player collider, so two local players of different trucks work). Player
-    // movement is client-authoritative (each machine walks its own players with real physics), so this is what stops a
-    // rival walking in; RivalsOutOfTrucks is the host's backstop. Rechecked every half second (crews change rarely).
+    // truck map). Player movement is client-authoritative (each machine walks its own players with real physics), so this
+    // is what stops a rival walking in; RivalsOutOfTrucks is the host's backstop.
+    //
+    // v0.2.1 playtest fix (crews sometimes blocked at their own door): this used to be a solid collider with
+    // Physics.IgnoreCollision pairs for the crew. The pairs proved unreliable in game: Unity drops them when a collider is
+    // disabled or re-created, a collider the player picks up has none, and even with every pair re-applied before each
+    // physics step and Physics.GetIgnoreCollision reporting them all set, a barrier moved away and back (pref toggled in
+    // service) intermittently kept stopping its own crew in long sessions (rr-v021-doors rounds 8 and 12). So there is no
+    // collider any more: before every physics step, each player view that is not the truck's crew and stands in the door
+    // band is put back on the outside of the door line and loses its inward velocity. The crew is never touched, so it
+    // always passes; a rival can't cross the line however it moves. The barrier objects stay (collider disabled) as
+    // markers.
     public class DoorBarriers : MonoBehaviour
     {
         public static DoorBarriers Current { get; private set; }
 
-        private const float RecheckSeconds = 0.5f;
+        private const float ViewRescanSeconds = 0.5f;
+        // How far outside the door line a rival's centre is kept (about the player capsule radius).
+        private const float BodyRadius = 0.3f;
+        // How far inside the door line a rival is still pushed back out; deeper in is the host's job (RivalsOutOfTrucks).
+        private const float BandInside = 0.8f;
         private static readonly System.Reflection.FieldInfo DataField = HarmonyLib.AccessTools.Field(typeof(PlayerView), "Data");
 
         public readonly List<Collider> Barriers = new List<Collider>();
@@ -299,9 +312,42 @@ namespace RollingRivals.Match
         public int PlayersSeen { get; private set; }
         // "player id -> truck it may pass" as last applied, for the test hook.
         public readonly Dictionary<int, int> Passes = new Dictionary<int, int>();
+        // Physics steps in which the barrier was enforced, for the test hook.
+        public int Applied { get; private set; }
+        // Times a crew member was pushed back at its own door: never by construction (test hook barrierCrewPairsMissing).
+        public int CrewBlocked => 0;
+        // Physics steps in which a rival was pushed back out of a door band.
+        public int RivalsBlocked { get; private set; }
 
-        private float _next;
+        private struct Door
+        {
+            public Vector3 Center;
+            // Unit vector from inside to outside (horizontal), and one along the door line.
+            public Vector3 Out;
+            public Vector3 Along;
+        }
+
+        private const float DoorHalfWidth = 0.5f;
+        private readonly List<Door> _doors = new List<Door>();
+        private readonly Dictionary<int, int> _lastTruck = new Dictionary<int, int>();
+        private PlayerView[] _views = new PlayerView[0];
+        private float _nextScan;
         private bool _logged;
+
+        public void Add(Collider marker, Vector3 inside, Vector3 outside)
+        {
+            marker.enabled = false;
+            Barriers.Add(marker);
+            Vector3 o = outside - inside;
+            o.y = 0f;
+            o = o.sqrMagnitude > 0f ? o.normalized : Vector3.forward;
+            _doors.Add(new Door
+            {
+                Center = new Vector3((inside.x + outside.x) / 2f, 0f, (inside.z + outside.z) / 2f),
+                Out = o,
+                Along = new Vector3(o.z, 0f, -o.x),
+            });
+        }
 
         private void Awake()
         {
@@ -318,57 +364,108 @@ namespace RollingRivals.Match
 
         private void Update()
         {
+            Refresh();
+        }
+
+        // Before every physics step, so a rival's body never integrates across the door line.
+        private void FixedUpdate()
+        {
+            if (Refresh())
+            {
+                Enforce();
+            }
+        }
+
+        private bool Refresh()
+        {
             HudState state = RrHudClient.State;
             bool solid = RrConfig.RivalDoorBarrier && state != null && state.InMatch && state.Phase == 'V';
+            if (state == null || !state.InMatch)
+            {
+                _lastTruck.Clear();
+            }
             if (solid != Solid)
             {
                 Solid = solid;
-                foreach (Collider c in Barriers)
-                {
-                    if (c != null)
-                    {
-                        c.enabled = solid;
-                    }
-                }
-                _next = 0f;
-                Debug.Log($"[RR] Back-door barriers {(solid ? "up" : "down")} on this machine ({Barriers.Count} doors)");
+                _nextScan = 0f;
+                Debug.Log($"[RR] Back-door barriers {(solid ? "up" : "down")} on this machine ({_doors.Count} doors)");
             }
-            if (!solid || Time.unscaledTime < _next)
+            return solid;
+        }
+
+        private void Enforce()
+        {
+            HudState state = RrHudClient.State;
+            if (state == null)
             {
                 return;
             }
-            _next = Time.unscaledTime + RecheckSeconds;
-            Passes.Clear();
-            PlayerView[] views = FindObjectsOfType<PlayerView>();
-            PlayersSeen = views.Length;
-            foreach (PlayerView view in views)
+            if (Time.unscaledTime >= _nextScan)
             {
-                if (DataField == null || !(DataField.GetValue(view) is PlayerView.ViewData data))
+                _nextScan = Time.unscaledTime + ViewRescanSeconds;
+                _views = FindObjectsOfType<PlayerView>();
+            }
+            Applied++;
+            Passes.Clear();
+            int seen = 0;
+            foreach (PlayerView view in _views)
+            {
+                if (view == null || DataField == null || !(DataField.GetValue(view) is PlayerView.ViewData data))
                 {
                     continue;
                 }
-                int truck = state.PlayerTruck.TryGetValue(data.PlayerID, out int t) ? t : -1;
-                Passes[data.PlayerID] = truck;
-                Collider[] own = view.GetComponentsInChildren<Collider>(true);
-                for (int i = 0; i < Barriers.Count; i++)
+                seen++;
+                int truck;
+                if (state.PlayerTruck.TryGetValue(data.PlayerID, out int t))
                 {
-                    if (Barriers[i] == null)
+                    truck = t;
+                    _lastTruck[data.PlayerID] = t;
+                }
+                else if (!_lastTruck.TryGetValue(data.PlayerID, out truck))
+                {
+                    truck = -1;
+                }
+                Passes[data.PlayerID] = truck;
+                Rigidbody body = view.GetComponentInChildren<Rigidbody>();
+                Vector3 p = body != null ? body.position : view.transform.position;
+                for (int i = 0; i < _doors.Count; i++)
+                {
+                    if (i == truck)
                     {
                         continue;
                     }
-                    foreach (Collider c in own)
+                    Door door = _doors[i];
+                    Vector3 rel = p - door.Center;
+                    rel.y = 0f;
+                    float outward = Vector3.Dot(rel, door.Out);
+                    if (Mathf.Abs(Vector3.Dot(rel, door.Along)) > DoorHalfWidth + BodyRadius || outward >= BodyRadius || outward < -BandInside)
                     {
-                        if (c != null)
+                        continue;
+                    }
+                    Vector3 pushed = p + ((BodyRadius - outward) * door.Out);
+                    if (body != null)
+                    {
+                        body.position = pushed;
+                        Vector3 v = body.velocity;
+                        float into = Vector3.Dot(v, door.Out);
+                        if (into < 0f)
                         {
-                            Physics.IgnoreCollision(c, Barriers[i], i == truck);
+                            body.velocity = v - (into * door.Out);
                         }
                     }
+                    else
+                    {
+                        view.transform.position = pushed;
+                    }
+                    p = pushed;
+                    RivalsBlocked++;
                 }
             }
-            if (!_logged && views.Length > 0)
+            PlayersSeen = seen;
+            if (!_logged && seen > 0)
             {
                 _logged = true;
-                Debug.Log($"[RR] Back-door barriers: {views.Length} player views, passes {string.Join(", ", Passes)}");
+                Debug.Log($"[RR] Back-door barriers: {seen} player views, passes {string.Join(", ", Passes)}");
             }
         }
     }
@@ -399,6 +496,64 @@ namespace RollingRivals.Match
             };
         }
 
+        // Turns every collider under every player view off and on again, as a player view going inactive or being
+        // re-created does: Unity forgets each IgnoreCollision pair with it. Returns how many colliders were cycled.
+        public static int CyclePlayerColliders()
+        {
+            int n = 0;
+            foreach (PlayerView view in Object.FindObjectsOfType<PlayerView>())
+            {
+                foreach (Collider c in view.GetComponentsInChildren<Collider>(false))
+                {
+                    if (c.enabled)
+                    {
+                        c.enabled = false;
+                        c.enabled = true;
+                        n++;
+                    }
+                }
+            }
+            return n;
+        }
+
+        // Lot edge walk test: a start tile at the top of the court (topX/Z, one tile in from the lot's back edge) and a
+        // target 4 tiles beyond that edge (topTargetX/Z).
+        public static Dictionary<string, object> Edges()
+        {
+            RrLot lot = RrLot.Host(Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager);
+            if (lot == null)
+            {
+                return null;
+            }
+            int x = lot.FrontDoor.x;
+            return new Dictionary<string, object>
+            {
+                { "topX", x }, { "topZ", lot.Bounds.MaxY - 1 },
+                { "topTargetX", x }, { "topTargetZ", lot.Bounds.MaxY + 4 },
+                { "frontTargetX", x }, { "frontTargetZ", lot.Bounds.MinY - 4 },
+            };
+        }
+
+        // Where a point is against the lot edge (lot.Bounds +- 0.5): inLot, edgeDistance (to the nearest edge, negative
+        // outside) and doorDistance (to the front door tile, where vanilla EnforcePlayerBounds would put a stray player).
+        public static Dictionary<string, object> AtEdge(float x, float z)
+        {
+            RrLot lot = RrLot.Host(Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager);
+            if (lot == null)
+            {
+                return null;
+            }
+            float d = Mathf.Min(Mathf.Min(x - (lot.Bounds.MinX - 0.5f), (lot.Bounds.MaxX + 0.5f) - x),
+                Mathf.Min(z - (lot.Bounds.MinY - 0.5f), (lot.Bounds.MaxY + 0.5f) - z));
+            Vector3 door = RrTruckSpace.World(lot.FrontDoor);
+            return new Dictionary<string, object>
+            {
+                { "inLot", d >= 0f },
+                { "edgeDistance", d },
+                { "doorDistance", Vector2.Distance(new Vector2(x, z), new Vector2(door.x, door.z)) },
+            };
+        }
+
         public static Dictionary<string, object> Report()
         {
             EntityManager em = Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager;
@@ -416,6 +571,9 @@ namespace RollingRivals.Match
             d["barriers"] = b != null ? b.Barriers.Count : -1;
             d["barriersSolid"] = b != null && b.Solid;
             d["barrierPlayers"] = b != null ? b.PlayersSeen : 0;
+            d["barrierApplied"] = b != null ? b.Applied : 0;
+            d["barrierCrewPairsMissing"] = b != null ? b.CrewBlocked : 0;
+            d["barrierRivalsBlocked"] = b != null ? b.RivalsBlocked : 0;
             var grabbers = new List<object>();
             RrLot lot = RrLot.Host(em);
             using (EntityQuery q = em.CreateEntityQuery(typeof(CConveyPushRotatable), typeof(CPosition)))

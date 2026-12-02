@@ -4,7 +4,7 @@
   "mods": [ "RollingRivals" ],
   "prefs": {
     "tic.rollingrivals": { "match": true },
-    "tic.rollingrivals.config": { "truckCount": 2, "devSetupSeconds": 900, "baseCustomersPerTruck": 0, "confinePlayers": 0 }
+    "tic.rollingrivals.config": { "devFirstSetupLetters": 0, "truckCount": 2, "devSetupSeconds": 900, "baseCustomersPerTruck": 0, "confinePlayers": 0 }
   },
   "steps": [
     { "name": "mark log (HQ)", "cmd": "log_mark", "save": "hq" },
@@ -53,7 +53,7 @@
     { "name": "settle 4", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
     { "name": "one dumpster on the 4-truck court", "cmd": "call", "type": "RollingRivals.Match.V02TestHooks", "method": "WorldReport",
       "expect": [ { "path": "dumpsters", "op": "==", "value": 1 }, { "path": "inCourt", "op": "==", "value": true }, { "path": "inTeamArea", "op": "==", "value": false } ] },
-    { "name": "5 letters a truck on the 4-truck lot", "cmd": "wait_log", "match": "\\[RR\\] Blueprint letters delivered for night 0: truck 0: 5, truck 1: 5, truck 2: 5, truck 3: 5", "timeout": 30 },
+    { "name": "no letters on the 4-truck lot's first setup", "cmd": "wait_log", "since": "$mark4.mark", "match": "\\[RR\\] No blueprint letters for night 0", "timeout": 30 },
     { "name": "screenshot 4-truck lot", "cmd": "screenshot", "file": "v02-world-lot4", "timeout": 20 },
 
     { "name": "no errors", "cmd": "log", "since": "$hq.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },

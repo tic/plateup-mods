@@ -403,10 +403,16 @@ namespace RollingRivals.Economy
     // blueprint of its own, and removed otherwise. KM UpdateTakesDuration doesn't run a duration on an entity with
     // CIsInactive. Something no truck owns is inactive. Locking and hiding a truck's trigger while it has no opened
     // blueprint is PerTruckRerollLock (vanilla LockRerollsWithoutBlueprints' slot).
+    // Every CIsInactive this system adds is tagged CRrShopInactive, and taken off again (with the tag) once the entity is
+    // no longer a letter for sale or a reroll trigger: RM PurchaseAfterDuration turns the bought letter itself into the
+    // carried appliance, removing CForSale through an ECB that plays back after this system ran. The money just spent
+    // makes the letter "unaffordable" in that frame, so the appliance used to keep CIsInactive for good, and KM
+    // ApplyItemProcesses skips any appliance with CIsInactive: a bought hob never cooked.
     public class ShopAffordability : RestaurantSystem, IModSystem
     {
         private EntityQuery _forSale;
         private EntityQuery _rerolls;
+        private EntityQuery _stale;
         private readonly int[] _opened = new int[RrLot.MaxTrucks];
 
         protected override void Initialise()
@@ -414,10 +420,22 @@ namespace RollingRivals.Economy
             base.Initialise();
             _forSale = GetEntityQuery(typeof(CPurchaseAfterDuration), typeof(CForSale), typeof(CPosition));
             _rerolls = GetEntityQuery(typeof(CRerollShopAfterDuration), typeof(CPosition));
+            _stale = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new ComponentType[] { typeof(CRrShopInactive) },
+                None = new ComponentType[] { typeof(CForSale), typeof(CRerollShopAfterDuration) },
+            });
         }
 
         protected override void OnUpdate()
         {
+            if (!_stale.IsEmpty)
+            {
+                int n = _stale.CalculateEntityCount();
+                EntityManager.RemoveComponent<CIsInactive>(_stale);
+                EntityManager.RemoveComponent<CRrShopInactive>(_stale);
+                Debug.Log($"[RR] Shop: {n} bought blueprint(s) active again");
+            }
             if ((_forSale.IsEmpty && _rerolls.IsEmpty) || !RRFeatures.IsMatch(EntityManager))
             {
                 return;
@@ -452,15 +470,28 @@ namespace RollingRivals.Economy
 
         private void Apply(Entity e, bool affordable)
         {
+            // A letter whose purchase completes this frame is no longer for sale once vanilla's ECB plays back: never
+            // mark it (the money just spent would make it look unaffordable).
+            if (!affordable && Require(e, out CTakesDuration d) && d.Active && d.Remaining <= 0f)
+            {
+                return;
+            }
             bool inactive = Has<CIsInactive>(e);
             if (affordable && inactive)
             {
                 EntityManager.RemoveComponent<CIsInactive>(e);
+                EntityManager.RemoveComponent<CRrShopInactive>(e);
             }
             else if (!affordable && !inactive)
             {
                 EntityManager.AddComponent<CIsInactive>(e);
+                EntityManager.AddComponent<CRrShopInactive>(e);
             }
         }
+    }
+
+    // On a letter or reroll trigger ShopAffordability made CIsInactive.
+    public struct CRrShopInactive : IComponentData, IModComponent
+    {
     }
 }

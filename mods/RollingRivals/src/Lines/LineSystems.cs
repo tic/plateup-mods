@@ -213,8 +213,9 @@ namespace RollingRivals.Lines
     //    customers leave the lot at no cost (RrWindow.SendAway), roadmap "Reputation and elimination" and "Dev support".
     //    Except in sudden death (v0.2): an eliminated truck's customers are dealt round robin to the trucks still running
     //    (DealOut);
-    //  - the front of the line is seated at the window as soon as it is free (RrWindow.Seat), and the line bar resets
-    //    (the line advanced);
+    //  - the front of the line is seated at the window as soon as it is free (RrWindow.Seat); v0.2.1: its window bar
+    //    will start at min(1, its line patience + StepUpPatienceBonus) (CRrStepUp, ApplyStepUpPatience). The others'
+    //    line patience is not reset;
     //  - everyone else walks to their place (RrLines.Slot) with a vanilla CMoveToLocation, which CustomerView turns into
     //    NavMeshAgent movement (stopping distance 0.25 like vanilla ManageQueue), and turns to face the window;
     //  - CRrInLine.Arrived is set the first time a customer is within RrLines.ArriveDistance of its place. One still
@@ -315,11 +316,22 @@ namespace RollingRivals.Lines
                     if (waiting.Count > 0 && !match.Ended && RrWindow.IsFree(EntityManager, i))
                     {
                         Entity front = waiting[0].Group;
+                        // v0.2.1 (playtest 6): the window bar starts at min(1, its line patience + the step-up bonus).
+                        float lineLeft = Mathf.Clamp01(waiting[0].Place.LineRemaining);
                         waiting.RemoveAt(0);
                         EntityManager.RemoveComponent<CRrInLine>(front);
                         if (RrWindow.Seat(EntityManager, front, i))
                         {
-                            line.BarRemaining = 1f;
+                            float fraction = Mathf.Min(1f, lineLeft + RrConfig.StepUpPatienceBonus);
+                            if (fraction < 1f)
+                            {
+                                EntityManager.AddComponentData(front, new CRrStepUp { Fraction = fraction, LineRemaining = lineLeft });
+                            }
+                            else
+                            {
+                                Debug.Log($"[RR] Step-up truck {i}: line patience {lineLeft:0.000} + bonus {RrConfig.StepUpPatienceBonus:0.00}"
+                                    + $" -> window bar full; customer {front}");
+                            }
                         }
                         else
                         {
@@ -460,27 +472,29 @@ namespace RollingRivals.Lines
         }
     }
 
-    // The line bar of every running truck (roadmap: "the line bar, shared by everyone waiting behind [the window
-    // customer]. It runs only while someone is waiting in line and resets each time the line advances"). Host side it is
-    // CRrLine.BarRemaining, draining by dt / RrPatience.LineSeconds while at least one line customer has arrived at its
-    // place, during the day, in a running match. At 0 the arrived customer that has waited longest (lowest Seq) is lost
-    // (RrLines.Lose: transfer or leave, and the lost-customer event) and the bar starts again from full; one expiry
-    // removes one customer. ManageLines refills it whenever the front is seated.
+    // Line patience (v0.2.1, playtest 6; before, one bar per truck that reset each time the line advanced, so it never
+    // mattered). Each line customer has its own CRrInLine.LineRemaining (1 full), draining by dt / RrPatience.LineSeconds
+    // while it has arrived at its place, during the day, in a running match; walking customers don't drain. It is not
+    // reset when someone ahead is served or lost. A customer whose line patience reaches 0 is lost (RrLines.Lose:
+    // transfer or leave, and the lost-customer event, as before). When it steps up to the window its line patience sets
+    // its window bar (ManageLines, ApplyStepUpPatience). Cards and the lone-truck ramp change LineSeconds, so they apply.
     //
-    // Drawn with vanilla views only, so every client sees it: one entity per truck with CCustomerIndicator, CPosition
-    // and CRequiresView { CustomerIndicator, World }, the same view vanilla ManageCustomerIndicators makes for a seated
-    // group (the window bar). Vanilla CustomerIndicatorView.UpdateView (job0: every CLinkedView + CCustomerIndicator)
-    // copies HasPatience, Patience, PatienceReason, PatienceFactors and the drink fields into its network-safe ViewData;
-    // the bar is drawn as Patience squared and flashes below 0.5. Queue is the patience reason, so the bar shows vanilla's
-    // queue icon; no patience factors (icons) and no drink, exactly like vanilla's own window bar. The entity has no
-    // CIndicator: vanilla DestroyOrphanedIndicators would delete it (its source would need CHasIndicator). It sits just
-    // above the front place of the line. It exists only while the bar runs, so an idle line shows nothing.
+    // The truck's line bar shows the line patience of the arrived customer nearest the front (CRrLine.BarRemaining,
+    // BarRunning while anyone has arrived). Drawn with vanilla views only, so every client sees it: one entity per truck
+    // with CCustomerIndicator, CPosition and CRequiresView { CustomerIndicator, World }, the same view vanilla
+    // ManageCustomerIndicators makes for a seated group (the window bar). Vanilla CustomerIndicatorView.UpdateView (job0:
+    // every CLinkedView + CCustomerIndicator) copies HasPatience, Patience, PatienceReason, PatienceFactors and the drink
+    // fields into its network-safe ViewData; the bar is drawn as Patience squared and flashes below 0.5. Queue is the
+    // patience reason, so the bar shows vanilla's queue icon; no patience factors (icons) and no drink, exactly like
+    // vanilla's own window bar. The entity has no CIndicator: vanilla DestroyOrphanedIndicators would delete it (its
+    // source would need CHasIndicator). It sits just above the front place of the line. It exists only while the bar
+    // runs, so an idle line shows nothing.
     [UpdateInGroup(typeof(CustomerCreationGroup))]
     [UpdateAfter(typeof(ManageLines))]
     public class TickLineBars : RestaurantSystem, IModSystem
     {
-        private readonly Entity[] _oldest = new Entity[RrLot.MaxTrucks];
-        private readonly int[] _oldestSeq = new int[RrLot.MaxTrucks];
+        private readonly int[] _frontSeq = new int[RrLot.MaxTrucks];
+        private readonly float[] _frontLeft = new float[RrLot.MaxTrucks];
         private readonly bool[] _shown = new bool[RrLot.MaxTrucks];
         private readonly Entity[] _have = new Entity[RrLot.MaxTrucks];
         private EntityQuery _inLine;
@@ -509,28 +523,49 @@ namespace RollingRivals.Lines
             bool ticking = hasMatch && !match.Ended && Has<SIsDayTime>() && !Has<SGameOver>();
             // Paused like vanilla UpdateCustomerImpatience pauses the window bar: the no-patience cheat, an open restart-day popup.
             bool frozen = Has<SCheatNoPatienceDecrease>() || Has<RestartDayPopup.SPopup>();
+            float now = Time.TotalTime;
 
-            // The arrived customer that has waited longest in each line.
-            Entity[] oldest = _oldest;
-            int[] oldestSeq = _oldestSeq;
-            System.Array.Clear(oldest, 0, oldest.Length);
+            for (int t = 0; t < truckCount; t++)
+            {
+                _frontSeq[t] = int.MaxValue;
+                _frontLeft[t] = 1f;
+            }
             using (NativeArray<Entity> groups = _inLine.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity g in groups)
                 {
                     CRrInLine place = EntityManager.GetComponentData<CRrInLine>(g);
                     int t = EntityManager.GetComponentData<CRrCustomer>(g).Truck;
-                    if (place.Arrived && t >= 0 && t < oldest.Length && (oldest[t] == Entity.Null || place.Seq < oldestSeq[t]))
+                    if (!ticking || !place.Arrived || t < 0 || t >= truckCount)
                     {
-                        oldest[t] = g;
-                        oldestSeq[t] = place.Seq;
+                        continue;
+                    }
+                    Entity truck = RrTrucks.Find(EntityManager, t);
+                    if (truck == Entity.Null || !RrTrucks.IsRunning(EntityManager, truck))
+                    {
+                        continue;
+                    }
+                    if (!frozen)
+                    {
+                        place.LineRemaining -= Time.DeltaTime / RrPatience.LineSeconds(EntityManager, truck);
+                        EntityManager.SetComponentData(g, place);
+                    }
+                    if (place.LineRemaining <= 0f)
+                    {
+                        // Lose may move the customer to another truck's line (Join gives it fresh line patience).
+                        RrLines.Lose(EntityManager, g, atWindow: false, now);
+                        continue;
+                    }
+                    if (place.Seq < _frontSeq[t])
+                    {
+                        _frontSeq[t] = place.Seq;
+                        _frontLeft[t] = place.LineRemaining;
                     }
                 }
             }
 
             bool[] shown = _shown;
             System.Array.Clear(shown, 0, shown.Length);
-            float now = Time.TotalTime;
             for (int i = 0; i < truckCount; i++)
             {
                 Entity truck = RrTrucks.Find(EntityManager, i);
@@ -539,31 +574,8 @@ namespace RollingRivals.Lines
                     continue;
                 }
                 CRrLine line = RrLines.LineOf(EntityManager, truck);
-                if (!ticking || oldest[i] == Entity.Null || !RrTrucks.IsRunning(EntityManager, truck))
-                {
-                    line.BarRunning = false;
-                    line.BarRemaining = 1f;
-                }
-                else
-                {
-                    if (!line.BarRunning)
-                    {
-                        line.BarRunning = true;
-                        line.BarRemaining = 1f;
-                    }
-                    if (!frozen)
-                    {
-                        line.BarRemaining -= Time.DeltaTime / RrPatience.LineSeconds(EntityManager, truck);
-                    }
-                    if (line.BarRemaining <= 0f)
-                    {
-                        // Lose may move the customer to another truck's line, which only touches that truck's CRrLine.
-                        EntityManager.SetComponentData(truck, line);
-                        RrLines.Lose(EntityManager, oldest[i], atWindow: false, now);
-                        line = EntityManager.GetComponentData<CRrLine>(truck);
-                        line.BarRemaining = 1f;
-                    }
-                }
+                line.BarRunning = _frontSeq[i] != int.MaxValue;
+                line.BarRemaining = line.BarRunning ? Mathf.Clamp01(_frontLeft[i]) : 1f;
                 EntityManager.SetComponentData(truck, line);
                 shown[i] = line.BarRunning;
             }

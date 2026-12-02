@@ -224,7 +224,43 @@ namespace RollingRivals
         public static int LunchRushBurstPerTruck => _lunchRushBurstPerTruck.Value;
         public static int CardRevealSeconds => _cardRevealSeconds.Value;
         public static string DevCards => _devCards.Value;
+
+        // Playtest 2026-12-01 (3): no letters in the first setup; tests that need them there turn this on.
+        private static readonly IntSetting _devFirstSetupLetters = I("devFirstSetupLetters");
+        public static bool DevFirstSetupLetters => _devFirstSetupLetters.Value != 0;
         // ---- end v0.2.1-D
+
+        // ---- v0.2.1 patience (Lines/RrPatience.cs, LineSystems.cs, LoneTruckDrain.cs). Playtest (6): a line customer
+        // stepping up to the window starts its window bar at min(1, its remaining line patience + StepUpPatienceBonus).
+        // Playtest (5): after closing, when exactly one truck still has waiting customers, its patience drains faster:
+        // 1 + LoneTruckDrainRampPerSecond x seconds, capped at LoneTruckDrainMax.
+        private static readonly IntSetting _stepUpPatienceBonusPercent = I("stepUpPatienceBonusPercent");
+        private static readonly IntSetting _loneTruckDrainRampPercentPerSecond = I("loneTruckDrainRampPercentPerSecond");
+        private static readonly IntSetting _loneTruckDrainMaxPercent = I("loneTruckDrainMaxPercent");
+
+        public static float StepUpPatienceBonus => _stepUpPatienceBonusPercent.Value / 100f;
+        public static float LoneTruckDrainRampPerSecond => _loneTruckDrainRampPercentPerSecond.Value / 100f;
+        public static float LoneTruckDrainMax => Mathf.Max(1f, _loneTruckDrainMaxPercent.Value / 100f);
+        // ---- end v0.2.1 patience
+
+        // ---- v0.2.1 dev menu (Match/RrDevActions.cs): the dev menu's card picker writes devCards for the next match.
+        public static void SetDevCards(string value) => _devCards.Set(value);
+        // ---- end v0.2.1 dev menu
+        // ---- v0.2.1 persuasion (Lines/Persuasion.cs). A player holding a to-go main within PersuasionRange tiles of a
+        // rival's line customer may win it over: per customer per second, PersuasionChanceFull at full line patience up to
+        // PersuasionChanceEmpty at none. DevPersuasionChance (tests; < 0 off) replaces the chance.
+        private static readonly IntSetting _persuasion = I("persuasion");
+        private static readonly IntSetting _persuasionRangeTiles = I("persuasionRangeTiles");
+        private static readonly IntSetting _persuasionChanceFullPermille = I("persuasionChanceFullPermille");
+        private static readonly IntSetting _persuasionChanceEmptyPermille = I("persuasionChanceEmptyPermille");
+        private static readonly IntSetting _devPersuasionChancePercent = I("devPersuasionChancePercent");
+
+        public static bool Persuasion => _persuasion.Value != 0;
+        public static float PersuasionRange => _persuasionRangeTiles.Value;
+        public static float PersuasionChanceFull => _persuasionChanceFullPermille.Value / 1000f;
+        public static float PersuasionChanceEmpty => _persuasionChanceEmptyPermille.Value / 1000f;
+        public static float DevPersuasionChance => _devPersuasionChancePercent.Value < 0 ? -1f : _devPersuasionChancePercent.Value / 100f;
+        // ---- end v0.2.1 persuasion
 
         private static IntSetting I(string key) => All.Int("config." + key);
     }

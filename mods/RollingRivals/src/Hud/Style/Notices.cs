@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RollingRivals.Hud.Style
 {
     // The phase notices, in vanilla's HUD look:
-    //  - under the truck strip, a small vanilla panel with the phase line (HudTexts.Info: "Setup 1:45 · press ready to
+    //  - in the centre under vanilla's ready-up view (v0.2.1; was under the truck strip), a small vanilla panel with the phase line (HudTexts.Info: "Setup 1:45 · press ready to
     //    start", "Waiting for players", "Get ready"), led by a tag on the final day's setup ("Final day") and in sudden
     //    death ("Sudden death", also during service); hidden when there is nothing to say, and on the results screen,
     //    whose panel already says "Match over";

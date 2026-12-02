@@ -1,0 +1,98 @@
+{
+  "name": "rr-v021-hobs",
+  "description": "RR v0.2.1 regression: hobs cook in a truck kitchen (2 trucks, both Burgers, two dummies). Night 0: truck 0 buys a Safety Hob from a letter with exactly its price (the money left can't pay that price: the bug left the bought appliance CIsInactive, so nothing cooked on it), and puts it down in its kitchen; a Danger Hob is spawned next to the kit Hob. Day 1: a raw patty on each of the bought Safety Hob, the Danger Hob and the kit Hob cooks. Night 1: Faulty Equipment and Nothing Under the Sun. Day 2: fresh raw patties still cook on all three (kitchens aren't the apron), and no non-shop appliance is ever left CIsInactive.",
+  "mods": [ "RollingRivals" ],
+  "keepGoing": true,
+  "prefs": {
+    "tic.rollingrivals": { "match": true },
+    "tic.rollingrivals.config": {
+      "truckCount": 2, "devDishTruck0": -1778969928, "devDishTruck1": -1778969928, "devSetupSeconds": 900,
+      "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "dailyCards": 0, "devCards": ""
+    }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "mark log", "cmd": "log_mark", "save": "mark0" },
+    { "name": "start seeded run (RR dev match)", "cmd": "start_run", "seed": "rrhobs1", "dish": "Salad", "timeout": 120 },
+    { "name": "both players crewed", "cmd": "wait_entities", "all": [ "CPlayer", "CRrCrew" ], "min": 2, "timeout": 30, "fatal": true },
+    { "name": "lot geometry", "cmd": "call", "type": "RollingRivals.Lot.RrLotReport", "method": "Host", "save": "geo" },
+    { "name": "letters delivered", "cmd": "wait_log", "match": "\\[RR\\] Blueprint letters delivered for night 0", "timeout": 60, "fatal": true },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "Safety Hob id", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "ApplianceId", "args": [ "Hob - Safe" ], "save": "safeId", "expect": [ { "path": "", "op": "!=", "value": 0 } ] },
+    { "name": "Danger Hob id", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "ApplianceId", "args": [ "Hob - Danger" ], "save": "dangerId", "expect": [ { "path": "", "op": "!=", "value": 0 } ] },
+    { "name": "Hob id", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "ApplianceId", "args": [ "Hob" ], "save": "hobId", "expect": [ { "path": "", "op": "!=", "value": 0 } ] },
+
+    { "name": "N0 truck 0's letters gone", "cmd": "call", "type": "RollingRivals.Economy.EconomyTestHooks", "method": "RemoveLetters", "args": [ 0 ] },
+    { "name": "N0 Safety Hob letter for truck 0", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "PostOpenedLetter", "args": [ 0, "Hob - Safe", "$geo.trucks[0].shopTiles[0].x", "$geo.trucks[0].shopTiles[0].z" ], "expect": [ { "path": "", "op": "matches", "value": "^letter " } ] },
+    { "name": "N0 settle letter", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "N0 letter price", "cmd": "call", "type": "RollingRivals.Economy.EconomyTestHooks", "method": "Report", "save": "eco0", "expect": [ { "path": "trucks[0].letterPrices[0]", "op": ">", "value": 0 } ] },
+    { "name": "N0 truck 0 has exactly the price", "cmd": "call", "type": "RollingRivals.Economy.EconomyTestHooks", "method": "SetMoney", "args": [ 0, "$eco0.trucks[0].letterPrices[0]" ] },
+    { "name": "N0 settle money", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "mark buy", "cmd": "log_mark", "save": "buy" },
+    { "name": "N0 player 0 buys the Safety Hob", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[0].shopTiles[0].x", "$geo.trucks[0].shopTiles[0].z" ], "side": "sameRoom", "button": "act", "hold": 3,
+      "expect": [ { "path": "held.kind", "op": "==", "value": "appliance" }, { "path": "held.id", "op": "==", "value": "$safeId" } ] },
+    { "name": "N0 bought", "cmd": "wait_log", "since": "$buy.mark", "match": "\\[RR\\] Truck 0 bought a blueprint for \\d+; money 0", "timeout": 10 },
+    { "name": "N0 settle buy", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "N0 the carried Safety Hob is active", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "Report", "args": [ 0 ],
+      "expect": [ { "path": "stuckInactive", "op": "==", "value": 0 }, { "path": "byName.Safety Hob.carried", "op": "==", "value": true }, { "path": "byName.Safety Hob.inactive", "op": "==", "value": false } ] },
+    { "name": "N0 put it down on the apron", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[0].kitTiles[8].x", "$geo.trucks[0].kitTiles[8].z" ], "side": "sameRoom", "button": "grab", "expect": [ { "path": "held", "op": "missing" } ] },
+    { "name": "N0 Danger Hob in the kitchen", "cmd": "spawn_appliance", "appliance": "Hob - Danger", "pos": [ "$geo.trucks[0].kitTiles[7].x", "$geo.trucks[0].kitTiles[7].z" ], "replace": true },
+    { "name": "N0 settle placing", "cmd": "wait_seconds", "seconds": 2, "timeout": 5 },
+    { "name": "N0 three hobs, none inactive", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "Report", "args": [ 0 ], "save": "h0",
+      "expect": [
+        { "path": "stuckInactive", "op": "==", "value": 0 },
+        { "path": "byName.Safety Hob.carried", "op": "==", "value": false }, { "path": "byName.Safety Hob.truck", "op": "==", "value": 0 },
+        { "path": "byName.Danger Hob.truck", "op": "==", "value": 0 }, { "path": "byName.Hob.inactive", "op": "==", "value": false }
+      ] },
+
+    { "name": "mark day 1", "cmd": "log_mark", "save": "day1" },
+    { "name": "start day 1", "cmd": "start_day", "timeout": 30 },
+    { "name": "D1 no patience loss", "cmd": "singleton", "type": "SCheatNoPatienceDecrease" },
+    { "name": "D1 day started", "cmd": "wait_log", "since": "$day1.mark", "match": "\\[RR\\] Day 1 opens", "timeout": 20 },
+    { "name": "D1 patty on the Safety Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$safeId" } }, "replace": true },
+    { "name": "D1 patty on the Danger Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$dangerId" } }, "replace": true },
+    { "name": "D1 patty on a kit Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$hobId" } }, "replace": true },
+    { "name": "D1 patty on the other kit Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$hobId" }, "index": 1 }, "replace": true },
+    { "name": "D1 let them cook", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "D1 every hob cooks", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "Report", "args": [ 0 ], "save": "h1",
+      "expect": [
+        { "path": "stuckInactive", "op": "==", "value": 0 },
+        { "path": "byName.Safety Hob.cooking", "op": "==", "value": true }, { "path": "byName.Safety Hob.preventUse", "op": "==", "value": false },
+        { "path": "byName.Danger Hob.cooking", "op": "==", "value": true },
+        { "path": "byName.Hob.cooking", "op": "==", "value": true }
+      ] },
+    { "name": "D1 screenshot", "cmd": "screenshot", "file": "v021-hobs-day1", "timeout": 20 },
+    { "name": "end day 1", "cmd": "end_day", "timeout": 120 },
+
+    { "name": "N1 settle", "cmd": "wait_seconds", "seconds": 2, "timeout": 5 },
+    { "name": "N1 add Faulty Equipment", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Add", "args": [ "FaultyEquipment" ] },
+    { "name": "N1 add Nothing Under the Sun", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Add", "args": [ "NothingUnderTheSun" ] },
+    { "name": "mark day 2", "cmd": "log_mark", "save": "day2" },
+    { "name": "start day 2", "cmd": "start_day", "timeout": 30 },
+    { "name": "D2 day started", "cmd": "wait_log", "since": "$day2.mark", "match": "\\[RR\\] Day 2 opens", "timeout": 20 },
+    { "name": "D2 patty on the Safety Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$safeId" } }, "replace": true },
+    { "name": "D2 patty on the Danger Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$dangerId" } }, "replace": true },
+    { "name": "D2 patty on a kit Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$hobId" } }, "replace": true },
+    { "name": "D2 patty on the other kit Hob", "cmd": "create_item", "item": "Burger Patty - Raw", "holder": { "component": "CAppliance", "where": { "ID": "$hobId" }, "index": 1 }, "replace": true },
+    { "name": "D2 let them cook", "cmd": "wait_seconds", "seconds": 2, "timeout": 10 },
+    { "name": "D2 kitchen hobs cook under the cards; the apron Safety Hob is off (Nothing Under the Sun)", "cmd": "call", "type": "RollingRivals.Economy.HobTestHooks", "method": "Report", "args": [ 0 ],
+      "expect": [
+        { "path": "stuckInactive", "op": "==", "value": 0 },
+        { "path": "byName.Safety Hob.cooking", "op": "==", "value": false }, { "path": "byName.Safety Hob.preventUse", "op": "==", "value": true },
+        { "path": "byName.Danger Hob.cooking", "op": "==", "value": true }, { "path": "byName.Danger Hob.preventUse", "op": "==", "value": false },
+        { "path": "byName.Hob.cooking", "op": "==", "value": true }, { "path": "byName.Hob.preventUse", "op": "==", "value": false }
+      ] },
+    { "name": "end day 2", "cmd": "end_day", "timeout": 120 },
+
+    { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
+    { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devSetupSeconds", "value": -1, "always": true },
+    { "name": "restore dailyCards", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "dailyCards", "value": 1, "always": true },
+    { "name": "restore windowPatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "windowPatienceSeconds", "value": 60, "always": true },
+    { "name": "restore linePatienceSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "linePatienceSeconds", "value": 75, "always": true },
+    { "name": "restore devDishTruck0", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck0", "value": 0, "always": true },
+    { "name": "restore devDishTruck1", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devDishTruck1", "value": 0, "always": true }
+  ]
+}

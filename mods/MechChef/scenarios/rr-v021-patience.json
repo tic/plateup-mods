@@ -1,0 +1,778 @@
+{
+ "name": "rr-v021-patience",
+ "description": "RR v0.2.1 patience (playtest items 5 and 6). 2 trucks, window and line patience 300 s, nobody serves. N1: each line customer keeps its own line patience; nobody's resets when the window customer leaves. S1/S2: a customer stepping up to the window starts its window bar at min(1, L + 0.5): L 0.10 -> 0.60, L 0.80 -> full. L1/L2: after closing, no ramp while both trucks have waiting customers; once only truck 0 has, its patience drain ramps (5%/s).",
+ "keepGoing": true,
+ "mods": [
+  "RollingRivals"
+ ],
+ "prefs": {
+  "tic.rollingrivals": {
+   "match": true
+  },
+  "tic.rollingrivals.config": {
+   "truckCount": 2,
+   "startingReputation": 100,
+   "windowPatienceSeconds": 300,
+   "linePatienceSeconds": 300,
+   "baseCustomersPerTruck": 30,
+   "devTransferChancePercent": 0,
+   "finalDay": 4,
+   "devSetupSeconds": 120,
+   "dayBannerSeconds": 3,
+   "countdownSeconds": 3,
+   "dailyCards": 0,
+   "stepUpPatienceBonusPercent": 50,
+   "loneTruckDrainRampPercentPerSecond": 5,
+   "loneTruckDrainMaxPercent": 400
+  }
+ },
+ "steps": [
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (dummy)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "timeout": 20
+  },
+  {
+   "name": "player 1 joins (local)",
+   "cmd": "add_player",
+   "kind": "local",
+   "timeout": 20
+  },
+  {
+   "name": "mark log",
+   "cmd": "log_mark",
+   "save": "mark0"
+  },
+  {
+   "name": "start seeded run (RR dev match)",
+   "cmd": "start_run",
+   "seed": "rrpat1",
+   "dish": "Salad",
+   "timeout": 120
+  },
+  {
+   "name": "setup for day 1",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Phase: setup for day 1",
+   "timeout": 30
+  },
+  {
+   "name": "settle",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 18
+  },
+  {
+   "name": "every player presses ready",
+   "cmd": "ready_up",
+   "timeout": 60,
+   "allowFail": true
+  },
+  {
+   "name": "day 1 starts",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Day 1 starts",
+   "timeout": 60,
+   "fatal": true
+  },
+  {
+   "name": "R1 before closing: no lone-truck ramp",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "Lone",
+   "expect": [
+    {
+     "path": "Closed",
+     "op": "==",
+     "value": false
+    },
+    {
+     "path": "LoneTruck",
+     "op": "==",
+     "value": -1
+    },
+    {
+     "path": "Factor0",
+     "op": "<",
+     "value": 1.001
+    },
+    {
+     "path": "Factor1",
+     "op": "<",
+     "value": 1.001
+    }
+   ]
+  },
+  {
+   "name": "truck 0 has a window customer waiting for food",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CRrServed",
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "truck 0 has 3 customers standing in line",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrInLine"
+   ],
+   "none": [
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0,
+    "CRrInLine.Arrived": true
+   },
+   "min": 3,
+   "timeout": 90
+  },
+  {
+   "name": "N1 snapshot truck 0's line patience",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "SnapshotLine",
+   "args": [
+    0
+   ],
+   "save": "snap1",
+   "expect": [
+    {
+     "path": "",
+     "op": ">=",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "name": "N1 line patience drains per customer (front below 1)",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "Line",
+   "args": [
+    0
+   ],
+   "save": "line1",
+   "expect": [
+    {
+     "path": "Front",
+     "op": "<",
+     "value": 1
+    },
+    {
+     "path": "Front",
+     "op": ">",
+     "value": 0.5
+    }
+   ]
+  },
+  {
+   "name": "N1 the window customer runs out (lost); the line advances",
+   "cmd": "call",
+   "type": "RollingRivals.Hatch.HatchTestHooks",
+   "method": "RaceWindowExpiry",
+   "args": [
+    0,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "N1 the front steps up",
+   "cmd": "wait_log",
+   "match": "\\[RR\\] Seat truck 0",
+   "timeout": 15
+  },
+  {
+   "name": "wait 3s",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 18
+  },
+  {
+   "name": "N1 nobody's line patience reset when the line advanced",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "CompareLine",
+   "args": [
+    0
+   ],
+   "save": "cmp1",
+   "expect": [
+    {
+     "path": "Common",
+     "op": ">=",
+     "value": 1
+    },
+    {
+     "path": "MaxIncrease",
+     "op": "<=",
+     "value": 0
+    },
+    {
+     "path": "MaxDrop",
+     "op": ">",
+     "value": 0.005
+    }
+   ]
+  },
+  {
+   "name": "S1 the stepped-up customer waits for food",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CRrServed",
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "S1 someone stands in line",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrInLine"
+   ],
+   "none": [
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0,
+    "CRrInLine.Arrived": true
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "S1 mark",
+   "cmd": "log_mark",
+   "save": "s1mark"
+  },
+  {
+   "name": "S1 low L: front line patience 0.10, window emptied",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "StepUp",
+   "args": [
+    0,
+    0.1
+   ],
+   "expect": [
+    {
+     "path": "",
+     "op": "contains",
+     "value": "line patience set to"
+    }
+   ]
+  },
+  {
+   "name": "S1 step-up applied: 0.10 + 0.50",
+   "cmd": "wait_log",
+   "since": "$s1mark.mark",
+   "match": "\\[RR\\] Step-up truck 0: line patience 0\\.(09\\d|100) \\+ bonus 0\\.50 -> window bar 0\\.(59\\d|600)",
+   "timeout": 30
+  },
+  {
+   "name": "S1 the step-up numbers",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "LastStepUp",
+   "save": "s1",
+   "expect": [
+    {
+     "path": "Truck",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "path": "LineRemaining",
+     "op": ">",
+     "value": 0.09
+    },
+    {
+     "path": "LineRemaining",
+     "op": "<=",
+     "value": 0.1
+    },
+    {
+     "path": "Fraction",
+     "op": ">",
+     "value": 0.59
+    },
+    {
+     "path": "Fraction",
+     "op": "<=",
+     "value": 0.6
+    }
+   ]
+  },
+  {
+   "name": "S1 the window bar is at about 60%",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "WindowFraction",
+   "args": [
+    0
+   ],
+   "save": "s1w",
+   "expect": [
+    {
+     "path": "",
+     "op": ">",
+     "value": 0.5
+    },
+    {
+     "path": "",
+     "op": "<=",
+     "value": 0.6
+    }
+   ]
+  },
+  {
+   "name": "S2 someone stands in line",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrInLine"
+   ],
+   "none": [
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0,
+    "CRrInLine.Arrived": true
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "S2 mark",
+   "cmd": "log_mark",
+   "save": "s2mark"
+  },
+  {
+   "name": "S2 high L: front line patience 0.80, window emptied",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "StepUp",
+   "args": [
+    0,
+    0.8
+   ],
+   "expect": [
+    {
+     "path": "",
+     "op": "contains",
+     "value": "line patience set to"
+    }
+   ]
+  },
+  {
+   "name": "S2 step-up: 0.80 + 0.50 caps at full",
+   "cmd": "wait_log",
+   "since": "$s2mark.mark",
+   "match": "\\[RR\\] Step-up truck 0: line patience 0\\.(79\\d|800) \\+ bonus 0\\.50 -> window bar full",
+   "timeout": 30
+  },
+  {
+   "name": "S2 the stepped-up customer waits for food",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CRrServed",
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 0
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "wait 1s",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 16
+  },
+  {
+   "name": "S2 the window bar starts full",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "WindowFraction",
+   "args": [
+    0
+   ],
+   "save": "s2w",
+   "expect": [
+    {
+     "path": "",
+     "op": ">",
+     "value": 0.97
+    }
+   ]
+  },
+  {
+   "name": "L1 truck 1 has a window customer too",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrCustomer",
+    "CRrAtWindow",
+    "CGroupAwaitingOrder"
+   ],
+   "none": [
+    "CRrServed",
+    "CRrLeaving",
+    "CGroupStartLeaving"
+   ],
+   "where": {
+    "CRrCustomer.Truck": 1
+   },
+   "min": 1,
+   "timeout": 90
+  },
+  {
+   "name": "L1 closing time",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "CloseDay",
+   "expect": [
+    {
+     "path": "",
+     "op": "==",
+     "value": "closed"
+    }
+   ]
+  },
+  {
+   "name": "wait 3s",
+   "cmd": "wait_seconds",
+   "seconds": 3,
+   "timeout": 18
+  },
+  {
+   "name": "L1 closed, two trucks waiting: no ramp",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "Lone",
+   "save": "lone1",
+   "expect": [
+    {
+     "path": "Closed",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "TrucksWaiting",
+     "op": "==",
+     "value": 2
+    },
+    {
+     "path": "LoneTruck",
+     "op": "==",
+     "value": -1
+    },
+    {
+     "path": "Factor0",
+     "op": "<",
+     "value": 1.001
+    },
+    {
+     "path": "Factor1",
+     "op": "<",
+     "value": 1.001
+    }
+   ]
+  },
+  {
+   "name": "L2 mark",
+   "cmd": "log_mark",
+   "save": "l2mark"
+  },
+  {
+   "name": "L2 truck 1's customers sent away",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "ClearTruck",
+   "args": [
+    1
+   ],
+   "expect": [
+    {
+     "path": "",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "L2 lone truck logged",
+   "cmd": "wait_log",
+   "since": "$l2mark.mark",
+   "match": "\\[RR\\] Lone truck: only truck 0 has waiting customers after closing",
+   "timeout": 20
+  },
+  {
+   "name": "wait 10s",
+   "cmd": "wait_seconds",
+   "seconds": 10,
+   "timeout": 25
+  },
+  {
+   "name": "L2 truck 0's drain ramps, truck 1 untouched",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "Lone",
+   "save": "lone2",
+   "expect": [
+    {
+     "path": "Closed",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "TrucksWaiting",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "LoneTruck",
+     "op": "==",
+     "value": 0
+    },
+    {
+     "path": "Factor0",
+     "op": ">",
+     "value": 1.4
+    },
+    {
+     "path": "Factor0",
+     "op": "<",
+     "value": 2
+    },
+    {
+     "path": "Factor1",
+     "op": "<",
+     "value": 1.001
+    }
+   ]
+  },
+  {
+   "name": "L2 snapshot line patience",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "SnapshotLine",
+   "args": [
+    0
+   ],
+   "expect": [
+    {
+     "path": "",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "wait 4s",
+   "cmd": "wait_seconds",
+   "seconds": 4,
+   "timeout": 19
+  },
+  {
+   "name": "L2 line patience drains faster than 1x (4 s at 300 s is 0.0133; ramped about 0.02)",
+   "cmd": "call",
+   "type": "RollingRivals.Lines.PatienceTestHooks",
+   "method": "CompareLine",
+   "args": [
+    0
+   ],
+   "save": "cmp2",
+   "expect": [
+    {
+     "path": "Common",
+     "op": ">=",
+     "value": 1
+    },
+    {
+     "path": "MaxDrop",
+     "op": ">",
+     "value": 0.016
+    }
+   ]
+  },
+  {
+   "name": "screenshot",
+   "cmd": "screenshot",
+   "file": "v021-patience",
+   "timeout": 20
+  },
+  {
+   "name": "no errors",
+   "cmd": "log",
+   "since": "$mark0.mark",
+   "errors": true,
+   "save": "errors",
+   "always": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore default truckCount",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore default startingReputation",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "startingReputation",
+   "value": 100,
+   "always": true
+  },
+  {
+   "name": "restore default windowPatienceSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "windowPatienceSeconds",
+   "value": 60,
+   "always": true
+  },
+  {
+   "name": "restore default linePatienceSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "linePatienceSeconds",
+   "value": 75,
+   "always": true
+  },
+  {
+   "name": "restore default baseCustomersPerTruck",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default devTransferChancePercent",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devTransferChancePercent",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore default finalDay",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "finalDay",
+   "value": 6,
+   "always": true
+  },
+  {
+   "name": "restore default devSetupSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devSetupSeconds",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore default dayBannerSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "dayBannerSeconds",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default countdownSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "countdownSeconds",
+   "value": 3,
+   "always": true
+  },
+  {
+   "name": "restore default dailyCards",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "dailyCards",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "restore default stepUpPatienceBonusPercent",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "stepUpPatienceBonusPercent",
+   "value": 50,
+   "always": true
+  },
+  {
+   "name": "restore default loneTruckDrainRampPercentPerSecond",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "loneTruckDrainRampPercentPerSecond",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore default loneTruckDrainMaxPercent",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "loneTruckDrainMaxPercent",
+   "value": 400,
+   "always": true
+  }
+ ]
+}

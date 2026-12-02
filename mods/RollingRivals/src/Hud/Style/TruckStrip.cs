@@ -9,15 +9,24 @@ namespace RollingRivals.Hud.Style
     // (the join bar's player panels: navy backing, a stripe in the player's colour at the bottom) with the truck's colour
     // as its stripe, its name, its line ("<queue icon> 3", or OUT / NO CREW) and a reputation bar built like vanilla's
     // day-progress bar (rounded Shapes rectangles: a dark track and a coloured fill) with the number on it ("?" in
-    // sudden death). An eliminated truck's card is dimmed. Cards sit under vanilla's day bar and the day label, between
-    // the screen's edges: 2 to 4 trucks fit at 16:9 and at 4:3 (1280x720 and 1024x768 tried in game).
+    // sudden death). An eliminated truck's card is dimmed.
+    // v0.2.1 (playtest: the ready-up UI overlapped the cards): the cards are compact (name on top, bar and line count
+    // under it) and sit just under vanilla's money box and day label, split into two groups, the first half of the trucks
+    // left of the centre and the rest right of it, so the centre column stays free for vanilla's own setup UI: the
+    // "Start day" title under the day bar and the ready-up ticks under it (StartDayWarningView, about 1 unit either side
+    // of the centre for 4 players), and RR's notice under those (Notices). 2 to 4 trucks with 24-character names fit at
+    // 16:9 and at 4:3 (1280x720 and 1024x768 tried in game, rr-v021-letters-hud).
     public sealed class TruckStrip
     {
-        public const float Top = 3.97f;
-        public const float CardHeight = 0.86f;
-        private const float MaxCardWidth = 3.4f;
-        private const float Gap = 0.16f;
-        private const float EdgeMargin = 0.3f;
+        // Just under vanilla's money box (top left) and day label (top right), whose bottoms are about 4.15 units up.
+        public const float Top = 4.08f;
+        public const float CardHeight = 0.7f;
+        private const float MaxCardWidth = 3.1f;
+        private const float Gap = 0.12f;
+        private const float EdgeMargin = 0.2f;
+        // Half the free centre column: "Start day" is about 1.1 units either side of the centre.
+        public const float CentreHalfGap = 1.6f;
+        private const float StatusWidth = 0.62f;
 
         private static readonly Color Track = new Color(0.10f, 0.11f, 0.22f, 0.95f);
         private static readonly Color Good = new Color(0.36f, 0.78f, 0.27f);
@@ -51,9 +60,6 @@ namespace RollingRivals.Hud.Style
 
         public int Count => _cards.Count;
 
-        // The strip's bottom edge, for what goes under it.
-        public float Bottom => Top - CardHeight;
-
         // Exactly `count` cards, laid out for a screen `width` units wide.
         public void Layout(int count, float width)
         {
@@ -66,27 +72,32 @@ namespace RollingRivals.Hud.Style
             {
                 _cards.Add(Build());
             }
-            float cardWidth = Mathf.Min(MaxCardWidth, (width - (2f * EdgeMargin) - ((count - 1) * Gap)) / Mathf.Max(1, count));
-            float x = -(((count * cardWidth) + ((count - 1) * Gap)) / 2f) + (cardWidth / 2f);
+            // The first half (rounded up) left of the centre column, the rest right of it, each group against the column.
+            int left = (count + 1) / 2;
+            int most = Mathf.Max(1, left);
+            float side = (width / 2f) - CentreHalfGap - EdgeMargin;
+            float cardWidth = Mathf.Min(MaxCardWidth, (side - ((most - 1) * Gap)) / most);
             float y = Top - (CardHeight / 2f);
-            foreach (Card c in _cards)
+            for (int i = 0; i < _cards.Count; i++)
             {
-                c.Root.transform.localPosition = new Vector3(x, y, 0f);
+                Card c = _cards[i];
+                bool onLeft = i < left;
+                int slot = onLeft ? left - 1 - i : i - left;
+                float centre = CentreHalfGap + (cardWidth / 2f) + (slot * (cardWidth + Gap));
+                c.Root.transform.localPosition = new Vector3(onLeft ? -centre : centre, y, 0f);
                 c.Panel.Place(0f, 0f, cardWidth, CardHeight);
-                float inner = cardWidth - 0.3f;
-                float left = -inner / 2f;
-                // The status is short ("<queue> 12", "OUT", "NO CREW"); the name gets the rest, shrinking to fit, then "...".
-                const float statusWidth = 0.75f;
-                float nameWidth = inner - statusWidth - 0.05f;
-                c.Name.Place(left + (nameWidth / 2f), 0.19f, nameWidth, 0.34f, -0.1f);
-                c.Status.Place((inner / 2f) - (statusWidth / 2f), 0.19f, statusWidth, 0.34f, -0.1f);
-                c.BarWidth = inner;
-                c.BarX = 0f;
-                c.BarY = -0.17f;
-                c.Track.Place(0f, c.BarY, inner, 0.26f, -0.05f);
-                c.Rep.Place(0f, c.BarY, inner, 0.26f, -0.1f);
+                float inner = cardWidth - 0.24f;
+                // The name has the whole top row, shrinking to fit; the status is short ("<queue> 12", "OUT", "NO CREW")
+                // and sits right of the bar.
+                c.Name.Place(0f, 0.15f, inner, 0.3f, -0.1f);
+                float barWidth = inner - StatusWidth - 0.04f;
+                c.Status.Place((inner / 2f) - (StatusWidth / 2f), -0.15f, StatusWidth, 0.26f, -0.1f);
+                c.BarWidth = barWidth;
+                c.BarX = -(inner / 2f) + (barWidth / 2f);
+                c.BarY = -0.15f;
+                c.Track.Place(c.BarX, c.BarY, barWidth, 0.22f, -0.05f);
+                c.Rep.Place(c.BarX, c.BarY, barWidth, 0.22f, -0.1f);
                 c.Share = -1f;
-                x += cardWidth + Gap;
             }
         }
 
@@ -98,12 +109,15 @@ namespace RollingRivals.Hud.Style
             {
                 Root = root,
                 Panel = new UiPanel(NativeUi.Add<Kitchen.Modules.PanelElement>(root.transform)),
-                Name = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.MidlineLeft, 2.0f, 1.3f),
-                Status = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.MidlineRight, 1.5f),
+                Name = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.MidlineLeft, 1.8f, 1.0f),
+                Status = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.MidlineRight, 1.4f),
                 Track = new UiRect(NativeUi.Copy(_kit.Rect, root.transform), 0.08f),
                 Fill = new UiRect(NativeUi.Copy(_kit.Rect, root.transform), 0.08f),
-                Rep = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.Midline, 1.6f),
+                Rep = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(root.transform)).Style(TextAlignmentOptions.Midline, 1.4f),
             };
+            // TextMeshPro's ellipsis glyph is missing from vanilla's font (it drew as a stray letter): a name too long even
+            // at the smallest size is cut instead.
+            c.Name.Tmp.overflowMode = TextOverflowModes.Truncate;
             c.Track.Colour(Track);
             return c;
         }
@@ -127,7 +141,7 @@ namespace RollingRivals.Hud.Style
                     c.Share = share;
                     float w = c.BarWidth * share;
                     c.Fill.Show(w > 0.01f);
-                    c.Fill.Place(c.BarX - (c.BarWidth / 2f) + (w / 2f), c.BarY, w, 0.26f, -0.07f);
+                    c.Fill.Place(c.BarX - (c.BarWidth / 2f) + (w / 2f), c.BarY, w, 0.22f, -0.07f);
                     c.Fill.Colour(share > 0.5f ? Good : share > 0.25f ? Fair : Poor);
                 }
                 c.Track.Colour(isOut ? new Color(Track.r, Track.g, Track.b, 0.5f) : Track);

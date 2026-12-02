@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RollingRivals.Cards;
 using RollingRivals.Hatch;
 using RollingRivals.Lines;
 using RollingRivals.Recipes;
@@ -20,6 +21,7 @@ namespace RollingRivals.Match
         private string _status = "";
         private string _recipes = "";
         private List<Dish> _pool;
+        private string _action = "";
 
         public RrDevMenu()
         {
@@ -60,6 +62,19 @@ namespace RollingRivals.Match
                 }
                 GUILayout.EndHorizontal();
 
+                // The window customer, through the normal serve / walk-away paths (RrDevActions).
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("  Window customer");
+                if (GUILayout.Button("Served (pays)"))
+                {
+                    _action = RrDevActions.ServeWindow(i);
+                }
+                if (GUILayout.Button("Failed (walks away)"))
+                {
+                    _action = RrDevActions.FailWindow(i);
+                }
+                GUILayout.EndHorizontal();
+
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("  Reputation");
                 _typed.TryGetValue(i, out string typed);
@@ -85,6 +100,15 @@ namespace RollingRivals.Match
                     Economy.TruckMoney.Set(em, i, Economy.TruckMoney.Get(em, i) + 50);
                 }
                 GUILayout.EndHorizontal();
+            }
+            if (GUILayout.Button("End the day now (customers leave without a reputation change; not in sudden death)"))
+            {
+                _action = RrDevActions.EndDay();
+            }
+            CardPicker(em);
+            if (_action.Length > 0)
+            {
+                GUILayout.Label("Last action: " + _action);
             }
             GUILayout.Label(_status);
             if (GUILayout.Button("List recipe pool"))
@@ -125,6 +149,67 @@ namespace RollingRivals.Match
                 }
                 GUILayout.EndHorizontal();
             }
+        }
+
+        // The run's cards, live (RrDevActions): the cards in play with a remove button each, every card with an add button
+        // (repeats and conflicts allowed; '*' marks a card that conflicts), and devCards for the next match.
+        private void CardPicker(EntityManager em)
+        {
+            List<RrCard> inPlay = RrCardDraws.Cards(em);
+            GUILayout.Label($"Cards in play ({inPlay.Count}); effects: {RrCardEffects.Describe()}");
+            List<string> lines = RrDevActions.InPlayLines(em);
+            for (int i = 0; i < inPlay.Count; i++)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("  " + lines[i]);
+                if (GUILayout.Button("Remove", GUILayout.Width(70)))
+                {
+                    _action = RrDevActions.RemoveCard(inPlay[i].ToString());
+                }
+                GUILayout.EndHorizontal();
+            }
+            if (lines.Exists(l => l.StartsWith("*")))
+            {
+                GUILayout.Label("WARNING " + RrDevActions.ConflictWarning);
+            }
+            GUILayout.Label("Add a card to this match now ('*' = conflicts with a card in play):");
+            int col = 0;
+            foreach (RrCardDef def in RrCards.All)
+            {
+                if (col == 0)
+                {
+                    GUILayout.BeginHorizontal();
+                }
+                string star = RrDevActions.Conflicts(def.Card, inPlay) ? "* " : "";
+                if (GUILayout.Button($"{star}{def.Name} ({def.Difficulty.ToString().Substring(0, 1)})"))
+                {
+                    _action = RrDevActions.AddCard(def.Card.ToString());
+                }
+                if (++col == 3)
+                {
+                    GUILayout.EndHorizontal();
+                    col = 0;
+                }
+            }
+            if (col != 0)
+            {
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Remove all cards"))
+            {
+                _action = RrDevActions.ClearCards();
+            }
+            if (GUILayout.Button("Next match starts with these cards"))
+            {
+                _action = RrDevActions.SaveCardsForNextMatch();
+            }
+            if (GUILayout.Button("Clear devCards"))
+            {
+                _action = RrDevActions.ClearDevCards();
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label($"devCards (next match): {(RrConfig.DevCards.Length == 0 ? "none" : RrConfig.DevCards)}");
         }
 
         private List<Dish> Pool() => _pool ??= RecipePool.Build();

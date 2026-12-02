@@ -22,6 +22,9 @@ namespace RollingRivals.Economy
     // of its area if that one is taken), tagged CRrOwned with its truck: only that truck's crew may open, carry or buy it
     // (LetterOwnerLock). Letters are made round-robin across trucks. Vanilla's every-fifth-night decoration shop is not
     // made: decor is out of the mode.
+    // v0.2.1 (playtest): no letters on night 0, the first setup before day 1: nobody has any money yet, so they could only
+    // be looked at. The night is still marked done (logged once). The reroll trigger was already only from night 1
+    // (CreateRerollTriggers), which fits: there is nothing to reroll. Later nights are unchanged.
     [UpdateInGroup(typeof(EndOfDayProgressionGroup))]
     [UpdateAfter(typeof(CreateShopRequests))]
     [UpdateBefore(typeof(HandleNewShop))]
@@ -55,6 +58,11 @@ namespace RollingRivals.Economy
             }
             economy.ShopNight = day + 1;
             Set(economy);
+            if (day <= 0 && !RrConfig.DevFirstSetupLetters)
+            {
+                Debug.Log("[RR] No blueprint letters for night 0 (the first setup: no truck has money yet)");
+                return;
+            }
             System.Array.Clear(Requested, 0, Requested.Length);
             RequestedTiles.Clear();
             Night = day + 1;

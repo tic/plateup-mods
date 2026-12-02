@@ -16,6 +16,9 @@ namespace RollingRivals.Hud.Style
     public class StyledHud : MonoBehaviour
     {
         private const float SummaryCentreY = -0.4f;
+        // v0.2.1: the top of RR's notice line, under vanilla's "Start day" title and ready-up ticks (which end about 2.9
+        // units up), not under the truck cards, which no longer cover the centre column (TruckStrip).
+        private const float NoticeTop = 2.75f;
 
         // True while the styled HUD is up and RrHudView's IMGUI drawing must stay off.
         public static bool Drawing { get; private set; }
@@ -32,6 +35,9 @@ namespace RollingRivals.Hud.Style
         private static float _retryAt;
         private static bool _warnedRoot;
         private static bool _warnedThrow;
+
+        // Test hook (SetHidden): the styled HUD stays built but hidden, so a screenshot shows what vanilla draws under it.
+        private static bool _testHidden;
 
         private GameObject _root;
         private Camera _camera;
@@ -88,7 +94,7 @@ namespace RollingRivals.Hud.Style
                 {
                     return;
                 }
-                bool show = !RrHudView.MenuOrPopupOpen();
+                bool show = !RrHudView.MenuOrPopupOpen() && !_testHidden;
                 if (_root.activeSelf != show)
                 {
                     _root.SetActive(show);
@@ -98,7 +104,7 @@ namespace RollingRivals.Hud.Style
                 {
                     _laidOutWidth = width;
                     _strip.Layout(s.Trucks.Count, width);
-                    _notices.Layout(_strip.Bottom);
+                    _notices.Layout(NoticeTop);
                     _texts = null;
                 }
                 if (!ReferenceEquals(texts, _texts))
@@ -218,6 +224,13 @@ namespace RollingRivals.Hud.Style
             public SummaryPanel.PanelReport summary;
             // "truck:coins" for each truck whose takings today this machine knows.
             public List<string> earned;
+        }
+
+        // Test hook: hides (true) or shows (false) the styled HUD on this machine, to see vanilla's UI under it.
+        public static string SetHidden(bool hidden)
+        {
+            _testHidden = hidden;
+            return hidden ? "hidden" : "shown";
         }
 
         // Test hook (the harness's "call RollingRivals.Hud.Style.StyledHud.Report"): what this machine's styled HUD

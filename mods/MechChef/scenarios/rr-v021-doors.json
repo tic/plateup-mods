@@ -1,0 +1,1669 @@
+{
+ "name": "rr-v021-doors",
+ "description": "RR v0.2.1 playtest fixes (3-truck court lot, Salad; player 0 local on truck 0, players 1 and 2 dummies). Lot edge: walking past the lot's back edge, behind truck 0 and out of the front door (setup, and the back edge again in service) stops at the invisible wall inside the lot, with no teleport to the front door, and stays there. Back-door barrier over three days: the crew walks into and out of its own truck 12 times (plain, carrying an item picked up just before the door, after its colliders were cycled off and on as a re-created player view does, and after the barrier was switched off and on), and can't walk into a rival's truck each day.",
+ "mods": [
+  "RollingRivals"
+ ],
+ "prefs": {
+  "tic.rollingrivals": {
+   "match": true
+  },
+  "tic.rollingrivals.config": {
+   "truckCount": 3,
+   "devSetupSeconds": 900,
+   "baseCustomersPerTruck": 0,
+   "confinePlayers": 0,
+   "rivalLock": 1,
+   "rivalDoorBarrier": 1
+  }
+ },
+ "steps": [
+  {
+   "name": "mark start",
+   "cmd": "log_mark",
+   "save": "start"
+  },
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (local, truck 0)",
+   "cmd": "add_player",
+   "kind": "local",
+   "playerId": 0,
+   "timeout": 20
+  },
+  {
+   "name": "player 1 joins (dummy, truck 1)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "playerId": 1,
+   "timeout": 20
+  },
+  {
+   "name": "player 2 joins (dummy, truck 2)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "playerId": 2,
+   "timeout": 20
+  },
+  {
+   "name": "mark m0",
+   "cmd": "log_mark",
+   "save": "m0"
+  },
+  {
+   "name": "start the dev match (3 trucks)",
+   "cmd": "start_run",
+   "seed": "rrdoor3",
+   "dish": "Salad",
+   "timeout": 120
+  },
+  {
+   "name": "all players crewed",
+   "cmd": "wait_entities",
+   "all": [
+    "CPlayer",
+    "CRrCrew"
+   ],
+   "min": 3,
+   "timeout": 30
+  },
+  {
+   "name": "lot geometry",
+   "cmd": "call",
+   "type": "RollingRivals.Lot.RrLotReport",
+   "method": "Host",
+   "save": "geo"
+  },
+  {
+   "name": "edge walk targets",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Edges",
+   "save": "edges"
+  },
+  {
+   "name": "settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "EDGE top-setup: stand",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$edges.topX",
+    "$edges.topZ"
+   ]
+  },
+  {
+   "name": "EDGE top-setup: settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE top-setup: walk past the lot edge",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.topTargetX",
+    "$edges.topTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 2,
+   "timeout": 30,
+   "save": "edge_top-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-setup: stopped at the wall, not teleported",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge_top-setup.pos.x",
+    "$edge_top-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE top-setup: walk past the lot edge"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-setup: wait",
+   "cmd": "wait_seconds",
+   "seconds": 1.5,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE top-setup: push again",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.topTargetX",
+    "$edges.topTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 1.5,
+   "timeout": 20,
+   "save": "edge2_top-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-setup: still at the wall",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge2_top-setup.pos.x",
+    "$edge2_top-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE top-setup: push again"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "EDGE back-setup: stand",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ]
+  },
+  {
+   "name": "EDGE back-setup: settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE back-setup: walk past the lot edge",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].beyondBack.x",
+    "$geo.trucks[0].beyondBack.z"
+   ],
+   "tolerance": 0.4,
+   "stuck": 2,
+   "timeout": 30,
+   "save": "edge_back-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE back-setup: stopped at the wall, not teleported",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge_back-setup.pos.x",
+    "$edge_back-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE back-setup: walk past the lot edge"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "EDGE back-setup: wait",
+   "cmd": "wait_seconds",
+   "seconds": 1.5,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE back-setup: push again",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].beyondBack.x",
+    "$geo.trucks[0].beyondBack.z"
+   ],
+   "tolerance": 0.4,
+   "stuck": 1.5,
+   "timeout": 20,
+   "save": "edge2_back-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE back-setup: still at the wall",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge2_back-setup.pos.x",
+    "$edge2_back-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE back-setup: push again"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "EDGE front-setup: stand",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.frontDoor.x",
+    "$geo.frontDoor.z"
+   ]
+  },
+  {
+   "name": "EDGE front-setup: settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE front-setup: walk past the lot edge",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.frontTargetX",
+    "$edges.frontTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 2,
+   "timeout": 30,
+   "save": "edge_front-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE front-setup: stopped at the wall, not teleported",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge_front-setup.pos.x",
+    "$edge_front-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE front-setup: walk past the lot edge"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "EDGE front-setup: wait",
+   "cmd": "wait_seconds",
+   "seconds": 1.5,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE front-setup: push again",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.frontTargetX",
+    "$edges.frontTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 1.5,
+   "timeout": 20,
+   "save": "edge2_front-setup",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE front-setup: still at the wall",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge2_front-setup.pos.x",
+    "$edge2_front-setup.pos.z"
+   ],
+   "requires": [
+    "EDGE front-setup: push again"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "screenshot edge",
+   "cmd": "screenshot",
+   "file": "doors-edge",
+   "timeout": 20
+  },
+  {
+   "name": "mark day 1",
+   "cmd": "log_mark",
+   "save": "day1"
+  },
+  {
+   "name": "start day 1",
+   "cmd": "start_day",
+   "timeout": 30
+  },
+  {
+   "name": "day 1 service",
+   "cmd": "wait_log",
+   "since": "$day1.mark",
+   "match": "\\[RR\\] Day 1 starts",
+   "timeout": 40
+  },
+  {
+   "name": "day 1 barriers up",
+   "cmd": "wait_log",
+   "since": "$day1.mark",
+   "match": "\\[RR\\] Back-door barriers up",
+   "timeout": 15
+  },
+  {
+   "name": "day 1 settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "day 1 barriers solid",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "barrierPlayers",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "barrierCrewPairsMissing",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "day 1 player 0 at its back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 1 settle at door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 1 (day 1): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 1 (day 1): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 2 (day 1): holds a tomato",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 2 (day 1): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 2 (day 1): picks up a fresh tomato inside",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 2 (day 1): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 3 (day 1): player colliders cycled (pairs dropped)",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 3 (day 1): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 3 (day 1): player colliders cycled again",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 3 (day 1): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 4 (day 1): barrier off",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 0
+  },
+  {
+   "name": "round 4 (day 1): wait down",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "round 4 (day 1): barrier on",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "round 4 (day 1): wait up",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 4 (day 1): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 4 (day 1): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "day 1 player 0 at truck 1's back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].doorOutside.x",
+    "$geo.trucks[1].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 1 settle at rival door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "day 1 mark rival",
+   "cmd": "log_mark",
+   "save": "rival1"
+  },
+  {
+   "name": "RIVAL day 1: player 0 can't walk into truck 1",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "RIVAL day 1: the barrier held (no host snap)",
+   "cmd": "log",
+   "since": "$rival1.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-service: stand",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$edges.topX",
+    "$edges.topZ"
+   ]
+  },
+  {
+   "name": "EDGE top-service: settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE top-service: walk past the lot edge",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.topTargetX",
+    "$edges.topTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 2,
+   "timeout": 30,
+   "save": "edge_top-service",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-service: stopped at the wall, not teleported",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge_top-service.pos.x",
+    "$edge_top-service.pos.z"
+   ],
+   "requires": [
+    "EDGE top-service: walk past the lot edge"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-service: wait",
+   "cmd": "wait_seconds",
+   "seconds": 1.5,
+   "timeout": 5
+  },
+  {
+   "name": "EDGE top-service: push again",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$edges.topTargetX",
+    "$edges.topTargetZ"
+   ],
+   "tolerance": 0.4,
+   "stuck": 1.5,
+   "timeout": 20,
+   "save": "edge2_top-service",
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "EDGE top-service: still at the wall",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "AtEdge",
+   "args": [
+    "$edge2_top-service.pos.x",
+    "$edge2_top-service.pos.z"
+   ],
+   "requires": [
+    "EDGE top-service: push again"
+   ],
+   "expect": [
+    {
+     "path": "inLot",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "doorDistance",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "edgeDistance",
+     "op": "<=",
+     "value": 0.8
+    }
+   ]
+  },
+  {
+   "name": "screenshot service",
+   "cmd": "screenshot",
+   "file": "doors-service",
+   "timeout": 20
+  },
+  {
+   "name": "end day 1",
+   "cmd": "end_day",
+   "timeout": 120
+  },
+  {
+   "name": "setup for day 2",
+   "cmd": "wait_log",
+   "since": "$day1.mark",
+   "match": "\\[RR\\] Phase: setup for day 2",
+   "timeout": 60
+  },
+  {
+   "name": "night 1 barriers down",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "mark day 2",
+   "cmd": "log_mark",
+   "save": "day2"
+  },
+  {
+   "name": "start day 2",
+   "cmd": "start_day",
+   "timeout": 30
+  },
+  {
+   "name": "day 2 service",
+   "cmd": "wait_log",
+   "since": "$day2.mark",
+   "match": "\\[RR\\] Day 2 starts",
+   "timeout": 40
+  },
+  {
+   "name": "day 2 barriers up",
+   "cmd": "wait_log",
+   "since": "$day2.mark",
+   "match": "\\[RR\\] Back-door barriers up",
+   "timeout": 15
+  },
+  {
+   "name": "day 2 settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "day 2 barriers solid",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "barrierPlayers",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "barrierCrewPairsMissing",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "day 2 player 0 at its back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 2 settle at door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 5 (day 2): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 5 (day 2): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 6 (day 2): holds a tomato",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 6 (day 2): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 6 (day 2): picks up a fresh tomato inside",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 6 (day 2): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 7 (day 2): player colliders cycled (pairs dropped)",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 7 (day 2): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 7 (day 2): player colliders cycled again",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 7 (day 2): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 8 (day 2): barrier off",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 0
+  },
+  {
+   "name": "round 8 (day 2): wait down",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "round 8 (day 2): barrier on",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "round 8 (day 2): wait up",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 8 (day 2): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 8 (day 2): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "day 2 player 0 at truck 1's back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].doorOutside.x",
+    "$geo.trucks[1].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 2 settle at rival door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "day 2 mark rival",
+   "cmd": "log_mark",
+   "save": "rival2"
+  },
+  {
+   "name": "RIVAL day 2: player 0 can't walk into truck 1",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "RIVAL day 2: the barrier held (no host snap)",
+   "cmd": "log",
+   "since": "$rival2.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "end day 2",
+   "cmd": "end_day",
+   "timeout": 120
+  },
+  {
+   "name": "setup for day 3",
+   "cmd": "wait_log",
+   "since": "$day2.mark",
+   "match": "\\[RR\\] Phase: setup for day 3",
+   "timeout": 60
+  },
+  {
+   "name": "night 2 barriers down",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "mark day 3",
+   "cmd": "log_mark",
+   "save": "day3"
+  },
+  {
+   "name": "start day 3",
+   "cmd": "start_day",
+   "timeout": 30
+  },
+  {
+   "name": "day 3 service",
+   "cmd": "wait_log",
+   "since": "$day3.mark",
+   "match": "\\[RR\\] Day 3 starts",
+   "timeout": 40
+  },
+  {
+   "name": "day 3 barriers up",
+   "cmd": "wait_log",
+   "since": "$day3.mark",
+   "match": "\\[RR\\] Back-door barriers up",
+   "timeout": 15
+  },
+  {
+   "name": "day 3 settle",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "day 3 barriers solid",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "barrierPlayers",
+     "op": ">=",
+     "value": 3
+    },
+    {
+     "path": "barrierCrewPairsMissing",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "day 3 player 0 at its back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 3 settle at door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 9 (day 3): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 9 (day 3): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 10 (day 3): holds a tomato",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 10 (day 3): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 10 (day 3): picks up a fresh tomato inside",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "CREW round 10 (day 3): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 11 (day 3): player colliders cycled (pairs dropped)",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 11 (day 3): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 11 (day 3): player colliders cycled again",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "CyclePlayerColliders"
+  },
+  {
+   "name": "CREW round 11 (day 3): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "round 12 (day 3): barrier off",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 0
+  },
+  {
+   "name": "round 12 (day 3): wait down",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "round 12 (day 3): barrier on",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "round 12 (day 3): wait up",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW round 12 (day 3): walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "CREW round 12 (day 3): walks out of its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "day 3 player 0 at truck 1's back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].doorOutside.x",
+    "$geo.trucks[1].doorOutside.z"
+   ]
+  },
+  {
+   "name": "day 3 settle at rival door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "day 3 mark rival",
+   "cmd": "log_mark",
+   "save": "rival3"
+  },
+  {
+   "name": "RIVAL day 3: player 0 can't walk into truck 1",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "RIVAL day 3: the barrier held (no host snap)",
+   "cmd": "log",
+   "since": "$rival3.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "no host snaps of the crew",
+   "cmd": "log",
+   "since": "$m0.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 0",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "no errors",
+   "cmd": "log",
+   "since": "$start.mark",
+   "errors": true,
+   "always": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore truckCount",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore devSetupSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devSetupSeconds",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore baseCustomersPerTruck",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore rivalDoorBarrier",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "restore match",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals",
+   "key": "match",
+   "value": false,
+   "always": true
+  }
+ ]
+}

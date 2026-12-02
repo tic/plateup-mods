@@ -325,9 +325,9 @@ namespace RollingRivals.Match
 
     // On a truck entity (added by CreateRrMatch, or by ManageLines if missing): the truck's line and its customer
     // counters, saved with the run.
-    //  - BarRemaining: the line bar, the shared patience of everyone waiting behind the window customer (1 full, 0 the
-    //    longest-waiting customer is lost). BarRunning: someone has reached the line, so the bar is draining and drawn.
-    //    It resets to 1 whenever the line advances.
+    //  - BarRemaining: what the line bar shows, the line patience (CRrInLine.LineRemaining) of the arrived customer
+    //    nearest the front (v0.2.1: each line customer has its own; before, one shared bar reset on every advance).
+    //    BarRunning: someone has reached the line, so the bar is drawn.
     //  - Length: customers in the line now, not counting the window, written every frame by ManageLines.
     //    RrLines.Length adds the window customer.
     //  - NextSeq: the next place number; the lowest number in a line has waited longest.
@@ -353,12 +353,16 @@ namespace RollingRivals.Match
 
     // On a customer group waiting in its truck's line (behind the window). Seq orders the line, lowest at the front.
     // JoinedAt is the game time it joined this line (arrival watchdog). Arrived turns true the first time it reaches its
-    // place; only arrived customers make the line bar run, so nobody loses patience while still walking across the lot.
+    // place; only arrived customers lose line patience, so nobody loses patience while still walking across the lot.
+    // v0.2.1 (playtest 6): LineRemaining is this customer's own line patience (1 full, 0 it is lost), draining while
+    // Arrived (TickLineBars); it does not reset when the line advances, and sets the window bar it starts with when it
+    // steps up (ManageLines). Join gives a fresh customer 1.
     public struct CRrInLine : IComponentData, IModComponent
     {
         public int Seq;
         public float JoinedAt;
         public bool Arrived;
+        public float LineRemaining;
     }
 
     // On the entity that draws a truck's line bar (a vanilla CCustomerIndicator view, see TickLineBars).

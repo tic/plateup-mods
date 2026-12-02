@@ -29,6 +29,7 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 - Customers walk in from the street and pick a truck. **Shorter lines draw more customers.** Lines form in front of each window and snake back across the court.
 - Two patience bars keep the pressure on: the **window bar** for the customer being served, and the **line bar** for everyone still waiting.
 - Lost a customer? There's a chance they'll walk over and join a rival's line instead.
+- **Poach their customers.** Stand near a rival's line holding a finished main in a to-go box and its customers may switch to the back of your line. The more fed up they are with waiting, the likelier they are to come over. Each customer can only be talked round once, and the one at the window won't budge.
 - Customers wear the colour of the truck they picked first, so you can see at a glance whose line is whose, and who defected.
 - **Fancy orders pay more.** Build what a variant of your dish needs (a cheese source for cheeseburgers, say) inside your truck or on its apron before the day starts, and some of that day's customers order the variant and pay half as much again. Don't want them? Take the appliance away before the next day.
 
@@ -44,7 +45,7 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 
 - Each day starts with a **timed setup**. Press ready, just like in a normal restaurant, to skip ahead once everyone is set.
 - Every truck has **its own money**, and customers pay well, so you can afford to automate in a short match.
-- Each night your truck gets **five blueprint letters** of its own, with plenty of upgraded appliances among them. Only your crew can open, carry or buy them. The reroll sign on the corner of your apron gets just one coin dearer each time you use it.
+- Each night after a day your truck gets **five blueprint letters** of its own (none in the first setup: nobody has money yet), with plenty of upgraded appliances among them. Only your crew can open, carry or buy them. The reroll sign on the corner of your apron gets just one coin dearer each time you use it.
 - Every truck starts with a working kit for its dish (a to-go dispenser, counter, hob, bin, and whatever the dish needs) plus a **Blueprint Cabinet** and a **Research Desk**.
 - Food goes out in to-go boxes, and an empty box can go back into its dispenser. There are no plates to wash, so there are no plate blueprints either.
 - Full bin bags go in the **shared dumpster** at the top of the court. Anyone can walk there.

@@ -5,7 +5,7 @@
   "keepGoing": true,
   "prefs": {
     "tic.rollingrivals": { "match": true },
-    "tic.rollingrivals.config": {
+    "tic.rollingrivals.config": { "devFirstSetupLetters": 1,
       "truckCount": 2, "startingReputation": 200, "maxReputation": 400, "devDishTruck0": -1778969928, "devDishTruck1": -1778969928,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 20, "customerVolumePercent": 115, "dailyCustomerIncreasePercent": 40,
       "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "devTransferChancePercent": -1, "transferChancePercent": 35,
