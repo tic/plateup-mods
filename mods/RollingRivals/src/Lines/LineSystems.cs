@@ -34,6 +34,7 @@ namespace RollingRivals.Lines
         private readonly NavMeshPath _path = new NavMeshPath();
         private EntityQuery _requests;
         private float _due;
+        private bool _bursting;
 
         protected override void Initialise()
         {
@@ -76,7 +77,21 @@ namespace RollingRivals.Lines
             _due += Time.DeltaTime * rate;
             if (_due < 1f)
             {
+                _bursting = false;
                 return;
+            }
+            // v0.2.1-D Lunch Rush: the same number of customers, held back until a burst of LunchRushBurstPerTruck per
+            // serving truck is due, then sent in together (MaxPerFrame a frame). Not in sudden death, which has its own pace.
+            if (Cards.RrCardEffects.LunchRush && !match.SuddenDeath && !_bursting)
+            {
+                int burst = Mathf.Max(2, serving * RrConfig.LunchRushBurstPerTruck);
+                if (_due < burst)
+                {
+                    return;
+                }
+                _bursting = true;
+                Cards.RrCardStats.Bursts++;
+                Debug.Log($"[RR] Lunch Rush: a burst of {Mathf.FloorToInt(_due)} customers for {serving} trucks");
             }
             int[] lengths = RrLines.Lengths(EntityManager);
             for (int n = 0; n < MaxPerFrame && _due >= 1f; n++)

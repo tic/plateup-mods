@@ -319,7 +319,8 @@ namespace RollingRivals.Lines
                 RrWindow.SendAway(em, group, $"lost from truck {from}'s line");
             }
             Entity e = em.CreateEntity();
-            em.AddComponentData(e, new CRrCustomerLostEvent { Truck = from, TransferredIn = transferredIn, MovedTo = to });
+            bool variant = em.HasComponent<Recipes.CRrVariantOrder>(group);
+            em.AddComponentData(e, new CRrCustomerLostEvent { Truck = from, TransferredIn = transferredIn, MovedTo = to, Variant = variant });
             Debug.Log($"[RR] Customer lost at truck {from} ({(atWindow ? "window" : "line")} patience ran out,"
                 + $" {(transferredIn ? "had transferred in" : "first loss")}) -> {(to >= 0 ? $"joins truck {to}'s line" : "leaves the lot")}; customer {group}");
         }

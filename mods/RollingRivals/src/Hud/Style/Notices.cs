@@ -9,12 +9,16 @@ namespace RollingRivals.Hud.Style
     //    death ("Sudden death", also during service); hidden when there is nothing to say, and on the results screen,
     //    whose panel already says "Match over";
     //  - the countdown's number, large in the middle, in the HUD's large font (DayDisplayView's, looked up when the
-    //    countdown first shows; the text font until it is found).
+    //    countdown first shows; the text font until it is found);
+    //  - v0.2.1-D: at the start of the setup a card was drawn for, the card itself in the middle of the screen, drawn by
+    //    vanilla's own card element (UnlockCardElement, what the card choice popup shows) from Cards.RrCardInfo.
     public sealed class Notices
     {
         private readonly UiPanel _panel;
         private readonly UiText _line;
         private readonly UiText _countdown;
+        private readonly Kitchen.UnlockCardElement _card;
+        private string _cardShown;
         private string _measured;
         private bool _largeFont;
 
@@ -24,7 +28,13 @@ namespace RollingRivals.Hud.Style
             _line = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(parent)).Style(TextAlignmentOptions.Midline, 1.9f);
             _countdown = new UiText(NativeUi.Add<Kitchen.Modules.TextElement>(parent)).Style(TextAlignmentOptions.Midline, 30f, 10f);
             _panel.Colour(new Color(0.38f, 0.56f, 0.91f));
+            _card = NativeUi.Add<Kitchen.UnlockCardElement>(parent);
+            _card.gameObject.SetActive(false);
         }
+
+        // The card shown now ("title | description"), or "".
+        public string Reveal => _card != null && _card.gameObject.activeSelf && _card.CurrentCard != null
+            ? _card.CurrentCard.Name + " | " + _card.CurrentCard.Description : "";
 
         public string Line => _line.Go.activeSelf ? _line.Text : "";
 
@@ -34,6 +44,8 @@ namespace RollingRivals.Hud.Style
         {
             _measured = null;
             _line.Place(0f, top - 0.3f, 8f, 0.42f, -0.6f);
+            // Where the card choice popup puts its card (UnlockSelectPopupView: y -1.65 from its centre).
+            _card.transform.localPosition = new Vector3(0f, -1.65f, -1f);
             _countdown.Place(0f, 1.3f, 6f, 3f, -0.6f);
         }
 
@@ -61,6 +73,22 @@ namespace RollingRivals.Hud.Style
                 float width = Mathf.Min(_line.Tmp.GetPreferredValues(line, 30f, 0.42f).x, 8f) + 0.6f;
                 Vector3 p = _line.Go.transform.localPosition;
                 _panel.Place(0f, p.y, width, 0.5f, p.z + 0.1f);
+            }
+            Cards.RrCardInfo card = string.IsNullOrEmpty(texts.RevealTitle) || s.Cards.Count == 0 ? null
+                : Cards.RrCardInfo.For((Cards.RrCard)s.Cards[s.Cards.Count - 1].Card);
+            if (_card.gameObject.activeSelf != (card != null))
+            {
+                _card.gameObject.SetActive(card != null);
+            }
+            if (card != null && _cardShown != card.Name)
+            {
+                _cardShown = card.Name;
+                _card.SetUnlock(card);
+                Debug.Log($"[RR] Card shown on this machine: {card.Name} (vanilla card element)");
+            }
+            if (card == null)
+            {
+                _cardShown = null;
             }
             bool counting = s.Phase == 'C';
             _countdown.Show(counting);

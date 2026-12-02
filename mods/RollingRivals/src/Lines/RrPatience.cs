@@ -17,10 +17,11 @@ namespace RollingRivals.Lines
         private static EntityQuery _scale;
 
         public static float WindowSeconds(EntityManager em, Entity truck) =>
-            RrConfig.WindowPatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em);
+            RrConfig.WindowPatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor;
 
+        // v0.2.1-D: both bars also x the cards' patience factor (Short Fuse, Easygoing Crowd, Skeleton Crew).
         public static float LineSeconds(EntityManager em, Entity truck) =>
-            RrConfig.LinePatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em);
+            RrConfig.LinePatienceSeconds * RecipeBonus(Dish(em, truck)) * Scale(em) * Cards.RrCardEffects.PatienceFactor;
 
         // 1 + 15% per star above 1: a 2-star dish 1.15, a 3-star dish 1.30. A truck without a dish (0) gets 1.
         public static float RecipeBonus(int dish) => 1f + (RrConfig.RecipeStarPatienceBonus * Mathf.Max(0, Stars(dish) - 1));

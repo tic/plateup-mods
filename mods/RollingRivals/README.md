@@ -30,6 +30,7 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 - Two patience bars keep the pressure on: the **window bar** for the customer being served, and the **line bar** for everyone still waiting.
 - Lost a customer? There's a chance they'll walk over and join a rival's line instead.
 - Customers wear the colour of the truck they picked first, so you can see at a glance whose line is whose, and who defected.
+- **Fancy orders pay more.** Build what a variant of your dish needs (a cheese source for cheeseburgers, say) inside your truck or on its apron before the day starts, and some of that day's customers order the variant and pay half as much again. Don't want them? Take the appliance away before the next day.
 
 ## Reputation is your health bar
 
@@ -46,10 +47,15 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 - Each night your truck gets **five blueprint letters** of its own, with plenty of upgraded appliances among them. Only your crew can open, carry or buy them. The reroll sign on the corner of your apron gets just one coin dearer each time you use it.
 - Every truck starts with a working kit for its dish (a to-go dispenser, counter, hob, bin, and whatever the dish needs) plus a **Blueprint Cabinet** and a **Research Desk**.
 - Food goes out in to-go boxes, and an empty box can go back into its dispenser. There are no plates to wash, so there are no plate blueprints either.
-- Full bin bags go in the **shared dumpster** at the top of the court. Anyone can walk there, and to the other trucks too, if you want to make mischief.
+- Full bin bags go in the **shared dumpster** at the top of the court. Anyone can walk there.
+- **Hands off other trucks.** During setup you can't touch anything belonging to another truck. During service only a truck's own crew can get through its back door, but its apron is fair game: rivals can use the appliances out there (they just can't turn its grabbers). Food left on a rival's serving shelf is there for the taking.
 - Each night a summary shows how every truck did that day.
 
 ![The night summary listing each truck's served, lost and earned](docs/images/night-summary.png)
+
+## A new card every day
+
+From day 2, every setup starts with a **card** drawn for all trucks alike, and every card stays in play until the match ends. Early cards are mild and can come up again to stack (Rush Hour, Big Tippers, Short Fuse, Inflation...); later ones only make things harder (Faulty Wiring, Food Critics, Lunch Rush...), and the final day brings a hard or extreme one, such as Catering Job, Skeleton Crew or Nothing Under the Sun. Each new card is shown like a vanilla card as setup begins, and every card in play is in the pause menu's card list.
 
 ## Last truck standing, or sudden death
 

@@ -213,6 +213,8 @@ namespace RollingRivals.Hud.Style
             public List<TruckStrip.CardReport> cards;
             public string notice;
             public string countdown;
+            // v0.2.1-D: the new card shown in vanilla's card element ("name | description"), or "".
+            public string reveal;
             public SummaryPanel.PanelReport summary;
             // "truck:coins" for each truck whose takings today this machine knows.
             public List<string> earned;
@@ -233,6 +235,7 @@ namespace RollingRivals.Hud.Style
             r.cards = h._strip.Report();
             r.notice = SummaryPanel.Plain(h._notices.Line);
             r.countdown = h._notices.Countdown;
+            r.reveal = SummaryPanel.Plain(h._notices.Reveal);
             r.summary = h._summary.Report();
             r.earned = new List<string>();
             foreach (KeyValuePair<int, int> e in h._earned ?? new Dictionary<int, int>())

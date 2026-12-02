@@ -56,6 +56,23 @@ namespace RollingRivals.Inventory
             public bool inPoolWithDessertBases;
         }
 
+        // v0.2.1-C: one pool dish's main-course options as vanilla stores them, and the variants RR derives from them.
+        public sealed class VariantDishRow
+        {
+            public int id;
+            public string name;
+            // Main-phase menu items, each with its ItemGroup sets: [items] min..max, flags (M mandatory, U requires unlock, O ordering only).
+            public string mains;
+            // The base dish's own UnlocksIngredients (plain options) and ExtraOrderUnlocks (CPossibleExtra), and each main's MayRequestExtraItems.
+            public string plainUnlocks;
+            public string extras;
+            // Every non-base dish (card) that unlocks an ingredient or extra for one of the mains, or requires this dish.
+            public string cards;
+            // RR's variants (Recipes/DishVariants): card:ingredient, needs, and the kept shop providers of each needed item.
+            public int variantCount;
+            public string variants;
+        }
+
         public sealed class SimpleRow
         {
             public int id;
@@ -78,6 +95,7 @@ namespace RollingRivals.Inventory
         public int poolWithDessertBases;
         public List<ApplianceRow> applianceRows = new List<ApplianceRow>();
         public List<DishRow> dishRows = new List<DishRow>();
+        public List<VariantDishRow> variantRows = new List<VariantDishRow>();
         public List<SimpleRow> customerTypes = new List<SimpleRow>();
         public List<SimpleRow> decor = new List<SimpleRow>();
         public string markdown;
@@ -168,6 +186,10 @@ namespace RollingRivals.Inventory
                     inPoolWithDessertBases = poolDesserts.Contains(d.ID),
                 });
             }
+            foreach (Dish d in RecipePool.Build(true))
+            {
+                r.variantRows.Add(VariantRow(d));
+            }
             foreach (CustomerType c in GameData.Main.Get<CustomerType>().OrderBy(x => x.ID))
             {
                 r.customerTypes.Add(new SimpleRow { id = c.ID, name = c.name, detail = $"generic {c.IsGenericGroup}, group {c.MinGroupSize}..{c.MaxGroupSize}" });
@@ -180,6 +202,85 @@ namespace RollingRivals.Inventory
             Debug.Log($"[RR] Inventory: {r.appliances} appliances ({r.purchasable} in the shop: keep {r.keep}, remove {r.remove}, reskin {r.reskin});"
                 + $" {r.dishRows.Count} base dishes, pool {r.pool} ({r.poolWithDessertBases} with dessert bases); kit capacity {r.kitCapacity}");
             return r;
+        }
+
+        private static string N(Item i) => i != null ? i.name : "?";
+
+        private static string Unlocks(IEnumerable<Dish.IngredientUnlock> unlocks) =>
+            string.Join(", ", (unlocks ?? Enumerable.Empty<Dish.IngredientUnlock>()).Select(u => $"{N(u.MenuItem)}+{N(u.Ingredient)}"));
+
+        private static VariantDishRow VariantRow(Dish d)
+        {
+            var mains = (d.UnlocksMenuItems ?? new List<Dish.MenuItem>()).Where(m => m.Item != null && m.Phase == MenuPhase.Main).Select(m => m.Item).ToList();
+            var mainIds = new HashSet<int>(mains.Select(m => m.ID));
+            var mainText = new List<string>();
+            var extras = new List<string>();
+            foreach (Item m in mains)
+            {
+                string sets = m is ItemGroup g
+                    ? string.Join(" ", (g.DerivedSets ?? new List<ItemGroup.ItemSet>()).Select(s =>
+                        $"[{string.Join(",", (s.Items ?? new List<Item>()).Select(N))}]{s.Min}..{s.Max}{(s.IsMandatory ? "M" : "")}{(s.RequiresUnlock ? "U" : "")}{(s.OrderingOnly ? "O" : "")}"))
+                    : "(not a group)";
+                mainText.Add($"{m.name}: {sets}{(m.AlwaysOrderAdditionalItem != 0 ? " +always " + Recipes.DishVariants.ItemName(m.AlwaysOrderAdditionalItem) : "")}");
+                if (m.MayRequestExtraItems != null && m.MayRequestExtraItems.Count > 0)
+                {
+                    extras.Add($"{m.name} may request {string.Join("/", m.MayRequestExtraItems.Select(N))}");
+                }
+            }
+            if (d.ExtraOrderUnlocks != null && d.ExtraOrderUnlocks.Count > 0)
+            {
+                extras.Add("own ExtraOrderUnlocks " + Unlocks(d.ExtraOrderUnlocks));
+            }
+            var cards = new List<string>();
+            foreach (Dish c in GameData.Main.Get<Dish>().Where(x => x != null && x.Type != DishType.Base).OrderBy(x => x.ID))
+            {
+                bool touches = (c.UnlocksIngredients ?? new HashSet<Dish.IngredientUnlock>()).Concat(c.ExtraOrderUnlocks ?? new HashSet<Dish.IngredientUnlock>())
+                    .Any(u => u.MenuItem != null && mainIds.Contains(u.MenuItem.ID));
+                bool requires = c.Requires != null && c.Requires.Any(u => u != null && u.ID == d.ID);
+                if (!touches && !requires)
+                {
+                    continue;
+                }
+                cards.Add($"{c.name} ({c.Type}, unlockable {Yes(c.IsUnlockable)}{(requires ? ", requires it" : "")}): ingredients {Unlocks(c.UnlocksIngredients)}; extras {Unlocks(c.ExtraOrderUnlocks)};"
+                    + $" menu {string.Join(" ", (c.UnlocksMenuItems ?? new List<Dish.MenuItem>()).Where(m => m.Item != null).Select(m => $"{m.Item.name}({m.Phase})"))};"
+                    + $" min {string.Join(",", (c.MinimumIngredients ?? new HashSet<Item>()).Select(N))}; processes {string.Join(",", (c.RequiredProcesses ?? new HashSet<Process>()).Where(p => p != null).Select(p => p.name))}");
+            }
+            List<Recipes.DishVariants.Variant> variants = Recipes.DishVariants.For(d.ID);
+            var variantText = variants.Select(v =>
+                $"{v.Name} needs items {string.Join(",", v.NeededItems.Select(i => $"{i.name}<{Providers(i)}>"))}; processes {string.Join(",", v.NeededProcesses.Select(p => $"{p.name}<{ProcessAppliances(p)}>"))}");
+            return new VariantDishRow
+            {
+                id = d.ID,
+                name = d.name,
+                mains = string.Join(" ; ", mainText),
+                plainUnlocks = Unlocks(d.UnlocksIngredients),
+                extras = string.Join(" ; ", extras),
+                cards = string.Join(" ;; ", cards),
+                variantCount = variants.Count,
+                variants = string.Join(" ;; ", variantText),
+            };
+        }
+
+        // The appliances providing the item, marked with RR's verdict when it isn't Keep.
+        private static string Providers(Item item)
+        {
+            var names = new List<string>();
+            foreach (Appliance a in GameData.Main.Get<Appliance>().OrderBy(x => x.ID))
+            {
+                if (TruckShopPicker.ProvidedItems(a).Contains(item.ID))
+                {
+                    ShopVerdict v = ShopRules.Judge(a, out string _);
+                    names.Add(a.name + (v == ShopVerdict.Keep ? "" : " " + v) + (a.IsPurchasable || a.IsPurchasableAsUpgrade ? "" : " notInShop"));
+                }
+            }
+            return names.Count == 0 ? "none" : string.Join("/", names);
+        }
+
+        private static string ProcessAppliances(Process p)
+        {
+            var names = GameData.Main.Get<Appliance>().Where(a => a.Processes != null && a.Processes.Any(x => x.Process == p && x.Validity != ProcessValidity.DoesNotRegister))
+                .Select(a => a.name).Take(6).ToList();
+            return names.Count == 0 ? "none" : string.Join("/", names);
         }
 
         private static string ModVerdict(string name)
@@ -224,6 +325,17 @@ namespace RollingRivals.Inventory
             foreach (DishRow d in r.dishRows)
             {
                 sb.AppendLine($"| {d.id} | {Cell(d.displayName)} ({Cell(d.name)}){(d.mod != "" ? " [mod " + d.mod + "]" : "")} | {d.stars} | {Yes(d.unlockable)} | {Yes(d.hasMain)} | {Yes(d.seasonal)} | {d.kitSize} | {Yes(d.fits)} | {Yes(d.inPool)} | {Yes(d.inPoolWithDessertBases)} | {Cell(d.menu)} | {Cell(d.kit)} |");
+            }
+            sb.AppendLine();
+            sb.AppendLine("## Dish variants (v0.2.1-C)");
+            sb.AppendLine();
+            sb.AppendLine("Each pool dish (dessert bases included) as vanilla stores its main-course options, and the opt-in variants RR derives from them (`Recipes/DishVariants`). Sets: `[items]min..max` with flags M mandatory, U requires unlock (a card's `CAvailableIngredient`), O ordering only. Providers: `<appliance/...>`, marked Remove/Reskin when RR doesn't keep them as they are, notInShop when not purchasable.");
+            sb.AppendLine();
+            sb.AppendLine("| ID | Dish | Mains and sets | Plain unlocks | Extras (out of scope) | Cards touching it | RR variants |");
+            sb.AppendLine("| --- | --- | --- | --- | --- | --- | --- |");
+            foreach (VariantDishRow v in r.variantRows)
+            {
+                sb.AppendLine($"| {v.id} | {Cell(v.name)} | {Cell(v.mains)} | {Cell(v.plainUnlocks)} | {Cell(v.extras)} | {Cell(v.cards)} | {v.variantCount}: {Cell(v.variants)} |");
             }
             sb.AppendLine();
             sb.AppendLine("## Appliances");

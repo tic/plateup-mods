@@ -13,9 +13,11 @@ namespace RollingRivals.Lines
     public static class ArrivalRules
     {
         // Customers per second of service for the whole lot. v0.2: x CustomerVolume (115%, playtest 1: "scale difficulty
-        // 10-20% faster across the board"), which scales the base and the daily increase alike.
+        // 10-20% faster across the board"), which scales the base and the daily increase alike. v0.2.1-D: x the cards'
+        // customer factor (Rush Hour, Slow Day).
         public static float PerSecond(int day, int trucks) =>
-            RrConfig.BaseCustomersPerTruck / 100f * RrConfig.CustomerVolume * Mathf.Max(0, trucks) * DayFactor(day);
+            RrConfig.BaseCustomersPerTruck / 100f * RrConfig.CustomerVolume * Mathf.Max(0, trucks) * DayFactor(day)
+            * Cards.RrCardEffects.CustomerFactor;
 
         // v0.2 sudden death (user decision 2026-11-30): one customer per running truck every SuddenDeathInterval seconds.
         public static float SuddenDeathPerSecond(float elapsed, int finalDay, int trucks) =>

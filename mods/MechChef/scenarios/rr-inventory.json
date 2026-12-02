@@ -15,7 +15,7 @@
         { "path": "keptTables", "op": "==", "value": 0 },
         { "path": "ap2PlateReturn", "op": "==", "value": "Remove" },
         { "path": "ap2GarbageDisposal", "op": "==", "value": "Remove" },
-        { "path": "kitCapacity", "op": "==", "value": 10 },
+        { "path": "kitCapacity", "op": "==", "value": 11 },
         { "path": "pool", "op": ">=", "value": 5 }
       ] },
     { "name": "inventory log line", "cmd": "log", "match": "\\[RR\\] Inventory: ", "expect": [ { "path": "count", "op": "==", "value": 1 } ] },

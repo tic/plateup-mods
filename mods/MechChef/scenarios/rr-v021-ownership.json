@@ -1,0 +1,916 @@
+{
+ "name": "rr-v021-ownership",
+ "description": "RR v0.2.1-B Ownership (3-truck court lot, Salad; player 0 local on truck 0, players 1 and 2 dummies on trucks 1 and 2). Setup: a rival can't open another truck's letter, put an item on its kitchen or apron counter, use its blueprint cabinet or turn its grabber, nor put a carried appliance down on its ring; the crew uses its own counter. Service: the back-door barriers are up; a rival steals from truck 0's serving shelf, places and takes items on its apron counter, but can't tap-Act (turn) its rotating grabber, which the crew can; with the barrier off a rival still can't use truck 0's kitchen counter; the local player can't walk through a rival's back door but walks through its own; a player teleported into a rival kitchen is put outside its back door. An eliminated truck's player can't interact with anything.",
+ "mods": [
+  "RollingRivals"
+ ],
+ "prefs": {
+  "tic.rollingrivals": {
+   "match": true
+  },
+  "tic.rollingrivals.config": {
+   "truckCount": 3,
+   "devSetupSeconds": 900,
+   "baseCustomersPerTruck": 0,
+   "confinePlayers": 0,
+   "rivalLock": 1,
+   "rivalDoorBarrier": 1
+  }
+ },
+ "steps": [
+  {
+   "name": "mark start",
+   "cmd": "log_mark",
+   "save": "start"
+  },
+  {
+   "name": "new game",
+   "cmd": "new_game",
+   "timeout": 30
+  },
+  {
+   "name": "HQ loaded",
+   "cmd": "wait_scene",
+   "scene": "Franchise",
+   "timeout": 90
+  },
+  {
+   "name": "player 0 joins (local, truck 0)",
+   "cmd": "add_player",
+   "kind": "local",
+   "playerId": 0,
+   "timeout": 20
+  },
+  {
+   "name": "player 1 joins (dummy, truck 1)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "playerId": 1,
+   "timeout": 20
+  },
+  {
+   "name": "player 2 joins (dummy, truck 2)",
+   "cmd": "add_player",
+   "kind": "dummy",
+   "playerId": 2,
+   "timeout": 20
+  },
+  {
+   "name": "mark m0",
+   "cmd": "log_mark",
+   "save": "m0"
+  },
+  {
+   "name": "start the dev match (3 trucks)",
+   "cmd": "start_run",
+   "seed": "rrown3",
+   "dish": "Salad",
+   "timeout": 120
+  },
+  {
+   "name": "all players crewed",
+   "cmd": "wait_entities",
+   "all": [
+    "CPlayer",
+    "CRrCrew"
+   ],
+   "min": 3,
+   "timeout": 30
+  },
+  {
+   "name": "letters delivered",
+   "cmd": "wait_log",
+   "since": "$m0.mark",
+   "match": "\\[RR\\] Blueprint letters delivered for night 0",
+   "timeout": 30
+  },
+  {
+   "name": "lot geometry",
+   "cmd": "call",
+   "type": "RollingRivals.Lot.RrLotReport",
+   "method": "Host",
+   "save": "geo"
+  },
+  {
+   "name": "dumpster",
+   "cmd": "call",
+   "type": "RollingRivals.Match.V02TestHooks",
+   "method": "WorldReport",
+   "save": "world"
+  },
+  {
+   "name": "truck 0 apron tiles by the back door",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Tiles",
+   "args": [
+    0
+   ],
+   "save": "tiles"
+  },
+  {
+   "name": "settle",
+   "cmd": "wait_seconds",
+   "seconds": 2,
+   "timeout": 10
+  },
+  {
+   "name": "lock on, barriers built and down in setup",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "rivalLock",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "barriers",
+     "op": "==",
+     "value": 3
+    },
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "counter on truck 0's apron",
+   "cmd": "spawn_appliance",
+   "appliance": "Counter",
+   "pos": [
+    "$tiles.doorLeftX",
+    "$tiles.doorLeftZ"
+   ],
+   "replace": true
+  },
+  {
+   "name": "rotating grabber on truck 0's apron",
+   "cmd": "spawn_appliance",
+   "appliance": "Grabber - Rotating",
+   "pos": [
+    "$tiles.doorRightX",
+    "$tiles.doorRightZ"
+   ],
+   "replace": true
+  },
+  {
+   "name": "settle spawns",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "mark n1",
+   "cmd": "log_mark",
+   "save": "n1"
+  },
+  {
+   "name": "SETUP rival opens truck 0's letter: refused",
+   "cmd": "interact",
+   "player": 1,
+   "component": "CRrOwned",
+   "where": {
+    "Truck": 0
+   },
+   "with": [
+    "CLetterBlueprint"
+   ],
+   "side": "sameRoom",
+   "button": "act"
+  },
+  {
+   "name": "letter refusal logged (setup)",
+   "cmd": "log",
+   "since": "$n1.mark",
+   "match": "\\[RR\\] Ownership: Act by player \\d+ on truck 0's .* refused \\(setup\\)",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "truck 0's letters all still closed",
+   "cmd": "wait_entities",
+   "all": [
+    "CRrOwned",
+    "CLetterBlueprint"
+   ],
+   "where": {
+    "CRrOwned.Truck": 0
+   },
+   "min": 3,
+   "timeout": 5
+  },
+  {
+   "name": "mark n2",
+   "cmd": "log_mark",
+   "save": "n2"
+  },
+  {
+   "name": "SETUP rival grabs truck 0's kitchen counter: refused (not picked up)",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[0].counterTile.x",
+    "$geo.trucks[0].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "SETUP rival grabs truck 0's apron counter: refused (not picked up)",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$tiles.doorLeftX",
+    "$tiles.doorLeftZ"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "SETUP rival acts on truck 0's blueprint cabinet: refused",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[0].cabinet.x",
+    "$geo.trucks[0].cabinet.z"
+   ],
+   "side": "sameRoom",
+   "button": "act"
+  },
+  {
+   "name": "SETUP rival acts on (turns) truck 0's grabber: refused",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$tiles.doorRightX",
+    "$tiles.doorRightZ"
+   ],
+   "side": "sameRoom",
+   "button": "act"
+  },
+  {
+   "name": "setup refusals logged",
+   "cmd": "log",
+   "since": "$n2.mark",
+   "match": "\\[RR\\] Ownership: \\w+ by player \\d+ on truck 0's .* refused \\(setup\\)",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "CREW (setup) picks up its own kitchen counter",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].counterTile.x",
+    "$geo.trucks[0].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.kind",
+     "op": "==",
+     "value": "appliance"
+    }
+   ]
+  },
+  {
+   "name": "CREW (setup) puts it back",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].counterTile.x",
+    "$geo.trucks[0].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "player 1 picks up its own counter (crew)",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[1].counterTile.x",
+    "$geo.trucks[1].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.kind",
+     "op": "==",
+     "value": "appliance"
+    }
+   ],
+   "save": "carry"
+  },
+  {
+   "name": "mark n3",
+   "cmd": "log_mark",
+   "save": "n3"
+  },
+  {
+   "name": "SETUP rival puts its carried counter down on truck 0's ring: refused",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[0].ringRight.x",
+    "$geo.trucks[0].ringRight.z"
+   ],
+   "side": [
+    "$geo.trucks[0].toCourt.x",
+    "$geo.trucks[0].toCourt.z"
+   ],
+   "button": "grab",
+   "requires": [
+    "carry"
+   ],
+   "expect": [
+    {
+     "path": "held.kind",
+     "op": "==",
+     "value": "appliance"
+    }
+   ]
+  },
+  {
+   "name": "drop refusal logged",
+   "cmd": "log",
+   "since": "$n3.mark",
+   "match": "refused \\(drop\\)",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "player 1 puts its counter back",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[1].counterTile.x",
+    "$geo.trucks[1].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "requires": [
+    "carry"
+   ],
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "grabber output before service",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "grabberTarget0",
+     "op": "exists"
+    }
+   ],
+   "save": "g0"
+  },
+  {
+   "name": "start day 1",
+   "cmd": "start_day",
+   "timeout": 30
+  },
+  {
+   "name": "service started",
+   "cmd": "wait_log",
+   "since": "$m0.mark",
+   "match": "\\[RR\\] Day 1 starts",
+   "timeout": 30
+  },
+  {
+   "name": "barriers up",
+   "cmd": "wait_log",
+   "since": "$m0.mark",
+   "match": "\\[RR\\] Back-door barriers up",
+   "timeout": 15
+  },
+  {
+   "name": "settle service",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 10
+  },
+  {
+   "name": "barriers solid in service",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "barriersSolid",
+     "op": "==",
+     "value": true
+    },
+    {
+     "path": "barrierPlayers",
+     "op": ">=",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "player 0 holds a tomato for its shelf",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 0,
+   "replace": true
+  },
+  {
+   "name": "crew puts it on its shelf from inside",
+   "cmd": "interact",
+   "player": 0,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [
+    "$geo.trucks[0].toBack.x",
+    "$geo.trucks[0].toBack.z"
+   ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "SERVICE rival steals from truck 0's shelf (allowed)",
+   "cmd": "interact",
+   "player": 1,
+   "component": "CRrHatch",
+   "where": {
+    "Truck": 0
+   },
+   "side": [
+    "$geo.trucks[0].toRight.x",
+    "$geo.trucks[0].toRight.z"
+   ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.name",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "SERVICE rival puts it on truck 0's apron counter (allowed)",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$tiles.doorLeftX",
+    "$tiles.doorLeftZ"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held",
+     "op": "missing"
+    }
+   ]
+  },
+  {
+   "name": "SERVICE rival takes it back off the apron counter (allowed)",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$tiles.doorLeftX",
+    "$tiles.doorLeftZ"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.name",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "mark d1",
+   "cmd": "log_mark",
+   "save": "d1"
+  },
+  {
+   "name": "SERVICE rival taps Act on truck 0's rotating grabber: refused",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$tiles.doorRightX",
+    "$tiles.doorRightZ"
+   ],
+   "side": "sameRoom",
+   "button": "act"
+  },
+  {
+   "name": "grabber output unchanged",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "grabberTarget0",
+     "op": "==",
+     "value": "$g0.grabberTarget0"
+    }
+   ]
+  },
+  {
+   "name": "grabber refusal logged",
+   "cmd": "log",
+   "since": "$d1.mark",
+   "match": "refused \\(grabber\\)",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "CREW taps Act on its own rotating grabber",
+   "cmd": "interact",
+   "player": 0,
+   "pos": [
+    "$tiles.doorRightX",
+    "$tiles.doorRightZ"
+   ],
+   "side": "sameRoom",
+   "button": "act"
+  },
+  {
+   "name": "crew turned the grabber",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "grabberTarget0",
+     "op": "!=",
+     "value": "$g0.grabberTarget0"
+    }
+   ]
+  },
+  {
+   "name": "barrier off for the in-truck block",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 0
+  },
+  {
+   "name": "mark d2",
+   "cmd": "log_mark",
+   "save": "d2"
+  },
+  {
+   "name": "SERVICE rival puts the tomato on truck 0's kitchen counter: refused",
+   "cmd": "interact",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[0].counterTile.x",
+    "$geo.trucks[0].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.name",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "inside refusal logged",
+   "cmd": "log",
+   "since": "$d2.mark",
+   "match": "refused \\(inside\\)",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "player 1 back to its own truck",
+   "cmd": "teleport",
+   "player": 1,
+   "pos": [
+    "$geo.trucks[1].spawn.x",
+    "$geo.trucks[1].spawn.z"
+   ]
+  },
+  {
+   "name": "barrier back on",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  },
+  {
+   "name": "mark d3",
+   "cmd": "log_mark",
+   "save": "d3"
+  },
+  {
+   "name": "local player 0 stands on truck 1's apron at its back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].doorOutside.x",
+    "$geo.trucks[1].doorOutside.z"
+   ]
+  },
+  {
+   "name": "settle at the door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "BARRIER player 0 tries to walk into truck 1",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": false
+    }
+   ]
+  },
+  {
+   "name": "the barrier held (no host snap needed)",
+   "cmd": "log",
+   "since": "$d3.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "local player 0 at its own back door",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].doorOutside.x",
+    "$geo.trucks[0].doorOutside.z"
+   ]
+  },
+  {
+   "name": "settle at own door",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "CREW walks into its own truck",
+   "cmd": "walk_to",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ],
+   "tolerance": 0.6,
+   "stuck": 3,
+   "timeout": 30,
+   "expect": [
+    {
+     "path": "reached",
+     "op": "==",
+     "value": true
+    }
+   ]
+  },
+  {
+   "name": "mark d4",
+   "cmd": "log_mark",
+   "save": "d4"
+  },
+  {
+   "name": "SNAP player 0 teleported into truck 1's kitchen",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ]
+  },
+  {
+   "name": "host puts player 0 outside truck 1",
+   "cmd": "wait_log",
+   "since": "$d4.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "timeout": 10
+  },
+  {
+   "name": "screenshot service",
+   "cmd": "screenshot",
+   "file": "ownership-service",
+   "timeout": 20
+  },
+  {
+   "name": "mark d5",
+   "cmd": "log_mark",
+   "save": "d5"
+  },
+  {
+   "name": "eliminate truck 2",
+   "cmd": "call",
+   "type": "RollingRivals.Match.RrDevMenu",
+   "method": "SetReputation",
+   "args": [
+    2,
+    0
+   ]
+  },
+  {
+   "name": "truck 2 eliminated",
+   "cmd": "wait_log",
+   "since": "$d5.mark",
+   "match": "\\[RR\\] Truck 2 eliminated",
+   "timeout": 15
+  },
+  {
+   "name": "player 2 spectates",
+   "cmd": "wait_entities",
+   "all": [
+    "CPlayer",
+    "CRrSpectator"
+   ],
+   "min": 1,
+   "timeout": 10
+  },
+  {
+   "name": "eliminated player 2 holds a tomato",
+   "cmd": "create_item",
+   "item": "Tomato",
+   "player": 2,
+   "replace": true
+  },
+  {
+   "name": "ELIMINATED player 2 can't put it on its own truck's counter",
+   "cmd": "interact",
+   "player": 2,
+   "pos": [
+    "$geo.trucks[2].counterTile.x",
+    "$geo.trucks[2].counterTile.z"
+   ],
+   "side": "sameRoom",
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.name",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "ELIMINATED player 2 can't use the shared dumpster",
+   "cmd": "interact",
+   "player": 2,
+   "pos": [
+    "$world.x",
+    "$world.z"
+   ],
+   "button": "grab",
+   "expect": [
+    {
+     "path": "held.name",
+     "op": "exists"
+    }
+   ]
+  },
+  {
+   "name": "match still running with trucks 0 and 1",
+   "cmd": "log",
+   "since": "$d5.mark",
+   "match": "\\[RR\\] Match over",
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "no errors",
+   "cmd": "log",
+   "since": "$start.mark",
+   "errors": true,
+   "always": true,
+   "expect": [
+    {
+     "path": "count",
+     "op": "==",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "restore match",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals",
+   "key": "match",
+   "value": false,
+   "always": true
+  },
+  {
+   "name": "restore truckCount",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "truckCount",
+   "value": 2,
+   "always": true
+  },
+  {
+   "name": "restore devSetupSeconds",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "devSetupSeconds",
+   "value": -1,
+   "always": true
+  },
+  {
+   "name": "restore baseCustomersPerTruck",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "baseCustomersPerTruck",
+   "value": 5,
+   "always": true
+  },
+  {
+   "name": "restore rivalDoorBarrier",
+   "cmd": "set_pref",
+   "mod": "tic.rollingrivals.config",
+   "key": "rivalDoorBarrier",
+   "value": 1,
+   "always": true
+  }
+ ]
+}

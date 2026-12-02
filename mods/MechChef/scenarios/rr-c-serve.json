@@ -751,7 +751,7 @@
    "n": 5
   },
   {
-   "name": "R1 plate stack is full again",
+   "name": "R1 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -766,8 +766,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },
@@ -880,7 +880,7 @@
    "n": 5
   },
   {
-   "name": "R2 plate stack is full again",
+   "name": "R2 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -895,8 +895,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },
@@ -1009,7 +1009,7 @@
    "n": 5
   },
   {
-   "name": "R3 plate stack is full again",
+   "name": "R3 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -1024,8 +1024,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },
@@ -1138,7 +1138,7 @@
    "n": 5
   },
   {
-   "name": "R4 plate stack is full again",
+   "name": "R4 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -1153,8 +1153,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },
@@ -1267,7 +1267,7 @@
    "n": 5
   },
   {
-   "name": "R5 plate stack is full again",
+   "name": "R5 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -1282,8 +1282,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },
@@ -1396,7 +1396,7 @@
    "n": 5
   },
   {
-   "name": "R6 plate stack is full again",
+   "name": "R6 plate stack is full again (v0.2-C: Maximum 4 kept at 3 or more, one short so returns fit)",
    "cmd": "dump",
    "what": "entities",
    "all": [
@@ -1411,8 +1411,8 @@
    "expect": [
     {
      "path": "entities[0].CItemProvider.Available",
-     "op": "==",
-     "value": "$plates_day.entities[0].CItemProvider.Maximum"
+     "op": ">=",
+     "value": 3
     }
    ]
   },

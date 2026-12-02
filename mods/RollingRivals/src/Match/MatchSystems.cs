@@ -184,8 +184,19 @@ namespace RollingRivals.Match
                     }
                     if (!frozen)
                     {
-                        ChangeReputation(truck, e.Truck, ReputationRules.AfterServe(EntityManager.GetComponentData<CRrReputation>(truck).Value,
-                            RrHandicap.RewardFactor(EntityManager, e.Truck)));
+                        int before = EntityManager.GetComponentData<CRrReputation>(truck).Value;
+                        // v0.2.1-D Food Snobs: some fed customers still leave angry.
+                        if (Cards.RrCardEffects.FoodSnobs && Lines.RrLines.Roll() < RrConfig.FoodSnobsChance)
+                        {
+                            int after = ReputationRules.AfterSnob(before);
+                            ChangeReputation(truck, e.Truck, after);
+                            Cards.RrCardStats.Snobs++;
+                            Debug.Log($"[RR] Food snob at truck {e.Truck}: fed but angry, {after - before} reputation, now {after}");
+                        }
+                        else
+                        {
+                            ChangeReputation(truck, e.Truck, ReputationRules.AfterServe(before, RrHandicap.RewardFactor(EntityManager, e.Truck)));
+                        }
                     }
                     Count(truck, day, served: true);
                 }
@@ -210,10 +221,10 @@ namespace RollingRivals.Match
                         }
                         continue;
                     }
-                    int loss = ReputationRules.LossPenalty(e.TransferredIn);
+                    int loss = ReputationRules.LossPenalty(e.TransferredIn, e.Variant);
                     int after = ReputationRules.AfterLoss(EntityManager.GetComponentData<CRrReputation>(truck).Value, loss);
                     ChangeReputation(truck, e.Truck, after);
-                    Debug.Log($"[RR] Truck {e.Truck} lost a {(e.TransferredIn ? "transferred " : "")}customer: -{loss} reputation, now {after}");
+                    Debug.Log($"[RR] Truck {e.Truck} lost a {(e.TransferredIn ? "transferred " : "")}{(e.Variant ? "variant " : "")}customer: -{loss} reputation, now {after}");
                 }
             }
             EntityManager.DestroyEntity(Lost);

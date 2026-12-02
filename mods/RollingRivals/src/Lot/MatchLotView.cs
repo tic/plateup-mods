@@ -112,7 +112,8 @@ namespace RollingRivals.Lot
             edge.Build(root, "Lot edge", materials.White);
 
             // The truck rooms' own wall pieces are measured first: the truck body is a skin on their outside.
-            int fences = HideApronFences(builder, bp, parent, root, out int truckWalls, out Material wallMaterial, out float wallTop, out float thickMin, out float thickMax, out float thickMedian);
+            int fences = HideApronFences(builder, bp, parent, root, out int truckWalls, out Material wallMaterial, out float wallTop, out float thickMin, out float thickMax, out float thickMedian,
+                out float shortTop);
             if (wallTop > 0.3f && thickMedian > 0f)
             {
                 materials.Body.WallTop = wallTop;
@@ -121,6 +122,10 @@ namespace RollingRivals.Lot
             else
             {
                 Debug.LogWarning($"[RR] Truck walls not measured (top {wallTop}); the truck skin uses {materials.Body.WallTop} high, {materials.Body.WallHalf * 2f} thick");
+            }
+            if (shortTop > 0.3f)
+            {
+                materials.Body.ShortWallTop = shortTop;
             }
 
             foreach (RrTruckSpace truck in lot.Trucks)
@@ -142,6 +147,19 @@ namespace RollingRivals.Lot
                 }
             }
             blockers.AddComponent<CustomerPassThrough>().Blockers = colliders;
+            // v0.2.1-B: a barrier across each back door, solid in service for everyone but that truck's crew
+            // (Match/Ownership.cs, DoorBarriers).
+            Match.DoorBarriers doorBarriers = blockers.AddComponent<Match.DoorBarriers>();
+            foreach (RrTruckSpace truck in lot.Trucks)
+            {
+                Vector3 inside = RrTruckSpace.World(truck.DoorInside);
+                Vector3 outside = RrTruckSpace.World(truck.DoorOutside);
+                Vector3 size = truck.Forward.x != 0 ? new Vector3(BlockerThickness, BlockerHeight, 1f) : new Vector3(1f, BlockerHeight, BlockerThickness);
+                Collider door = Blocker(blockers.transform, layer, (inside + outside) / 2f, size);
+                door.gameObject.name = $"Back-door barrier {truck.Index}";
+                door.enabled = false;
+                doorBarriers.Barriers.Add(door);
+            }
             foreach (RrTruckSpace truck in lot.Trucks)
             {
                 KeepCustomersOff(blockers.transform, truck);
@@ -161,7 +179,7 @@ namespace RollingRivals.Lot
             }
 
             Debug.Log($"[RR] Match lot view built: {lot.TruckCount} trucks, dressing: {dressing}, back doors: {doors}, lot {lot.Bounds}, {fences} apron fence pieces removed, truck walls {Name(wallMaterial)},"
-                + $" {truckWalls} vanilla truck wall pieces kept, top {wallTop:0.00}, thickness {(thickMax > 0f ? thickMin : 0f):0.00}..{thickMax:0.00} (median {thickMedian:0.00}, used),"
+                + $" {truckWalls} vanilla truck wall pieces kept, top {wallTop:0.00} (bottom-facing side {shortTop:0.00}), thickness {(thickMax > 0f ? thickMin : 0f):0.00}..{thickMax:0.00} (median {thickMedian:0.00}, used),"
                 + $" confinement layer {LayerMask.LayerToName(layer)} ({layer}); materials asphalt {Name(asphalt)}, apron {Name(materials.Apron)},"
                 + $" ring {Name(materials.Ring)}, white {Name(materials.White)}, yellow {Name(materials.Yellow)}");
             return root;
@@ -240,8 +258,9 @@ namespace RollingRivals.Lot
         }
 
         private static int HideApronFences(LayoutBuilder builder, LayoutBlueprint bp, Transform parent, Transform root, out int truckWalls, out Material wallMaterial,
-            out float wallTop, out float thickMin, out float thickMax, out float thickMedian)
+            out float wallTop, out float thickMin, out float thickMax, out float thickMedian, out float shortTop)
         {
+            shortTop = 0f;
             truckWalls = 0;
             wallMaterial = null;
             wallTop = 0f;
@@ -273,6 +292,9 @@ namespace RollingRivals.Lot
                 {
                     // Milestone H: the truck room's walls stay as vanilla draws them; their size is measured for the skin.
                     bool alongX = t1.y != t2.y;
+                    // Vanilla already draws the side facing the bottom of the screen (the outside tile below the truck
+                    // tile on z) with short walls, like a restaurant's front wall; its top is measured on its own.
+                    bool bottomSide = (IsTruck(bp[t1]) ? t2 : t1).y < (IsTruck(bp[t1]) ? t1 : t2).y;
                     foreach (GameObject go in walls)
                     {
                         foreach (Renderer renderer in go.GetComponentsInChildren<Renderer>(true))
@@ -289,7 +311,15 @@ namespace RollingRivals.Lot
                             // Wall panels (about a tile long); posts and trims are shorter.
                             if (along > 0.6f)
                             {
-                                wallTop = Mathf.Max(wallTop, rb.max.y - parent.position.y);
+                                float top = rb.max.y - parent.position.y;
+                                if (bottomSide)
+                                {
+                                    shortTop = Mathf.Max(shortTop, top);
+                                }
+                                else
+                                {
+                                    wallTop = Mathf.Max(wallTop, top);
+                                }
                                 thickMax = Mathf.Max(thickMax, thick);
                                 thickMin = Mathf.Min(thickMin, thick);
                                 thicknesses.Add(thick);

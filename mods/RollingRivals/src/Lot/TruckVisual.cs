@@ -74,8 +74,8 @@ namespace RollingRivals.Lot
             Identity.TruckLook.Attach(parts, Identity.TruckLook.Source.Match, truck.Index, white, stripe);
         }
 
-        // The truck's name signs (Identity.TruckSign): flat on the bottom-facing side beside the window, from just above the
-        // skirt to just under the wall top; and, when the window is on another side, one over the window above the wall
+        // The truck's name signs (Identity.TruckSign): flat on the bottom-facing side beside the window, from above the
+        // wheels to SignRiseAboveWall over that side's short wall; and, when the window is on another side, one over the window above the wall
         // top (for first-person players across the court). Their text is the name from the HUD payload (TruckLook).
         private static void Signs(RrTruckSpace truck, Identity.TruckBody.Parts parts, Identity.TruckBody.Shared m)
         {
@@ -83,7 +83,7 @@ namespace RollingRivals.Lot
             Vector3 door = (RrTruckSpace.World(truck.DoorInside) + RrTruckSpace.World(truck.DoorOutside)) / 2f;
             Identity.TruckSign.Mounts mounts = Identity.TruckSign.For(footprint, truck.HatchFacing, truck.HatchWallMidpoint, door);
             float gap = m.WallHalf + SignGap;
-            float height = m.WallTop + SignRiseAboveWall - SignBottom - 0.05f;
+            float height = m.ShortWallTop + SignRiseAboveWall - SignBottom;
             parts.Sign = Identity.TruckSign.Build(parts.Root, mounts.Bottom, Identity.TruckSign.FitScale(mounts.Bottom.Span, height), gap, SignBottom, m.Shutter);
             // The rename spot: the truck's vanilla nameplate stands (hidden) on this tile; a small sign-shaped plate on the
             // ground with a pencil stroke shows where to Act.
@@ -104,9 +104,11 @@ namespace RollingRivals.Lot
         private const float SignGap = 0.05f;
         // Above the wheels and their wells (the user did not want the name covering the wheels).
         public const float SignBottom = 0.7f;
-        // How far the sign on the bottom-facing side may rise above the wall top (user question 2026-11-26 still open;
-        // 0.3 roughly doubles the text height over a sign kept under the wall top). 0 puts it back under the wall top.
-        public const float SignRiseAboveWall = 0.3f;
+        // How far the sign on the bottom-facing side rises above that side's wall. That wall is short (0.805, like a
+        // vanilla front wall), so the sign keeps its bottom above the wheels and stands up past the wall top: a board
+        // about 0.5 high, like a vanilla nameplate's, whose top (about 1.2) stays under the tall walls' (1.45) and hides
+        // only a sliver of the kitchen behind it.
+        public const float SignRiseAboveWall = 0.4f;
         private const float HatchSignHeight = 0.9f;
 
         private static void Slab(MeshBatch batch, float x1, float z1, float x2, float z2, float top)

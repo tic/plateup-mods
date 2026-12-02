@@ -313,6 +313,8 @@ namespace RollingRivals.Match
         public int Truck;
         public bool TransferredIn;
         public int MovedTo;
+        // v0.2.1-D Picky Eaters: the customer had ordered a variant (CRrVariantOrder).
+        public bool Variant;
     }
 
     // Event: Truck served a customer.

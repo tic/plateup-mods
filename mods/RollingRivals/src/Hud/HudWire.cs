@@ -28,6 +28,10 @@ namespace RollingRivals.Hud
         // Banner (phase B) and results (phase R): one line per truck.
         public List<HudTruckDay> Banner = new List<HudTruckDay>();
         public List<HudTruckResult> Results = new List<HudTruckResult>();
+        // v0.2.1-D: the cards in play, in draw order (card id, day drawn), and whether the newest is being revealed now
+        // (the first cardRevealSeconds of its setup).
+        public List<HudCard> Cards = new List<HudCard>();
+        public bool CardReveal;
 
         public bool InMatch => Phase != 'N';
     }
@@ -44,6 +48,12 @@ namespace RollingRivals.Hud
         // 0..19 into vanilla's colour palette (HSVToRGB(0.05 Hue, 0.75, 0.75)).
         public int Hue;
         public string Name = "";
+    }
+
+    public sealed class HudCard
+    {
+        public int Card;
+        public int Day;
     }
 
     public sealed class HudTruckDay
@@ -75,6 +85,7 @@ namespace RollingRivals.Hud
     //   E;truck:takings today,...                                     coins customers paid each truck today
     //   B;index:served:lost:repChange:out 0/1,...                      banner only
     //   R;index:place:rep:served:lost,...                              results only
+    //   K;reveal 0/1;card:day,...                                      v0.2.1-D cards in play (Cards.RrCard ids)
     // About 0.5 KB for four trucks.
     public static class HudWire
     {
@@ -113,6 +124,14 @@ namespace RollingRivals.Hud
                     HudTruckDay d = s.Banner[i];
                     sb.Append(i > 0 ? "," : "").Append(N(d.Index)).Append(':').Append(N(d.Served)).Append(':').Append(N(d.Lost)).Append(':')
                         .Append(N(d.RepChange)).Append(':').Append(d.Out ? '1' : '0');
+                }
+            }
+            if (s.Cards.Count > 0)
+            {
+                sb.Append("\nK;").Append(s.CardReveal ? '1' : '0').Append(';');
+                for (int i = 0; i < s.Cards.Count; i++)
+                {
+                    sb.Append(i > 0 ? "," : "").Append(N(s.Cards[i].Card)).Append(':').Append(N(s.Cards[i].Day));
                 }
             }
             if (s.Results.Count > 0)
@@ -188,6 +207,14 @@ namespace RollingRivals.Hud
                     foreach (int[] v in Tuples(rec.Substring(2), 5))
                     {
                         state.Banner.Add(new HudTruckDay { Index = v[0], Served = v[1], Lost = v[2], RepChange = v[3], Out = v[4] == 1 });
+                    }
+                }
+                else if (rec.StartsWith("K;") && rec.Length >= 4)
+                {
+                    state.CardReveal = rec[2] == '1';
+                    foreach (int[] v in Tuples(rec.Length > 4 ? rec.Substring(4) : "", 2))
+                    {
+                        state.Cards.Add(new HudCard { Card = v[0], Day = v[1] });
                     }
                 }
                 else if (rec.StartsWith("R;"))
@@ -277,6 +304,11 @@ namespace RollingRivals.Hud
         public string PanelTitle = "";
         public readonly List<string> PanelRows = new List<string>();
         public string PanelFooter = "";
+        // v0.2.1-D: "Cards: Rush Hour x2 · Faulty Wiring" (empty with no card), and the new card's reveal (title and
+        // effect; empty when not revealing).
+        public string Cards = "";
+        public string RevealTitle = "";
+        public string RevealText = "";
 
         public static HudTexts Build(HudState s)
         {
@@ -301,6 +333,18 @@ namespace RollingRivals.Hud
                 case 'R': t.Info = "Match over"; break;
             }
             t.Countdown = s.Seconds.ToString(CultureInfo.InvariantCulture);
+            t.Cards = CardsLine(s);
+            if (s.CardReveal && s.Cards.Count > 0)
+            {
+                RollingRivals.Cards.RrCardDef def = RollingRivals.Cards.RrCards.Def((RollingRivals.Cards.RrCard)s.Cards[s.Cards.Count - 1].Card);
+                if (def != null)
+                {
+                    bool sd = def.Card == RollingRivals.Cards.RrCard.SuddenDeath;
+                    t.RevealTitle = sd ? "Sudden Death" : $"Day {s.Day} card: {def.Name}";
+                    t.RevealText = sd ? "The first truck to lose a customer is out. More in the pause menu's Cards."
+                        : $"{DifficultyName(def.Difficulty)}: {def.Effect}";
+                }
+            }
             if (s.Phase == 'B')
             {
                 foreach (HudTruckDay d in s.Banner)
@@ -323,6 +367,36 @@ namespace RollingRivals.Hud
             }
             return t;
         }
+
+        // "Cards: Rush Hour x2 · Faulty Wiring", in draw order, copies counted.
+        public static string CardsLine(HudState s)
+        {
+            if (s.Cards.Count == 0)
+            {
+                return "";
+            }
+            var order = new List<int>();
+            var counts = new Dictionary<int, int>();
+            foreach (HudCard c in s.Cards)
+            {
+                if (!counts.ContainsKey(c.Card))
+                {
+                    order.Add(c.Card);
+                    counts[c.Card] = 0;
+                }
+                counts[c.Card]++;
+            }
+            var parts = new List<string>();
+            foreach (int id in order)
+            {
+                string name = RollingRivals.Cards.RrCards.Name((RollingRivals.Cards.RrCard)id);
+                parts.Add(counts[id] > 1 ? $"{name} x{counts[id]}" : name);
+            }
+            return "Cards: " + string.Join("  ·  ", parts);
+        }
+
+        public static string DifficultyName(RollingRivals.Cards.RrCardDifficulty d) =>
+            d == RollingRivals.Cards.RrCardDifficulty.Fixed ? "Fixed" : d.ToString();
 
         private static string NameOf(HudState s, int index)
         {

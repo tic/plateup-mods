@@ -151,7 +151,9 @@ namespace RollingRivals.Match
                     }
                 }
                 Vector2Int reroll = t.LocalOf(t.RerollTile);
-                ts.rerollOnCorner = reroll.x == t.MinU && t.Apron.Contains(t.RerollTile) && !t.Apron.Contains(t.Local(reroll.x, reroll.y + 1));
+                // v0.2.1: on the ring's back corner behind the truck, never a letter slot.
+                ts.rerollOnCorner = reroll.x == t.MinU - 1 && reroll.y == t.LocalOf(t.BackStand).y + 1
+                    && t.AreaAt(t.RerollTile) == RrArea.Ring && System.Array.IndexOf(t.ShopTiles, t.RerollTile) < 0;
                 r.trucks.Add(ts);
             }
             return r;

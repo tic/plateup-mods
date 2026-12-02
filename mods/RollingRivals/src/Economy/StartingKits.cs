@@ -25,7 +25,7 @@ namespace RollingRivals.Economy
     // hob, a bin and a to-go box dispenser). Pure: built from GameData only, so the kit system, the fit check in
     // RecipePool and the inventory dump agree.
     //
-    // The four standard appliances stand in for what a vanilla map's own kitchen gives (the layout placements RR clears).
+    // The standard appliances stand in for what a vanilla map's own kitchen gives (the layout placements RR clears).
     // The dish's items mirror RM HandleNewDish for one dish against those four (coordinator decision 4: what they already
     // cover is not given twice):
     //  - for each of the dish's RequiredProcesses that no standard appliance registers (ProcessValidity other than
@@ -50,6 +50,8 @@ namespace RollingRivals.Economy
             new KitItem { Appliance = AssetReference.Counter },
             new KitItem { Appliance = ApplianceReferences.Hob },
             new KitItem { Appliance = ApplianceReferences.Bin },
+            // v0.2.1-A: a second counter, on kit tile 5 (the hatch row's wall end, clear of the hatch).
+            new KitItem { Appliance = AssetReference.Counter },
         };
 
         public static List<KitItem> For(Dish dish, bool weak = false)
@@ -153,7 +155,7 @@ namespace RollingRivals.Economy
     }
 
     // Places every truck's starting kit, unpacked, once per match (SRrEconomy.KitsGiven), on the truck's kit tiles in
-    // order (RrTruckSpace.KitTiles): the four standard appliances on their own tiles, then the dish's appliances and
+    // order (RrTruckSpace.KitTiles): the standard appliances (two counters since v0.2.1-A) on their own tiles, then the dish's appliances and
     // ingredient providers. Every truck gets one, crewed or not (like its hatch), so a truck crewed later can cook.
     // Appliances are made the way vanilla opens a parcel (RM OpenApplianceParcel: CCreateAppliance + CPosition;
     // OpenIngredientParcel: plus CItemProvider.InfiniteItemProvider for the ingredient), each tile claimed in TileManager

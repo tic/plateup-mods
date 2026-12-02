@@ -45,6 +45,12 @@ namespace RollingRivals.Hud
             public string dayLabel;
             // The line under the strip (no "Day X / N": that is dayLabel, top right).
             public string info;
+            // v0.2.1-D: the cards line, the reveal and the cards as received ("day:id").
+            public string cardsLine;
+            public string revealTitle;
+            public string revealText;
+            public bool cardReveal;
+            public List<string> cards = new List<string>();
             public string moneyText;
             public int parametersHidden;
             public bool hiddenByMenu;
@@ -88,6 +94,8 @@ namespace RollingRivals.Hud
             bool entering = state.InMatch && (State == null || !State.InMatch || State.MatchId != state.MatchId);
             State = state;
             Texts = HudTexts.Build(state);
+            // v0.2.1-D: RR cards in vanilla's pause-menu card list.
+            Cards.RrPauseCards.Sync();
             LocalTrucks.Clear();
             foreach (KeyValuePair<int, int> p in state.PlayerTruck)
             {
@@ -202,6 +210,9 @@ namespace RollingRivals.Hud
                 payments = new List<PopupRecord>(Payments),
                 dayLabel = _dayLabel,
                 info = Texts?.Info,
+                cardsLine = Texts?.Cards,
+                revealTitle = Texts?.RevealTitle,
+                revealText = Texts?.RevealText,
                 moneyText = _moneyText,
                 parametersHidden = _parametersHidden,
                 hiddenByMenu = RrHudView.HiddenByMenu,
@@ -218,6 +229,11 @@ namespace RollingRivals.Hud
                 r.trucks = State.Trucks;
                 r.banner = State.Banner;
                 r.results = State.Results;
+                r.cardReveal = State.CardReveal;
+                foreach (HudCard c in State.Cards)
+                {
+                    r.cards.Add($"{c.Day}:{c.Card}");
+                }
             }
             return r;
         }
@@ -306,6 +322,12 @@ namespace RollingRivals.Hud
             }
             GUI.color = Color.white;
             Shadowed(new Rect(0f, y + boxH + (4f * k), Screen.width, 32f * k), texts.Info, _centre);
+            // v0.2.1-D: the new card's reveal (the styled HUD shows it as a vanilla card).
+            if (texts.RevealTitle.Length > 0)
+            {
+                Shadowed(new Rect(0f, Screen.height * 0.25f, Screen.width, 60f * k), texts.RevealTitle, _title);
+                Shadowed(new Rect(0f, (Screen.height * 0.25f) + (60f * k), Screen.width, 40f * k), texts.RevealText, _centre);
+            }
             if (s.Phase == 'C')
             {
                 Shadowed(new Rect(0f, Screen.height * 0.3f, Screen.width, 200f * k), texts.Countdown, _big);

@@ -199,6 +199,36 @@ namespace RollingRivals.Economy
                     // v0.2: payments are multiplied (RrConfig.PaymentMultiplier, 5): the match is short and automation must
                     // be affordable.
                     float factor = RrHandicap.RewardFactor(EntityManager, truck) * RrConfig.PaymentMultiplier;
+                    // v0.2.1-C: a variant order pays RrConfig.VariantPaymentMultiplier (x1.5) times the base payment. The
+                    // group being paid is still seated at the truck's window this frame (it starts leaving next frame).
+                    bool variant = Recipes.TruckVariants.WindowCustomerOrderedVariant(EntityManager, truck);
+                    if (variant)
+                    {
+                        factor *= RrConfig.VariantPaymentMultiplier;
+                        Recipes.TruckVariants.VariantPaid[truck]++;
+                    }
+                    // v0.2.1-D cards: the dish payment factor (Slow Day, Inflation, Tight Margins), then one roll for a
+                    // promo code (half) or a big tipper (double). Catering Job: nothing at the window (paid at night).
+                    string card = "";
+                    factor *= Cards.RrCardEffects.PaymentFactor;
+                    double roll = Cards.RrCardDraws.Roll();
+                    if (roll < Cards.RrCardEffects.PromoChance)
+                    {
+                        factor *= 0.5f;
+                        card = ", promo code";
+                        Cards.RrCardStats.Promos++;
+                    }
+                    else if (roll < Cards.RrCardEffects.PromoChance + Cards.RrCardEffects.TipChance)
+                    {
+                        factor *= 2f;
+                        card = ", big tipper";
+                        Cards.RrCardStats.Tips++;
+                    }
+                    if (Cards.RrCardEffects.Catering)
+                    {
+                        factor = 0f;
+                        card = ", catering job";
+                    }
                     int price = popup.Change;
                     int earned = RrHandicap.Scale(price, factor);
                     int money = TruckMoney.Get(EntityManager, truck) + earned;
@@ -209,8 +239,16 @@ namespace RollingRivals.Economy
                     popup.TwitchBits = Marker(truck);
                     EntityManager.SetComponentData(p, popup);
                     // Shown with the serve's reputation popup, side by side over the hatch (user decision 2026-11-26).
-                    Hud.RepPopups.HoldPayment(EntityManager, p, truck);
-                    Debug.Log($"[RR] Truck {truck} earned {earned} from a customer (price {price} x{factor:0.##}); money {money}; frame {UnityEngine.Time.frameCount}");
+                    if (Cards.RrCardEffects.Catering)
+                    {
+                        // v0.2.1-D Catering Job: nothing paid at the window, so no coin popup.
+                        EntityManager.DestroyEntity(p);
+                    }
+                    else
+                    {
+                        Hud.RepPopups.HoldPayment(EntityManager, p, truck);
+                    }
+                    Debug.Log($"[RR] Truck {truck} earned {earned} from a customer (price {price} x{factor:0.##}{(variant ? ", variant" : "")}{card}); money {money}; frame {UnityEngine.Time.frameCount}");
                 }
                 TruckMoney.SetShared(EntityManager, shared);
             }

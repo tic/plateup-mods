@@ -139,8 +139,8 @@ namespace RollingRivals.Lot
         //  - in the kitchen, every row but the back one (the hatch row, where the crew works the hatch: in game, parcels
         //    the inside drop left beside the hatch could not be opened by MechChef's scripted player from any
         //    side, cause not found; and the hatch stand / spawn row), plus the back door tile;
-        //  - on the apron, the door tile, the shop stand and the whole back row, which holds the reroll trigger, the
-        //    blueprint cabinet, the back stand and the research desk (v0.2).
+        //  - on the apron, the door tile, the shop stand and the whole back row, which holds the blueprint cabinet, the
+        //    back stand and the research desk (v0.2); and the reroll trigger's ring tile (v0.2.1).
         // So parcels land on the kitchen's back row and the apron's front row, each tile next to a reserved one.
         public static HashSet<LayoutPosition> Reserved(RrTruckSpace truck)
         {
@@ -151,7 +151,7 @@ namespace RollingRivals.Lot
             // Rows in the truck's frame (RrTruckSpace.LocalOf(p).y): the kitchen's back row and the apron's back row are
             // the deepest of each.
             int kitchenBack = truck.LocalOf(truck.DoorInside).y;
-            int apronBack = truck.LocalOf(truck.RerollTile).y;
+            int apronBack = truck.LocalOf(truck.BackStand).y;
             foreach (LayoutPosition p in truck.Truck.Tiles())
             {
                 if (truck.LocalOf(p).y < kitchenBack)

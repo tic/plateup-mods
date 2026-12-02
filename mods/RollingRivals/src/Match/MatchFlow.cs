@@ -351,6 +351,8 @@ namespace RollingRivals.Match
         private SRrPhase Setup(SRrMatch match, int day)
         {
             Debug.Log($"[RR] Phase: setup for day {day} ({match.SetupSeconds}s){(match.SuddenDeath ? ", sudden death next" : "")}");
+            // v0.2.1-D: the day's card is drawn (or the Sudden Death card added) as its setup starts.
+            Cards.RrCardDraws.OnSetup(EntityManager, match, day);
             return new SRrPhase { Phase = RrPhase.Setup, Remaining = match.SetupSeconds, Day = day };
         }
 
@@ -488,6 +490,8 @@ namespace RollingRivals.Match
         private SRrPhase DayOver(ref SRrMatch match, SRrPhase phase)
         {
             int day = GetOrDefault<SDay>().Day;
+            // v0.2.1-D Catering Job: the day's pay, before the banner shows the day's takings.
+            Cards.RrCardDraws.OnDayOver(EntityManager, match, day);
             Debug.Log($"[RR] Day {day} over: {DayResults(day)}");
             if (!match.SuddenDeath && day >= match.FinalDay)
             {

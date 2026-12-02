@@ -18,9 +18,11 @@ namespace RollingRivals.Identity
     // them (Body: the hue, Trim: the hue lightened, Roof: the hue darkened) and darkens them all when the truck is out.
     //
     // Match trucks (user decision 2026-11-26: "walls of the truck can be a normal height, only the hatch area a shortened
-    // wall"): the truck room keeps its vanilla walls, drawn as vanilla draws a restaurant's (full height on every side,
-    // no cut-away or fade: vanilla has none, the ~50 degree camera sees over them), and the vanilla hatch feature (the
-    // counter-height window) and back door. The body is a thin skin on the OUTSIDE faces of those walls, as high as they
+    // wall"): the truck room keeps its vanilla walls, and the vanilla hatch feature (the counter-height window) and back
+    // door. As vanilla draws a restaurant's front wall, the side facing the bottom of the screen (world -z, whichever way
+    // the truck is turned) is a short wall (0.805) so the camera sees into the truck; the other sides are full height
+    // (1.45). The skin follows each side's height (user report 2026-12-01: a full-height skin on the short side hid
+    // the kitchen). The body is a thin skin on the OUTSIDE faces of those walls, as high as they
     // are (MatchLotView measures them), so inside the truck is a vanilla kitchen wall. The back (door) wall has no skin
     // at all: only the vanilla wall and the door leaves (user decision 2026-11-26). No roof (the kitchen must stay
     // visible), no awning (customers at the window clipped into it). The name is on the truck's signs (TruckSign). No
@@ -62,8 +64,10 @@ namespace RollingRivals.Identity
             public Material Shutter;
             // The inside of the closed trucks' walls (the body colour if unknown).
             public Material Wall;
-            // The truck room's vanilla walls (MatchLotView measures them): top height and half thickness.
+            // The truck room's vanilla walls (MatchLotView measures them): top height and half thickness, and the top of
+            // the short walls on the bottom-facing side (vanilla's "Short Wall Section", 0.805).
             public float WallTop = EndHeight;
+            public float ShortWallTop = 0.805f;
             public float WallHalf = Thickness / 2f;
 
             public static Shared Find() => new Shared
@@ -102,25 +106,22 @@ namespace RollingRivals.Identity
             var b = new Batches();
             float hl = s.Length / 2f;
             float hw = s.Width / 2f;
-            float h;
             float faceX;
             float faceZ;
             if (s.Closed)
             {
                 BuildClosed(b, s);
-                h = EndHeight;
                 faceX = hl + (Thickness / 2f);
                 faceZ = hw + (Thickness / 2f);
             }
             else
             {
-                h = m.WallTop;
                 float off = m.WallHalf + (Skin / 2f) + 0.005f;
                 BuildOpen(b, s, m, off);
                 faceX = hl + off + (Skin / 2f);
                 faceZ = hw + off + (Skin / 2f);
             }
-            VehicleDetails(b, s, faceX, faceZ, h, s.Closed);
+            VehicleDetails(b, s, faceX, faceZ, side => Top(s, m, side), s.Closed);
 
             var parts = new Parts { Root = root };
             parts.White = b.Body.Build(root, "Body", body);
@@ -135,6 +136,18 @@ namespace RollingRivals.Identity
             b.Metal.Build(root, "Hubcaps, bumper and rails", m.Metal);
             b.Shutter.Build(root, "Hatch shutter and roof box", m.Shutter);
             return parts;
+        }
+
+        // The height of the side whose outward direction is side (local, e.g. Vector3.back for the hatch side): EndHeight
+        // for the closed HQ trucks; in a match the short wall's top if that side faces the bottom of the screen, else the
+        // tall wall's.
+        private static float Top(Spec s, Shared m, Vector3 side)
+        {
+            if (s.Closed)
+            {
+                return EndHeight;
+            }
+            return (s.Rotation * side).z < -0.5f ? m.ShortWallTop : m.WallTop;
         }
 
         private sealed class Batches
@@ -152,9 +165,9 @@ namespace RollingRivals.Identity
         }
 
         // Everything that makes the box read as a vehicle, on the outer faces (long sides at ±faceZ, ends at ±faceX), up
-        // to height h: wheels in dark wells, the cab end (+x: windshield, headlights, front bumper; side windows and a cab
+        // to each side's height (top): wheels in dark wells, the cab end (+x: windshield, headlights, front bumper; side windows and a cab
         // door seam on both long sides), the rear (-x: tail lights, bumper, door seam), and panel seams.
-        private static void VehicleDetails(Batches b, Spec s, float faceX, float faceZ, float h, bool backSkinned)
+        private static void VehicleDetails(Batches b, Spec s, float faceX, float faceZ, System.Func<Vector3, float> top, bool backSkinned)
         {
             float hl = s.Length / 2f;
             float width = 2f * faceZ;
@@ -173,7 +186,7 @@ namespace RollingRivals.Identity
                 }
             }
             // Cab end.
-            float glassTop = Mathf.Min(1.1f, h - 0.1f);
+            float glassTop = Mathf.Min(1.1f, top(Vector3.right) - 0.1f);
             b.Glass.Cube(new Vector3(faceX + 0.006f, glassTop - 0.22f, 0f), Quaternion.identity, new Vector3(Decal, 0.4f, width - 0.5f));
             b.Light.Cube(new Vector3(faceX + 0.02f, 0.3f, -(faceZ - 0.35f)), Quaternion.identity, new Vector3(0.04f, 0.1f, 0.22f));
             b.Light.Cube(new Vector3(faceX + 0.02f, 0.3f, faceZ - 0.35f), Quaternion.identity, new Vector3(0.04f, 0.1f, 0.22f));
@@ -181,7 +194,12 @@ namespace RollingRivals.Identity
             foreach (float z in backSkinned ? new[] { -1f, 1f } : new[] { -1f })
             {
                 float face = z * (faceZ + 0.006f);
-                b.Glass.Cube(new Vector3(hl - 0.55f, glassTop - 0.2f, face), Quaternion.identity, new Vector3(0.6f, 0.34f, Decal));
+                float h = top(new Vector3(0f, 0f, z));
+                // Side windows only on a tall wall: on a short one they would sit on the wheel well.
+                if (h > 1f)
+                {
+                    b.Glass.Cube(new Vector3(hl - 0.55f, Mathf.Min(1.1f, h - 0.1f) - 0.2f, face), Quaternion.identity, new Vector3(0.6f, 0.34f, Decal));
+                }
                 b.Dark.Cube(new Vector3(hl - 1.0f, (h / 2f) + 0.05f, face), Quaternion.identity, new Vector3(0.025f, h - 0.3f, Decal));
                 // Panel seams on the box.
                 b.Dark.Cube(new Vector3(-(hl - 1.4f), (h / 2f) + 0.05f, face), Quaternion.identity, new Vector3(0.02f, h - 0.3f, Decal));
@@ -190,7 +208,8 @@ namespace RollingRivals.Identity
             b.Red.Cube(new Vector3(-faceX - 0.02f, 0.45f, -(faceZ - 0.3f)), Quaternion.identity, new Vector3(0.04f, 0.16f, 0.1f));
             b.Red.Cube(new Vector3(-faceX - 0.02f, 0.45f, faceZ - 0.3f), Quaternion.identity, new Vector3(0.04f, 0.16f, 0.1f));
             b.Dark.Cube(new Vector3(-faceX - 0.05f, 0.14f, 0f), Quaternion.identity, new Vector3(0.1f, 0.12f, width + 0.06f));
-            b.Dark.Cube(new Vector3(-faceX - 0.006f, (h / 2f) + 0.05f, 0f), Quaternion.identity, new Vector3(Decal, h - 0.3f, 0.025f));
+            float rear = top(Vector3.left);
+            b.Dark.Cube(new Vector3(-faceX - 0.006f, (rear / 2f) + 0.05f, 0f), Quaternion.identity, new Vector3(Decal, rear - 0.3f, 0.025f));
         }
 
         // The match truck: a skin on the outside of the vanilla walls (see the class comment), off from the wall line.
@@ -198,20 +217,20 @@ namespace RollingRivals.Identity
         {
             float hl = s.Length / 2f;
             float hw = s.Width / 2f;
-            float h = m.WallTop;
             float reach = hl + off + (Skin / 2f);
             float lo = s.HatchOffset - 0.5f;
             float hi = s.HatchOffset + 0.5f;
-            SkinAlongX(b, -reach, lo, -hw, -1f, off, h);
-            SkinAlongX(b, hi, reach, -hw, -1f, off, h);
+            float front = Top(s, m, Vector3.back);
+            SkinAlongX(b, -reach, lo, -hw, -1f, off, front);
+            SkinAlongX(b, hi, reach, -hw, -1f, off, front);
             // The back wall (opposite the hatch, the door wall) is left bare (user decision 2026-11-26: against the light
             // apron a coloured band there looked like it floated): only the vanilla wall shows, and the door leaves.
             if (s.DoorOffset.HasValue)
             {
-                OpenDoors(b, s.DoorOffset.Value, hw + off + (Skin / 2f), Mathf.Min(h, 1f));
+                OpenDoors(b, s.DoorOffset.Value, hw + off + (Skin / 2f), Mathf.Min(Top(s, m, Vector3.forward), 1f));
             }
-            SkinAlongZ(b, hl, 1f, hw, off, h);
-            SkinAlongZ(b, -hl, -1f, hw, off, h);
+            SkinAlongZ(b, hl, 1f, hw, off, Top(s, m, Vector3.right));
+            SkinAlongZ(b, -hl, -1f, hw, off, Top(s, m, Vector3.left));
         }
 
         // One stretch of skin on the wall line z, from x1 to x2, outside towards out1: a body-colour panel, the trim band

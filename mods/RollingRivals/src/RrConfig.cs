@@ -52,6 +52,11 @@ namespace RollingRivals
         private static readonly IntSetting _confinePlayers = I("confinePlayers");
         private static readonly IntSetting _customerTintPercent = I("customerTintPercent");
 
+        // --- v0.2.1-B Ownership (Match/Ownership.cs) ---
+        private static readonly IntSetting _rivalLock = I("rivalLock");
+        private static readonly IntSetting _rivalDoorBarrier = I("rivalDoorBarrier");
+        // --- end v0.2.1-B ---
+
         // The match settings the host picks in the "Rolling Rivals Match" menu (Lobby/MatchSettingsMenu.cs).
         public static readonly ChoiceSetting SetupMinutesSetting = All.Choice("config.setupMinutes");
         public static readonly IntSetting FinalDaySetting = All.Int("config.finalDay");
@@ -161,6 +166,14 @@ namespace RollingRivals
         public static bool ConfinePlayers => _confinePlayers.Value != 0;
         public static float CustomerTintStrength => _customerTintPercent.Value / 100f;
 
+        // --- v0.2.1-B Ownership (Match/Ownership.cs) ---
+        // Host: rivals can't interact with another truck's things in setup, nor inside it or with its grabbers in service.
+        public static bool RivalLock => _rivalLock.Value != 0;
+        // Every machine (the barrier collider at each back door) and the host (a rival inside a truck in service is put
+        // outside its back door), so all players should use the same value.
+        public static bool RivalDoorBarrier => _rivalDoorBarrier.Value != 0;
+        // --- end v0.2.1-B ---
+
         public static int DevDish(int truck) => truck >= 0 && truck < DevDishSlots ? _devDishes[truck].Value : 0;
 
         public static void SetDevDish(int truck, int dish)
@@ -170,6 +183,48 @@ namespace RollingRivals
                 _devDishes[truck].Set(dish);
             }
         }
+
+        // ---- v0.2.1-C opt-in variants (Recipes/TruckVariants.cs). Kept together so other v0.2.1 milestones' additions don't
+        // interleave. The chance each customer of a truck that can make a variant orders one (35%; tests force 100), and
+        // what a variant order pays, as a percentage of the base payment (150 = x1.5).
+        private static readonly IntSetting _variantOrderPercent = I("variantOrderPercent");
+        private static readonly IntSetting _variantPaymentPercent = I("variantPaymentPercent");
+
+        public static float VariantOrderChance => _variantOrderPercent.Value / 100f;
+        public static float VariantPaymentMultiplier => _variantPaymentPercent.Value / 100f;
+        // ---- end v0.2.1-C
+
+        // ---- v0.2.1-D cards (Cards/). Whether the host draws a card each day; the easy-card stacking floor and ceilings
+        // (multipliers, chances, flat reputation steps); the Food Snobs, Catering Job and Lunch Rush numbers; how long the
+        // new card is shown; and devCards (tests: cards put in play at the first setup).
+        private static readonly IntSetting _dailyCards = I("dailyCards");
+        private static readonly IntSetting _cardEasyFloorPercent = I("cardEasyFloorPercent");
+        private static readonly IntSetting _cardEasyCeilingPercent = I("cardEasyCeilingPercent");
+        private static readonly IntSetting _cardEasyChanceCeilingPercent = I("cardEasyChanceCeilingPercent");
+        private static readonly IntSetting _cardEasyFlatCeiling = I("cardEasyFlatCeiling");
+        private static readonly IntSetting _foodSnobsPercent = I("foodSnobsPercent");
+        private static readonly IntSetting _foodSnobsPenalty = I("foodSnobsPenalty");
+        private static readonly IntSetting _foodSnobsFloor = I("foodSnobsFloor");
+        private static readonly IntSetting _cateringPay = I("cateringPay");
+        private static readonly IntSetting _cateringPenalty = I("cateringPenalty");
+        private static readonly IntSetting _lunchRushBurstPerTruck = I("lunchRushBurstPerTruck");
+        private static readonly IntSetting _cardRevealSeconds = I("cardRevealSeconds");
+        private static readonly StringSetting _devCards = All.String("config.devCards");
+
+        public static bool DailyCards => _dailyCards.Value != 0;
+        public static float CardEasyFloor => _cardEasyFloorPercent.Value / 100f;
+        public static float CardEasyCeiling => _cardEasyCeilingPercent.Value / 100f;
+        public static float CardEasyChanceCeiling => _cardEasyChanceCeilingPercent.Value / 100f;
+        public static int CardEasyFlatCeiling => _cardEasyFlatCeiling.Value;
+        public static float FoodSnobsChance => _foodSnobsPercent.Value / 100f;
+        public static int FoodSnobsPenalty => _foodSnobsPenalty.Value;
+        public static int FoodSnobsFloor => _foodSnobsFloor.Value;
+        public static int CateringPay => _cateringPay.Value;
+        public static int CateringPenalty => _cateringPenalty.Value;
+        public static int LunchRushBurstPerTruck => _lunchRushBurstPerTruck.Value;
+        public static int CardRevealSeconds => _cardRevealSeconds.Value;
+        public static string DevCards => _devCards.Value;
+        // ---- end v0.2.1-D
 
         private static IntSetting I(string key) => All.Int("config." + key);
     }

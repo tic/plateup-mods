@@ -131,7 +131,7 @@ namespace RollingRivals.Lot
                 int left = t.MinU - ring;
                 int right = t.MaxU + ring;
                 int front = -ring;
-                int apronBack = t.LocalOf(t.RerollTile).y;
+                int apronBack = t.LocalOf(t.BackStand).y;
                 int back = apronBack + ring;
                 int mid = t.LocalOf(t.DoorInside).y / 2;
                 int apronFront = t.LocalOf(t.DoorOutside).y;
