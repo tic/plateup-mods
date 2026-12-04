@@ -32,6 +32,7 @@
       "expect": [ { "path": "isDay", "op": "==", "value": true }, { "path": "day", "op": "==", "value": 1 } ] },
     { "name": "day runs", "cmd": "wait_seconds", "seconds": 5, "timeout": 10 },
     { "name": "day screenshot", "cmd": "screenshot", "file": "day1", "timeout": 20 },
+    { "name": "day screenshot with progress overlay", "cmd": "screenshot", "file": "day1-overlay", "overlay": true, "timeout": 20 },
     { "name": "end day", "cmd": "end_day", "timeout": 30,
       "expect": [ { "path": "isNight", "op": "==", "value": true } ] },
     { "name": "no errors", "cmd": "status", "expect": [ { "path": "errorsSinceMark", "op": "==", "value": 0 } ] }

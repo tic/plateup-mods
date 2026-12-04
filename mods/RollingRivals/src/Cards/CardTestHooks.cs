@@ -17,6 +17,12 @@ namespace RollingRivals.Cards
         public static int Tips;
         public static int Snobs;
         public static int Bursts;
+        // Cards set 2.
+        public static int Dips;
+        public static int Neighbors;
+        public static int TurnedAway;
+        public static int Messes;
+        public static int RoughStarts;
 
         public static void Reset()
         {
@@ -24,6 +30,11 @@ namespace RollingRivals.Cards
             Tips = 0;
             Snobs = 0;
             Bursts = 0;
+            Dips = 0;
+            Neighbors = 0;
+            TurnedAway = 0;
+            Messes = 0;
+            RoughStarts = 0;
         }
     }
 
@@ -64,6 +75,22 @@ namespace RollingRivals.Cards
                 { "tips", RrCardStats.Tips },
                 { "snobs", RrCardStats.Snobs },
                 { "bursts", RrCardStats.Bursts },
+                // Cards set 2.
+                { "doubleDipper", RrCardEffects.DoubleDipper },
+                { "badNeighbors", RrCardEffects.BadNeighbors },
+                { "stickySituation", RrCardEffects.StickySituation },
+                { "reputationMatters", RrCardEffects.ReputationMatters },
+                { "roughStart", RrCardEffects.RoughStart },
+                { "customerShareAt0", RrCardEffects.CustomerShare(0) },
+                { "customerShareAtMax", RrCardEffects.CustomerShare(RrConfig.MaxReputation) },
+                { "customerShareAtHalf", RrCardEffects.CustomerShare(RrConfig.MaxReputation / 2) },
+                { "roughStartLossDay3", RrCardEffects.RoughStartLoss(3) },
+                { "dips", RrCardStats.Dips },
+                { "neighbors", RrCardStats.Neighbors },
+                { "turnedAway", RrCardStats.TurnedAway },
+                { "messes", RrCardStats.Messes },
+                { "roughStarts", RrCardStats.RoughStarts },
+                { "messesOnLot", DayStartCards.CountMesses(em) },
                 { "windowSeconds0", truck0 != Entity.Null ? RrPatience.WindowSeconds(em, truck0) : 0f },
                 { "lineSeconds0", truck0 != Entity.Null ? RrPatience.LineSeconds(em, truck0) : 0f },
                 { "arrivalsPerMinDay1", ArrivalRules.PerSecond(1, 2) * 60f },
@@ -181,6 +208,9 @@ namespace RollingRivals.Cards
         }
 
         public static string ClosePause() => PauseCardsView.Close();
+
+        // Every card as its vanilla card shows it ("Name: description"), joined with " | ".
+        public static string Descriptions() => string.Join(" | ", RrCards.All.Select(d => $"{d.Name}: {new RrCardInfo(d).Description}"));
 
         public static int Clear()
         {

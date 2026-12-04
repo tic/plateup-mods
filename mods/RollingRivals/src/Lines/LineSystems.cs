@@ -103,6 +103,11 @@ namespace RollingRivals.Lines
                     break;
                 }
                 _due -= 1f;
+                // Cards set 2, Reputation Matters: a truck with lower reputation loses part of its arrivals.
+                if (!Cards.RrCustomerCards.KeepsArrival(EntityManager, match, truck))
+                {
+                    continue;
+                }
                 if (Bring(truck, now, chosen: true))
                 {
                     lengths[truck]++;
@@ -191,14 +196,17 @@ namespace RollingRivals.Lines
             return true;
         }
 
-        // Trucks that can take customers: running and with their dish on the menu. What ArrivalRules' volume counts.
-        private int ServingTrucks(SRrMatch match)
+        private int ServingTrucks(SRrMatch match) => ServingTrucks(EntityManager, match.TruckCount);
+
+        // Trucks that can take customers: running and with their dish on the menu. What ArrivalRules' volume counts (also
+        // read by the dev stats panel, Match/RrDevStats.cs).
+        public static int ServingTrucks(EntityManager em, int truckCount)
         {
-            HashSet<int> dishes = RrLines.MainMenuDishes(EntityManager);
+            HashSet<int> dishes = RrLines.MainMenuDishes(em);
             int serving = 0;
-            for (int i = 0; i < match.TruckCount; i++)
+            for (int i = 0; i < truckCount; i++)
             {
-                if (RrTrucks.IsRunning(EntityManager, i) && RrLines.HasMenu(EntityManager, i, dishes))
+                if (RrTrucks.IsRunning(em, i) && RrLines.HasMenu(em, i, dishes))
                 {
                     serving++;
                 }

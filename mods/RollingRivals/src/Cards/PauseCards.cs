@@ -30,7 +30,9 @@ namespace RollingRivals.Cards
             ? "Rolling Rivals: added when sudden death starts"
             : $"Rolling Rivals card, {Def.Difficulty.ToString().ToLowerInvariant()}{(Def.Difficulty == RrCardDifficulty.Easy ? ": can come up again and stack" : "")}";
 
-        public string Description => Def.Difficulty == RrCardDifficulty.Fixed ? Def.Effect : Capitalised(Def.Effect) + ".";
+        // Effects written as whole sentences (cards set 2, Food Snobs) already end in "." or ".)".
+        public string Description => Def.Difficulty == RrCardDifficulty.Fixed ? Def.Effect
+            : Capitalised(Def.Effect) + (Def.Effect.EndsWith(".") || Def.Effect.EndsWith(")") ? "" : ".");
 
         public Unlock.RewardLevel ExpReward => Unlock.RewardLevel.None;
 

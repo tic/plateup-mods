@@ -51,6 +51,7 @@ powershell -ExecutionPolicy Bypass -File plateup\mods\MechChef\runner\run.ps1 -S
   - `-Port N` sets the command port (default 47811).
   - `-Validate` only validates the scenarios (see "Validation"); never launches. Without `-Scenario` it checks every file in `scenarios\`.
   - `-KeepGoing` keeps going after failed steps (see "Keep-going mode").
+  - `-NoOverlay` turns off the in-game progress overlay (see "Progress overlay").
 - Exit code: 0 when every step passes **and** `player.log` has no unexpected exception; 1 otherwise; 2 scenario validation failed (nothing launched); 3 and 4 see "Concurrent runs". `-WaitMinutes N` / `-NoWait` control queueing.
 - Results go in `results\<yyyyMMdd-HHmmss>-<scenario>-p<runner PID>\` (gitignored). That folder holds:
   - `summary.txt` and `report.json`;
@@ -189,13 +190,21 @@ JSON. The runner reads it with `ConvertFrom-Json`.
   - `always`: runs even after an earlier step failed. Steps after a failure are skipped otherwise.
   - `requires`: step names (or save names) this step needs; with keep-going, it is skipped if one failed or was skipped.
   - `fatal`: in keep-going mode, whether a failure of this step stops the scenario (see "Keep-going mode").
-- Top level: `keepGoing: true` turns on keep-going mode for this scenario.
+- Top level: `keepGoing: true` turns on keep-going mode for this scenario; `screenshotOverlay: true` keeps the progress overlay in every `screenshot` of the scenario.
 - Checks are written `{ "path", "op", "value", "tol" }`:
   - `path` goes into the response's `data`, e.g. `players[1].pos.z` or `entities[0].CRrCrew.Truck`.
   - `op` is one of `== != < <= > >= near far exists missing matches contains` (`contains`: case-insensitive substring).
   - `near`/`far` compare `{x, z}` positions within `tol` (default 0.5).
 - References: any string value `"$name.path"` (in a check value or a command argument) is replaced by that path in a saved result. Command arguments can only use earlier steps' saves; check values are resolved after the step's own `save` is stored, so they can also compare two fields of the same response (`"save": "x"` with a check value `"$x.other"`).
 - Wait on log lines or state (`wait_log`, `wait_scene`, `wait_entities`), not on time. Before an action whose log line you want to catch, run `log_mark`; `new_game` also sets the mark.
+
+## Progress overlay
+
+While a run is going, the game window shows a small panel in the top left: the scenario (and N/M when several run in one process), the current step number, name and `cmd`, the PASS/FAIL (and SKIP) tally so far, the last failed step, and the time since the scenario and the step started. At the end of a scenario it shows `Scenario passed` or `Scenario FAILED`. The console prints the same progress, one `[step/total] PASS name (s)` line per step.
+
+- The runner sends an `overlay` command before each step (and once at the end of the scenario); the game draws it with IMGUI and counts the times itself. Nothing is drawn until the first `overlay` command, and the runner ignores errors from it, so other clients and older harness DLLs are unaffected.
+- `-NoOverlay` sends no `overlay` commands at all.
+- Screenshots never contain it: `screenshot` hides it for the captured frame. Add `"overlay": true` to a `screenshot` step (or `"screenshotOverlay": true` at the scenario's top level) to keep it, e.g. to show what was running. `smoke.json`'s `day1-overlay` shot does this.
 
 ## Commands
 
@@ -221,7 +230,7 @@ Commands run on the game's main thread, one at a time. Waiting commands answer w
 | `remove_player` | `player?` | Disconnects one through the vanilla leave path |
 | `teleport` | `player`, `pos` [x, z] | Sets `CPosition` (ForceSnap) |
 | `move` | `player`, `dir` [x, z] (world) or `input` [x, y] (stick), `seconds`, `async?` | Holds a direction; returns the distance moved (`async`: returns at once and keeps moving) |
-| `walk_to` | `player`, `pos` [x, z], `tolerance?`, `stuck?` | Steers toward a point; `reached` true, or false when the player stops making progress |
+| `walk_to` | `player`, `pos` [x, z], `tolerance?`, `stuck?` | Steers toward a point; `reached` true, or false when the player stops making progress. Also `seconds`, `path`, `avgSpeed` and `slowSpeed` (slowest 0.3 s stretch after the first 0.3 s, else the whole walk's pace; tiles/s) to catch slowdowns that still arrive |
 | `button` | `player`, `button` (`act`, `grab`, `secondary1`, `secondary2`, `stop`), `action` (`tap`, `hold`, `press`, `release`), `seconds?` | Button input with press, held and release frames |
 | `wait_until` | `what?` (`scene`/`players`), `path`, `op?`, `value` | Waits until a dump value matches (e.g. `popupsOpen` == 0) |
 | `interact` | `player`, `pos` [x, z] or `component` (+ `where`, `with`, `index`), `button?` (`act`/`grab`), `side?`, `hold?` | Puts the player on a free tile next to the target, facing it, and presses the button: vanilla `AttemptInteraction` does the rest. `side` is [dx, dz], or "sameRoom": the nearest free side tile in the target's own room (never behind a wall from it) |
@@ -235,11 +244,12 @@ Commands run on the game's main thread, one at a time. Waiting commands answer w
 | `time` | `speed?`, `dayLength?` | `SGameTime.GameSpeed` (0.1 to 16) and `STime.DayLength`. Walking is not sped up |
 | `singleton` | `type` (component name), `on?` (default true) | Host only. Ensures an entity with that component exists (created with `CDoNotPersist`), or removes it everywhere (`on: false`). For tag singletons, e.g. vanilla's `SCheatNoPatienceDecrease`, which stops customer and queue patience loss (`UpdateCustomerImpatience`, `UpdateQueuePatience`), so a long wait in service can't end in a game over. `dump scene` reports `gameOver` to assert it didn't happen |
 | `dump` | `what`: `scene`, `players`, `appliances`, `entities` (`all`/`any`/`none`/`include`, `limit`), `prefs` | JSON state. `entities` serializes every listed component, mod types included |
-| `screenshot` | `file?`, `method?` (`screen`, `camera`, `both`) | PNG in `screenshots\`, with luminance stats (`blank` = flat image) |
+| `screenshot` | `file?`, `method?` (`screen`, `camera`, `both`), `overlay?` (false) | PNG in `screenshots\`, with luminance stats (`blank` = flat image). The progress overlay is hidden unless `overlay` is true |
+| `overlay` | `show?` (true), `scenario?`, `index?`, `count?`, `step?`, `steps?`, `name?`, `stepCmd?`, `pass?`, `fail?`, `skip?`, `lastFail?`, `state?` (`running`, or an end word such as `passed`) | Updates the on-screen progress panel; omitted fields keep their value. Sent by the runner (see "Progress overlay") |
 | `call` | `type`, `method`, `args?` | Calls a public static method (test hooks a mod can expose without referencing the harness) |
 | `set_game_pref` / `get_game_pref` | `key` (a vanilla `Pref` name, e.g. `LettersSpawnInside`), `value` (bool, int or float, as the preference requires) / `key?` | Sets or reads a vanilla game preference; `get_game_pref` without `key` lists the names. Restored after the run (registry backup) |
 | `scene_transition` | `scene` (default `Franchise`), `save?` (default true) | The game's own transition in the same world. Restaurant to HQ does what "Quit to lobby" does: full save of the run to its slot, then the transition. Answers when the scene has settled, with `sameWorld` |
-| `ready_up` | | Every scripted player presses Ready (SecondaryAction1) once, the vanilla hold-to-ready path; answers when the day starts, or on timeout with the start-day warnings and `playersReady` |
+| `ready_up` | `players`, `until` | Every scripted player (or only the `players` indexes) presses Ready (SecondaryAction1) once, the vanilla hold-to-ready path; answers when the day starts, or on timeout with the start-day warnings and `playersReady`. `until: "consent"` answers once each pressed player has a checkmark or the ready view was replaced/removed (`viewReplaced`), without waiting for the day |
 | `save_slots` | | The run slots as HQ lists them (`Persistence.FullWorld.All()`): per slot `state`, saved `day` (-1 if none) and `entities`, plus a `signature` string to compare two calls (e.g. "a match left the slots untouched"). Read-only; slow-ish (loads every slot) |
 | `spawn_appliance` | `appliance` (display name, GDO name or ID), `pos` [x, z], `yaw?`, `replace?` | Places an appliance as a parcel opening does (`CCreateAppliance` + `CPosition`, tile claimed) |
 | `appliance_info` | `appliances` [names or IDs] | Price, price tier, shop flags, rarity, research `upgrades`/`upgradeIds`/`upgradesText`, English description and sections; also keyed as `byName.<query>` |

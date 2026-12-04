@@ -33,6 +33,8 @@ namespace RollingRivals
             ServingHatch = AddGameDataObject<ServingHatch>();
             PaintStation = AddGameDataObject<Lobby.PaintStation>();
             RegisterMenu<RrDevMenu>();
+            // The dev stats panel (Match/RrDevStats.cs), off unless the dev menu or devStatsPanel turns it on.
+            RrDevStatsPanel.Create();
             Lobby.MatchSettingsMenu.Register();
             // The HQ lobby's channel (Lobby/LobbyChannel.cs): the parked trucks' stripe colours.
             KitchenLib.Utils.ViewUtils.RegisterView(Lobby.RrLobbyView.ViewTypeName, typeof(Lobby.SRrLobbyChannel), typeof(Lobby.RrLobbyView));

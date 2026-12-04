@@ -104,12 +104,17 @@ Weighted toward easy cards. Balance comes after testing.
 | Price Gouging | letters +50% | `economy` |
 | Lunch Rush | customers arrive in bursts instead of spread out evenly | `customers` |
 | Picky Eaters | a variant order that walks away costs an extra 2 reputation | `variants` |
+| Double Dipper | 25% of served customers move on to another truck (once each) | `customers` |
+| Bad Neighbors | when a truck loses reputation, every other truck loses 2 (doesn't trigger itself) | `reputation` |
 
 **Hard**
 | Card | Effect | Tag |
 |---|---|---|
 | Faulty Equipment | appliances run at 0.8× speed | `speed` |
-| Food Snobs | some fed customers still leave angry, −5 reputation (won't drop a truck below 25) | `reputation` |
+| Food Snobs | customers have a 5% chance to leave without eating or paying after being served; no reputation penalty, and they can move on to other trucks | `reputation` |
+| Sticky Situation | start the day with a medium mess on every free tile (kitchen and apron) | `mess` |
+| Reputation Matters | trucks with lower reputation get fewer customers (100% at full, 50% at 0) | `customers` |
+| Rough Start | trucks start each day with −10×D reputation (not below 1; not in sudden death) | `reputation` |
 | Catering Job | no payment at the window; 500 coins at the end of the day, −100 per angry customer | `economy` |
 | Skeleton Crew | patience −30% | `patience` |
 

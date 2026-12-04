@@ -16,6 +16,7 @@ Every screenshot in this repo's mod pages was taken by MechChef.
 - Looks inside the game and reports exactly what's going on: players, appliances, customers, anything a mod adds.
 - Waits for things to happen (a log line, a scene, a customer arriving) instead of guessing with timers.
 - Takes screenshots along the way.
+- Shows what it is doing in the game window while it plays: which scenario and step it is on, how many checks passed or failed, and how long it has been running. Screenshots stay clean.
 - Ends each run with a clear pass or fail, and fails if the game logged an unexpected error.
 
 ## Leaves no trace

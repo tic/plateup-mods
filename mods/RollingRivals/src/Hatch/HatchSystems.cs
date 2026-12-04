@@ -347,10 +347,17 @@ namespace RollingRivals.Hatch
                     Debug.LogWarning($"[RR] Window customer at truck {truck} had nothing to order; leaves without a reputation change");
                     continue;
                 }
+                // Cards set 2 (Cards/CustomerCards.cs): a Food Snob raises no serve; Double Dipper may send a served
+                // customer on to another truck's line.
+                if (Cards.RrCustomerCards.HandleSnob(EntityManager, group, truck, Time.TotalTime))
+                {
+                    continue;
+                }
                 EntityManager.AddComponent<CRrServed>(group);
                 Entity e = EntityManager.CreateEntity();
                 EntityManager.AddComponentData(e, new CRrServedEvent { Truck = truck });
                 Debug.Log($"[RR] Served truck {truck}: items {string.Join(",", items)}");
+                Cards.RrCustomerCards.AfterServe(EntityManager, group, truck, Time.TotalTime);
             }
         }
     }

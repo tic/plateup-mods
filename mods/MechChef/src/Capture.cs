@@ -23,9 +23,11 @@ namespace MechChef
 
     internal static class Capture
     {
-        public static CaptureJob Start(string name, string method)
+        public static CaptureJob Start(string name, string method, bool keepOverlay = false)
         {
             CaptureJob job = new CaptureJob { Name = name, Method = method };
+            // Set before this frame's OnGUI, so the frame captured at its end is drawn without the overlay.
+            Overlay.Suppressed = !keepOverlay;
             Harness.Behaviour.StartCoroutine(Run(job));
             return job;
         }
@@ -41,6 +43,7 @@ namespace MechChef
             {
                 job.Result["camera"] = Save(job.Name + (job.Method == "both" ? "-camera" : ""), CaptureCameras);
             }
+            Overlay.Suppressed = false;
             job.Done = true;
         }
 

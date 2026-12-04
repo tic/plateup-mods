@@ -4,7 +4,7 @@
   "mods": [ "RollingRivals" ],
   "prefs": {
     "tic.rollingrivals": { "match": true },
-    "tic.rollingrivals.config": {
+    "tic.rollingrivals.config": { "cardRevealSeconds": 2,
       "truckCount": 3, "startingReputation": 100, "windowPatienceSeconds": 20, "linePatienceSeconds": 25,
       "baseCustomersPerTruck": 0, "dailyCustomerIncreasePercent": 40, "customerVolumePercent": 115, "devTransferChancePercent": 0,
       "finalDay": 1, "devSetupSeconds": 15, "dayBannerSeconds": 2, "resultsSeconds": 30, "countdownSeconds": 2,

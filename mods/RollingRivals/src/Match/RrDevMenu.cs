@@ -33,6 +33,23 @@ namespace RollingRivals.Match
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             DevDishes();
             GUILayout.Label("Host only, during an RR match ('Next run is an RR match (dev)' on when the run started).");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(RrDevStats.Shown ? "Hide dev stats panel" : "Show dev stats panel"))
+            {
+                RrDevStats.Shown = !RrDevStats.Shown;
+            }
+            if (GUILayout.Button("Collapse trucks"))
+            {
+                for (int t = 0; t < Lot.RrLot.MaxTrucks; t++)
+                {
+                    RrDevStats.Collapsed.Add($"Truck {t}");
+                }
+            }
+            if (GUILayout.Button("Expand all"))
+            {
+                RrDevStats.Collapsed.Clear();
+            }
+            GUILayout.EndHorizontal();
             if (GUILayout.Button("Refresh truck status"))
             {
                 _status = Describe(em);

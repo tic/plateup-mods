@@ -262,5 +262,10 @@ namespace MechChef
         {
             Harness.Shutdown();
         }
+
+        private void OnGUI()
+        {
+            Overlay.Draw();
+        }
     }
 }

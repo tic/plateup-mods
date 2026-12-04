@@ -1,6 +1,6 @@
 {
   "name": "rr-v021-cards-effects",
-  "description": "RR v0.2.1-D cards, every card's effect (2 trucks, both Burgers, two dummies; dailyCards 0 so only forced cards are in play). Day 1: devCards puts all 12 easy cards in play (Rush Hour and Easygoing Crowd twice): the stacked numbers add up (customers x1.2, payment x1.1, promo and tips 10%, patience x1.1, letters x1.15 and repriced, transfer 50%, +2 per serve, -11 per walk-away, variants 45%), Tight Margins took 1 off each reroll price, day 1 opens at 1.2x the customer rate, a real serve pays x5.5 (x2.75 promo, x11 tip). Day 2: Faulty Wiring (process speed x0.9), Hot Potato (a lost customer always moves: a real window loss joins the other line), Food Critics (-20), Price Gouging (letters x1.5), Picky Eaters (a variant walk-away -22). Day 3: Lunch Rush (a burst of customers), Faulty Equipment (x0.8), Food Snobs (a fed customer costs -5), Catering Job (nothing at the window, the day's pay at night), Skeleton Crew (patience x0.7). Day 4: High Stakes (+10 per serve, -30 per walk-away), Nothing Under the Sun (every apron appliance broken during service and working again at night).",
+  "description": "RR v0.2.1-D cards, every card's effect (2 trucks, both Burgers, two dummies; dailyCards 0 so only forced cards are in play). Day 1: devCards puts all 12 easy cards in play (Rush Hour and Easygoing Crowd twice): the stacked numbers add up (customers x1.2, payment x1.1, promo and tips 10%, patience x1.1, letters x1.15 and repriced, transfer 50%, +2 per serve, -11 per walk-away, variants 45%), Tight Margins took 1 off each reroll price, day 1 opens at 1.2x the customer rate, a real serve pays x5.5 (x2.75 promo, x11 tip). Day 2: Faulty Wiring (process speed x0.9), Hot Potato (a lost customer always moves: a real window loss joins the other line), Food Critics (-20), Price Gouging (letters x1.5), Picky Eaters (a variant walk-away -22). Day 3: Lunch Rush (a burst of customers), Faulty Equipment (x0.8), Food Snobs (in play; its effect is checked in rr-v021-cards2, so foodSnobsPercent is 0 here and Catering Job pays nothing at the window), Catering Job (nothing at the window, the day's pay at night), Skeleton Crew (patience x0.7). Day 4: High Stakes (+10 per serve, -30 per walk-away), Nothing Under the Sun (every apron appliance broken during service and working again at night).",
   "mods": [ "RollingRivals" ],
   "keepGoing": true,
   "prefs": {
@@ -9,7 +9,7 @@
       "truckCount": 2, "startingReputation": 200, "maxReputation": 400, "devDishTruck0": -1778969928, "devDishTruck1": -1778969928,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 20, "customerVolumePercent": 115, "dailyCustomerIncreasePercent": 40,
       "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "devTransferChancePercent": -1, "transferChancePercent": 35,
-      "variantOrderPercent": 35, "paymentMultiplier": 5, "finalDay": 6, "dailyCards": 0, "foodSnobsPercent": 100, "lunchRushBurstPerTruck": 3,
+      "variantOrderPercent": 35, "paymentMultiplier": 5, "finalDay": 6, "dailyCards": 0, "foodSnobsPercent": 0, "lunchRushBurstPerTruck": 3,
       "cateringPay": 500, "cateringPenalty": 100, "rerollStartCost": 10,
       "devCards": "RushHour,RushHour,SlowDay,PromoCodes,BigTippers,ShortFuse,EasygoingCrowd,EasygoingCrowd,Inflation,TightMargins,FickleCrowd,WordOfMouth,BadReviews,AdventurousEaters"
     }
@@ -114,13 +114,6 @@
         { "path": "windowRatio0", "op": ">", "value": 0.699 }, { "path": "windowRatio0", "op": "<", "value": 0.701 },
         { "path": "catering", "op": "==", "value": true }, { "path": "lunchRush", "op": "==", "value": true }, { "path": "foodSnobs", "op": "==", "value": true }
       ] },
-    { "name": "N2 truck 1 to 100", "cmd": "call", "type": "RollingRivals.Match.RrDevMenu", "method": "SetReputation", "args": [ 1, 100 ] },
-    { "name": "N2 a fed snob costs -5", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Serve", "args": [ 1 ] },
-    { "name": "N2 snob logged", "cmd": "wait_log", "match": "\\[RR\\] Food snob at truck 1: fed but angry, -5 reputation, now 95", "timeout": 10 },
-    { "name": "N2 truck 1 to 27", "cmd": "call", "type": "RollingRivals.Match.RrDevMenu", "method": "SetReputation", "args": [ 1, 27 ] },
-    { "name": "N2 a snob never takes a truck below 25", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Serve", "args": [ 1 ] },
-    { "name": "N2 snob floor logged", "cmd": "wait_log", "match": "\\[RR\\] Food snob at truck 1: fed but angry, -2 reputation, now 25", "timeout": 10 },
-    { "name": "N2 truck 1 back to 200", "cmd": "call", "type": "RollingRivals.Match.RrDevMenu", "method": "SetReputation", "args": [ 1, 200 ] },
     { "name": "mark day 3", "cmd": "log_mark", "save": "day3" },
     { "name": "start day 3", "cmd": "start_day", "timeout": 30 },
     { "name": "D3 Lunch Rush burst", "cmd": "wait_log", "since": "$day3.mark", "match": "\\[RR\\] Lunch Rush: a burst of ([6-9]|1\\d) customers for 2 trucks", "timeout": 90 },
@@ -128,8 +121,7 @@
     { "name": "D3 player 0 makes truck 0's order", "cmd": "create_item", "player": 0, "order": { "component": "CRrCustomer", "where": { "Truck": 0 }, "with": [ "CRrAtWindow", "CGroupAwaitingOrder" ] } },
     { "name": "D3 player 0 serves it", "cmd": "interact", "player": 0, "component": "CRrHatch", "where": { "Truck": 0 }, "side": [ "$geo.trucks[0].toBack.x", "$geo.trucks[0].toBack.z" ], "button": "grab", "expect": [ { "path": "held", "op": "missing" } ] },
     { "name": "D3 Catering Job: nothing at the window", "cmd": "wait_log", "since": "$day3.mark", "match": "\\[RR\\] Truck 0 earned 0 from a customer \\(price \\d+ x0(, variant)?(, promo code|, big tipper)?, catering job\\)", "timeout": 15 },
-    { "name": "D3 the fed customer was a snob", "cmd": "wait_log", "since": "$day3.mark", "match": "\\[RR\\] Food snob at truck 0: fed but angry, -5 reputation", "timeout": 10 },
-    { "name": "D3 burst counted", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Report", "expect": [ { "path": "bursts", "op": ">=", "value": 1 }, { "path": "snobs", "op": ">=", "value": 3 } ] },
+    { "name": "D3 burst counted", "cmd": "call", "type": "RollingRivals.Cards.RrCardTestHooks", "method": "Report", "expect": [ { "path": "bursts", "op": ">=", "value": 1 }, { "path": "snobs", "op": "==", "value": 0 } ] },
     { "name": "mark night 3", "cmd": "log_mark", "save": "n3" },
     { "name": "end day 3", "cmd": "end_day", "timeout": 120 },
     { "name": "N3 Catering Job pays", "cmd": "wait_log", "since": "$n3.mark", "match": "\\[RR\\] Catering Job pays for day 3: truck 0 \\+\\d+ \\(lost \\d+\\), truck 1 \\+\\d+ \\(lost \\d+\\)", "timeout": 30 },
@@ -165,7 +157,7 @@
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
     { "name": "restore devCards", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devCards", "value": "", "always": true },
     { "name": "restore dailyCards", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "dailyCards", "value": 1, "always": true },
-    { "name": "restore foodSnobsPercent", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "foodSnobsPercent", "value": 20, "always": true },
+    { "name": "restore foodSnobsPercent", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "foodSnobsPercent", "value": 5, "always": true },
     { "name": "restore startingReputation", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "startingReputation", "value": 100, "always": true },
     { "name": "restore maxReputation", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "maxReputation", "value": 100, "always": true },
     { "name": "restore devSetupSeconds", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "devSetupSeconds", "value": -1, "always": true },

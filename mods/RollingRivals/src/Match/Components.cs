@@ -81,6 +81,11 @@ namespace RollingRivals.Match
         public int ReadyMask;
         // Bit i set: truck i is taking part (running contestant) and must be ready for an early countdown.
         public int NeededMask;
+        // v0.2.1 playtest: > 0 while the new card's reveal is up at the start of setup (0 when none): the optional
+        // cardRevealSeconds fallback's game seconds left, or 1 (not counted down) without one. It ends when every player
+        // has readied up. The setup timer (Remaining) only starts once it is 0, and everyone's input is frozen meanwhile
+        // (RrInputFreeze) except for the ready view (RrRevealReady).
+        public float Reveal;
     }
 
     // A truck as game state. One entity per truck, created in HQ by RrMatchStart.Prepare (it crosses into the run with

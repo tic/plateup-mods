@@ -152,14 +152,15 @@ namespace RollingRivals.Hud
             }
             s.Results.Sort((a, b) => a.Place.CompareTo(b.Place));
 
-            // v0.2.1-D: the cards in play; the newest is revealed for the first cardRevealSeconds of the setup it was drawn for.
+            // v0.2.1-D: the cards in play; the newest is revealed while its setup's reveal runs (SRrPhase.Reveal, until every
+            // player readies up, before the setup timer starts).
             List<Cards.CRrCard> cards = Cards.RrCardDraws.InPlay(EntityManager);
             foreach (Cards.CRrCard c in cards)
             {
                 s.Cards.Add(new HudCard { Card = c.Card, Day = c.Day });
             }
             s.CardReveal = cards.Count > 0 && phase.Phase == RrPhase.Setup && cards[cards.Count - 1].Day == phase.Day
-                && match.SetupSeconds - phase.Remaining < RrConfig.CardRevealSeconds;
+                && phase.Reveal > 0f;
 
             using (NativeArray<Entity> players = _players.ToEntityArray(Allocator.Temp))
             {

@@ -149,8 +149,11 @@ namespace RollingRivals.Lot
             // v0.2.1 (playtest): an invisible wall round the whole lot on the painted lot edge (the layout CBounds plus
             // half a tile, where vanilla EnforcePlayerBounds would otherwise snap a player who steps over it to the front
             // door, near the middle of the lot). It closes the front door too: customers pass it (CustomerPassThrough),
-            // players don't. EnforcePlayerBounds stays as the host's fail-safe for a player who really is out of the world.
+            // players don't. The walls alone sometimes let a player sink past the edge (LotEdge.cs, root cause), so
+            // LotEdgeGuard (here) and the host's ClampPlayersToLot keep player centres inside; the front-door snap no
+            // longer fires in a match.
             LotWalls(blockers.transform, lot, layer, colliders);
+            blockers.AddComponent<LotEdgeGuard>().Inner = LotEdge.Inner(lot.Bounds);
             blockers.AddComponent<CustomerPassThrough>().Blockers = colliders;
             // v0.2.1-B: a barrier across each back door, solid in service for everyone but that truck's crew
             // (Match/Ownership.cs, DoorBarriers).
@@ -242,6 +245,23 @@ namespace RollingRivals.Lot
                         foreach (Renderer r in part.GetComponentsInChildren<Renderer>(true))
                         {
                             r.enabled = false;
+                        }
+                        // The leaf is a physical swinging door (Rigidbody + HingeJoint + BoxCollider) with vanilla's
+                        // PhaseWhenStuck, which turns its collider back on after we turn it off: the hidden leaf then
+                        // slowed or stopped the truck's own crew (rivals are pushed away by DoorBarriers before reaching
+                        // it). So the script goes too, and the body stops detecting collisions whatever the collider says.
+                        foreach (MonoBehaviour b in part.GetComponentsInChildren<MonoBehaviour>(true))
+                        {
+                            if (b.GetType().Name == "PhaseWhenStuck")
+                            {
+                                b.enabled = false;
+                                Object.Destroy(b);
+                            }
+                        }
+                        foreach (Rigidbody body in part.GetComponentsInChildren<Rigidbody>(true))
+                        {
+                            body.isKinematic = true;
+                            body.detectCollisions = false;
                         }
                         foreach (Collider c in part.GetComponentsInChildren<Collider>(true))
                         {
@@ -388,9 +408,10 @@ namespace RollingRivals.Lot
             colliders.Add(Blocker(parent, layer, new Vector3(x2, 0f, (z1 + z2) / 2f), new Vector3(BlockerThickness, BlockerHeight, z2 - z1)));
         }
 
-        private const float LotWallThickness = 1f;
+        private const float LotWallThickness = 4f;
 
-        // Four walls whose inner faces lie on the lot edge (lot.Bounds +- 0.5), thick enough that no step tunnels through.
+        // Four walls whose inner faces lie on the lot edge (lot.Bounds +- 0.5), 4 units thick so no single physics step
+        // tunnels through (LotEdgeGuard undoes any sinking in).
         private static void LotWalls(Transform parent, RrLot lot, int layer, List<Collider> colliders)
         {
             float x1 = lot.Bounds.MinX - 0.5f;

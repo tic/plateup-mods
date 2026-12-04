@@ -44,6 +44,21 @@ namespace RollingRivals.Cards
         NothingUnderTheSun = 24,
         // Fixed: added when sudden death starts, never drawn.
         SuddenDeath = 25,
+
+        // ---- Cards set 2 (ids 30..34; 26..29 left for cards added alongside) ----
+        // Medium
+        DoubleDipper = 30,
+        BadNeighbors = 31,
+        // Hard
+        StickySituation = 32,
+        ReputationMatters = 33,
+        RoughStart = 34,
+        // ---- end cards set 2
+        // ---- 5 Finger Discount / I'll Eat Anything (Cards/FiveFingerDiscount.cs, Cards/EatAnything.cs). Ids 26..29 are
+        // reserved for this block (other new cards use 30+); Def looks ids up by value.
+        FiveFingerDiscount = 26,
+        IllEatAnything = 27,
+        // ---- end 5 Finger Discount / I'll Eat Anything
     }
 
     public enum RrCardDifficulty
@@ -99,18 +114,41 @@ namespace RollingRivals.Cards
             D(RrCard.LunchRush, "Lunch Rush", RrCardDifficulty.Medium, "customers", "customers arrive in bursts"),
             D(RrCard.PickyEaters, "Picky Eaters", RrCardDifficulty.Medium, "variants", "a variant order that walks away costs 2 more reputation"),
             D(RrCard.FaultyEquipment, "Faulty Equipment", RrCardDifficulty.Hard, "speed", "appliances run at 0.8x speed"),
-            D(RrCard.FoodSnobs, "Food Snobs", RrCardDifficulty.Hard, "reputation", "some fed customers still leave angry: -5 reputation (not below 25)"),
+            D(RrCard.FoodSnobs, "Food Snobs", RrCardDifficulty.Hard, "reputation",
+                "customers have a 5% chance to leave without eating or paying after being served. They incur no reputation penalty and can move on to other trucks."),
             D(RrCard.CateringJob, "Catering Job", RrCardDifficulty.Hard, "economy", "no payment at the window; 500 coins at the end of the day, -100 per lost customer"),
             D(RrCard.SkeletonCrew, "Skeleton Crew", RrCardDifficulty.Hard, "patience", "patience -30%"),
             D(RrCard.HighStakes, "High Stakes", RrCardDifficulty.Extreme, "reputation", "reputation loss x3, reputation gain x10"),
             D(RrCard.NothingUnderTheSun, "Nothing Under the Sun", RrCardDifficulty.Extreme, "speed", "appliances outside the truck don't work during service"),
-            D(RrCard.SuddenDeath, "Sudden Death", RrCardDifficulty.Fixed, null,
-                "the final day ended in a tie. Reputation is frozen and hidden, the clock stops and customers keep coming faster"
-                + " while patience shrinks; the first truck to lose a customer is out, and its customers go to the trucks still in."
-                + " Every card drawn so far stays in play."),
+            D(RrCard.SuddenDeath, "Sudden Death", RrCardDifficulty.Fixed, null, "Endless. Losing reputation eliminates you instantly."),
+
+            // ---- Cards set 2 ----
+            D(RrCard.DoubleDipper, "Double Dipper", RrCardDifficulty.Medium, "customers",
+                "customers have a 25% chance to move to another truck after being served. Each customer can only trigger this effect once."),
+            D(RrCard.BadNeighbors, "Bad Neighbors", RrCardDifficulty.Medium, "reputation",
+                "when a truck loses rep, all other trucks lose 2 rep. (This effect does not trigger itself.)"),
+            D(RrCard.StickySituation, "Sticky Situation", RrCardDifficulty.Hard, "mess", "start the day with a medium mess on every free tile."),
+            D(RrCard.ReputationMatters, "Reputation Matters", RrCardDifficulty.Hard, "customers",
+                "trucks with lower reputation get fewer customers. (100% customers at 100% reputation, 50% customers at 0% reputation."
+                + " Stacks multiplicatively with other reputation modifiers.)"),
+            D(RrCard.RoughStart, "Rough Start", RrCardDifficulty.Hard, "reputation",
+                "trucks start each day with reduced reputation. (-10*D where D is the current day number. No effect in sudden death.)"),
+            // ---- end cards set 2
+
+            // ---- 5 Finger Discount / I'll Eat Anything
+            D(RrCard.FiveFingerDiscount, "5 Finger Discount", RrCardDifficulty.Medium, "thief",
+                "now and then a thief runs to a window and steals the food left in it"),
+            D(RrCard.IllEatAnything, "I'll Eat Anything", RrCardDifficulty.Medium, "orders",
+                "customers take any dish in the window; a dish they didn't order pays 20%"),
+            // ---- end 5 Finger Discount / I'll Eat Anything
         };
 
-        public static RrCardDef Def(RrCard card) => card > RrCard.None && (int)card <= All.Length ? All[(int)card - 1] : null;
+        // By id, not by place in All: ids need not be contiguous (cards set 2 starts at 30).
+        private static readonly Dictionary<RrCard, RrCardDef> ById = All.ToDictionary(d => d.Card);
+
+        public static readonly int MaxId = All.Max(d => (int)d.Card);
+
+        public static RrCardDef Def(RrCard card) => ById.TryGetValue(card, out RrCardDef def) ? def : null;
 
         public static string Name(RrCard card) => Def(card)?.Name ?? card.ToString();
 
@@ -254,7 +292,7 @@ namespace RollingRivals.Cards
     // reputation steps). Medium and harder cards are at most one each and multiply on top.
     public static class RrCardEffects
     {
-        private static readonly int[] Counts = new int[RrCards.All.Length + 1];
+        private static readonly int[] Counts = new int[RrCards.MaxId + 1];
 
         public static int Total { get; private set; }
 
@@ -347,10 +385,39 @@ namespace RollingRivals.Cards
 
         public static bool FoodSnobs => Has(RrCard.FoodSnobs);
 
+        // ---- Cards set 2 ----
+        public static bool DoubleDipper => Has(RrCard.DoubleDipper);
+
+        public static bool BadNeighbors => Has(RrCard.BadNeighbors);
+
+        public static bool StickySituation => Has(RrCard.StickySituation);
+
+        public static bool ReputationMatters => Has(RrCard.ReputationMatters);
+
+        public static bool RoughStart => Has(RrCard.RoughStart);
+
+        // Reputation Matters: the share of a truck's customers it keeps, from reputationMattersFloorPercent (50%) at 0
+        // reputation up to 100% at maxReputation; 1 without the card.
+        public static float CustomerShare(int reputation) =>
+            !ReputationMatters ? 1f
+                : Mathf.Lerp(RrConfig.ReputationMattersFloor, 1f, Mathf.Clamp01((float)reputation / Mathf.Max(1, RrConfig.MaxReputation)));
+
+        // Rough Start: what a truck loses at the start of day `day` (roughStartPerDay x day).
+        public static int RoughStartLoss(int day) => RoughStart ? RrConfig.RoughStartPerDay * Mathf.Max(0, day) : 0;
+        // ---- end cards set 2
+        // 5 Finger Discount: thieves during service (ThiefSpawner). I'll Eat Anything: window customers take any finished
+        // dish (EatAnything), a wrong one paying RrConfig.EatAnythingPayment.
+        public static bool Thieves => Has(RrCard.FiveFingerDiscount);
+
+        public static bool EatAnything => Has(RrCard.IllEatAnything);
+
         public static string Describe() =>
             $"customers x{CustomerFactor:0.##}, payment x{PaymentFactor:0.##}, promo {PromoChance:0.##}, tips {TipChance:0.##}, patience x{PatienceFactor:0.##},"
             + $" letters x{LetterPriceFactor:0.##}, transfer {TransferChance(RrConfig.TransferChance):0.##}, serve +{ServeBonus} x{GainMultiplier},"
             + $" loss +{LossBonus} x{LossMultiplier} (+{VariantLossExtra} variant), variants {VariantChance(RrConfig.VariantOrderChance):0.##},"
-            + $" speed x{SpeedFactor:0.##}{(ApronOff ? ", apron off" : "")}{(LunchRush ? ", lunch rush" : "")}{(Catering ? ", catering" : "")}{(FoodSnobs ? ", food snobs" : "")}";
+            + $" speed x{SpeedFactor:0.##}{(ApronOff ? ", apron off" : "")}{(LunchRush ? ", lunch rush" : "")}{(Catering ? ", catering" : "")}{(FoodSnobs ? ", food snobs" : "")}"
+            + $"{(DoubleDipper ? ", double dipper" : "")}{(BadNeighbors ? ", bad neighbors" : "")}{(StickySituation ? ", sticky situation" : "")}"
+            + $"{(ReputationMatters ? ", reputation matters" : "")}{(RoughStart ? ", rough start" : "")}"
+            + $"{(Thieves ? ", thieves" : "")}{(EatAnything ? ", eat anything" : "")}";
     }
 }

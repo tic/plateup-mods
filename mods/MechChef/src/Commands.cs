@@ -84,6 +84,7 @@ namespace MechChef
             _handlers["ready_up"] = ReadyUp;
             _handlers["save_slots"] = SaveSlots;
             _handlers["quit"] = Quit;
+            _handlers["overlay"] = Overlay.Command;
             RegisterApplianceCommands();
         }
 
@@ -585,10 +586,49 @@ namespace MechChef
             sp.WalkTarget = target;
             float bestDistance = Vector3.Distance(Flat(start), Flat(target));
             float lastProgress = Time.realtimeSinceStartup;
+            // Per-frame samples (time, flat position) for the pace figures: seconds, path, avgSpeed and slowSpeed (the
+            // slowest 0.3 s stretch after the first 0.3 s, which is acceleration), so a test can catch a slowdown that
+            // still arrives.
+            var times = new List<float> { Time.realtimeSinceStartup };
+            var points = new List<Vector3> { Flat(start) };
             Result Answer(bool reached, Vector3 end)
             {
                 sp.WalkTarget = null;
                 JObject o = PlayerState(sp);
+                float seconds = times[times.Count - 1] - times[0];
+                float path = 0f;
+                for (int i = 1; i < points.Count; i++)
+                {
+                    path += Vector3.Distance(points[i - 1], points[i]);
+                }
+                float slow = -1f;
+                for (int i = 0, j = 0; i < times.Count; i++)
+                {
+                    if (times[i] - times[0] < 0.3f)
+                    {
+                        continue;
+                    }
+                    j = Math.Max(j, i);
+                    while (j < times.Count && times[j] - times[i] < 0.3f)
+                    {
+                        j++;
+                    }
+                    if (j >= times.Count)
+                    {
+                        break;
+                    }
+                    float v = Vector3.Distance(points[i], points[j]) / (times[j] - times[i]);
+                    slow = slow < 0f || v < slow ? v : slow;
+                }
+                // A walk too short for a full stretch after acceleration: the whole walk's pace.
+                if (slow < 0f && seconds > 0f)
+                {
+                    slow = path / seconds;
+                }
+                o["seconds"] = Math.Round(seconds, 3);
+                o["path"] = Math.Round(path, 3);
+                o["avgSpeed"] = seconds > 0f ? Math.Round(path / seconds, 3) : 0.0;
+                o["slowSpeed"] = Math.Round(slow, 3);
                 o["reached"] = reached;
                 o["start"] = Values.Vec(start);
                 o["target"] = Values.Vec(target);
@@ -602,6 +642,8 @@ namespace MechChef
                 {
                     return Result.Fail("player lost its entity");
                 }
+                times.Add(Time.realtimeSinceStartup);
+                points.Add(Flat(pos));
                 float d = Vector3.Distance(Flat(pos), Flat(target));
                 if (d <= tolerance)
                 {
@@ -690,7 +732,8 @@ namespace MechChef
             {
                 return Result.Fail("method must be screen, camera or both");
             }
-            CaptureJob job = Capture.Start(name, method);
+            // The progress overlay stays out of screenshots unless the step asks for it.
+            CaptureJob job = Capture.Start(name, method, a.Value<bool?>("overlay") ?? false);
             float fallbackAt = Time.realtimeSinceStartup + (a.Value<float?>("endOfFrameWait") ?? 5f);
             return Result.Wait(() =>
             {
@@ -703,6 +746,7 @@ namespace MechChef
                     return Result.Pending;
                 }
                 // End of frame never came. Report that, and try rendering the cameras directly.
+                Overlay.Suppressed = false;
                 JObject r = new JObject { ["endOfFrame"] = false, ["direct"] = Capture.CameraNow(name) };
                 return Result.Success(r);
             });

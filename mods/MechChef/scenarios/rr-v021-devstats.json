@@ -1,0 +1,393 @@
+{
+  "name": "rr-v021-devstats",
+  "description": "Dev stats panel (2 trucks, Salad; devStatsPanel 1; devCards Rush Hour, Faulty Wiring, Short Fuse). On day 1 the provider registry (RrDevStats.Report) is compared with the gameplay getters through RrCardTestHooks.Report: arrival rate, process speed 0.9, card patience factor 0.9, payment, transfer, loss penalty, truck 0's window and line seconds; no row's modifiers disagree with its effective value. Screenshots of the panel and with the truck sections collapsed. A second Rush Hour added live shows up; hiding the panel draws nothing.",
+  "mods": [
+    "RollingRivals"
+  ],
+  "keepGoing": true,
+  "prefs": {
+    "tic.rollingrivals": {
+      "match": true
+    },
+    "tic.rollingrivals.config": {
+      "truckCount": 2,
+      "startingReputation": 50,
+      "maxReputation": 100,
+      "finalDay": 2,
+      "devSetupSeconds": 600,
+      "dayBannerSeconds": 1,
+      "devDishTruck0": 0,
+      "devDishTruck1": 0,
+      "dailyCards": 0,
+      "devCards": "RushHour,FaultyWiring,ShortFuse",
+      "cardRevealSeconds": 1,
+      "devStatsPanel": 1
+    }
+  },
+  "steps": [
+    {
+      "name": "new game",
+      "cmd": "new_game",
+      "timeout": 30
+    },
+    {
+      "name": "HQ loaded",
+      "cmd": "wait_scene",
+      "scene": "Franchise",
+      "timeout": 90
+    },
+    {
+      "name": "player 0 joins (local)",
+      "cmd": "add_player",
+      "kind": "local",
+      "playerId": 0,
+      "timeout": 20
+    },
+    {
+      "name": "player 1 joins (dummy)",
+      "cmd": "add_player",
+      "kind": "dummy",
+      "playerId": 1,
+      "timeout": 20
+    },
+    {
+      "name": "start seeded run (RR dev match)",
+      "cmd": "start_run",
+      "seed": "rrdevst",
+      "dish": "Salad",
+      "timeout": 120
+    },
+    {
+      "name": "match started",
+      "cmd": "wait_log",
+      "match": "\\[RR\\] Match started with 2 trucks",
+      "timeout": 30,
+      "fatal": true
+    },
+    {
+      "name": "both players crewed",
+      "cmd": "wait_entities",
+      "all": [
+        "CPlayer",
+        "CRrCrew"
+      ],
+      "min": 2,
+      "timeout": 30
+    },
+    {
+      "name": "let the scene fade in",
+      "cmd": "wait_seconds",
+      "seconds": 3,
+      "timeout": 10
+    },
+    {
+      "name": "skip setup",
+      "cmd": "start_day",
+      "timeout": 10
+    },
+    {
+      "name": "day 1 opens",
+      "cmd": "wait_log",
+      "match": "\\[RR\\] Day 1 opens",
+      "timeout": 40,
+      "fatal": true
+    },
+    {
+      "name": "let the panel refresh",
+      "cmd": "wait_seconds",
+      "seconds": 2,
+      "timeout": 5
+    },
+    {
+      "name": "gameplay values (card hooks)",
+      "cmd": "call",
+      "type": "RollingRivals.Cards.RrCardTestHooks",
+      "method": "Report",
+      "save": "cards",
+      "expect": [
+        {
+          "path": "speedFactor",
+          "op": "==",
+          "value": 0.9
+        },
+        {
+          "path": "names",
+          "op": "matches",
+          "value": "Rush Hour"
+        },
+        {
+          "path": "names",
+          "op": "matches",
+          "value": "Short Fuse"
+        }
+      ]
+    },
+    {
+      "name": "registry matches gameplay",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "Report",
+      "save": "stats",
+      "expect": [
+        {
+          "path": "shown",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "mismatches",
+          "op": "==",
+          "value": ""
+        },
+        {
+          "path": "global.Cards.inPlay.text",
+          "op": "matches",
+          "value": "Rush Hour"
+        },
+        {
+          "path": "global.Cards.inPlay.text",
+          "op": "matches",
+          "value": "Faulty Wiring"
+        },
+        {
+          "path": "global.Cards.inPlay.text",
+          "op": "matches",
+          "value": "Short Fuse"
+        },
+        {
+          "path": "global.Appliances.processSpeed.effective",
+          "op": "==",
+          "value": "$cards.speedFactor"
+        },
+        {
+          "path": "global.Appliances.processSpeed.effective",
+          "op": "==",
+          "value": 0.9
+        },
+        {
+          "path": "global.Appliances.processSpeed.mods",
+          "op": "matches",
+          "value": "Faulty Wiring"
+        },
+        {
+          "path": "global.Customers.arrivalsMin.effective",
+          "op": "==",
+          "value": "$cards.arrivalsPerMinDay1"
+        },
+        {
+          "path": "global.Customers.arrivalsMin.mods",
+          "op": "matches",
+          "value": "x1\\.15 Rush Hour"
+        },
+        {
+          "path": "global.Patience.cardPatienceFactor.effective",
+          "op": "==",
+          "value": "$cards.patienceFactor"
+        },
+        {
+          "path": "global.Patience.cardPatienceFactor.effective",
+          "op": "==",
+          "value": 0.9
+        },
+        {
+          "path": "global.Payment.cardPaymentFactor.effective",
+          "op": "==",
+          "value": "$cards.paymentFactor"
+        },
+        {
+          "path": "global.Customers.transferChance.effective",
+          "op": "==",
+          "value": "$cards.transferChance"
+        },
+        {
+          "path": "global.Reputation.lossPenalty.effective",
+          "op": ">=",
+          "value": "$cards.lossPenalty"
+        },
+        {
+          "path": "global.Reputation.lossPenalty.effective",
+          "op": "<=",
+          "value": "$cards.lossPenalty"
+        },
+        {
+          "path": "trucks[0].windowPatience.effective",
+          "op": "==",
+          "value": "$cards.windowSeconds0"
+        },
+        {
+          "path": "trucks[0].linePatience.effective",
+          "op": "==",
+          "value": "$cards.lineSeconds0"
+        },
+        {
+          "path": "trucks[0].windowPatience.mods",
+          "op": "matches",
+          "value": "Short Fuse"
+        },
+        {
+          "path": "trucks[1].paymentFactor.effective",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "path": "trucks[0].expectedCustomers.effective",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "path": "trucks[1].variants.text",
+          "op": "exists"
+        },
+        {
+          "path": "drawnRows",
+          "op": ">",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "name": "screenshot panel (all sections)",
+      "cmd": "screenshot",
+      "file": "v021-devstats",
+      "timeout": 20
+    },
+    {
+      "name": "collapse truck 0",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "SetCollapsed",
+      "args": [
+        "Truck 0",
+        true
+      ]
+    },
+    {
+      "name": "collapse truck 1",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "SetCollapsed",
+      "args": [
+        "Truck 1",
+        true
+      ]
+    },
+    {
+      "name": "redraw",
+      "cmd": "wait_seconds",
+      "seconds": 1,
+      "timeout": 5
+    },
+    {
+      "name": "collapsed draws fewer rows",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "Report",
+      "expect": [
+        {
+          "path": "drawnRows",
+          "op": "<",
+          "value": "$stats.drawnRows"
+        }
+      ]
+    },
+    {
+      "name": "screenshot panel (trucks collapsed)",
+      "cmd": "screenshot",
+      "file": "v021-devstats-collapsed",
+      "timeout": 20
+    },
+    {
+      "name": "expand truck 0",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "SetCollapsed",
+      "args": [
+        "Truck 0",
+        false
+      ]
+    },
+    {
+      "name": "expand truck 1",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "SetCollapsed",
+      "args": [
+        "Truck 1",
+        false
+      ]
+    },
+    {
+      "name": "add Rush Hour live",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevActions",
+      "method": "AddCard",
+      "args": [
+        "RushHour"
+      ]
+    },
+    {
+      "name": "refresh",
+      "cmd": "wait_seconds",
+      "seconds": 1,
+      "timeout": 5
+    },
+    {
+      "name": "second Rush Hour shown",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "Report",
+      "expect": [
+        {
+          "path": "global.Customers.arrivalsMin.mods",
+          "op": "matches",
+          "value": "Rush Hour x2"
+        },
+        {
+          "path": "global.Customers.arrivalsMin.effective",
+          "op": ">",
+          "value": "$stats.global.Customers.arrivalsMin.effective"
+        },
+        {
+          "path": "mismatches",
+          "op": "==",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "hide panel",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "SetShown",
+      "args": [
+        false
+      ],
+      "expect": [
+        {
+          "path": "",
+          "op": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "name": "redraw hidden",
+      "cmd": "wait_seconds",
+      "seconds": 1,
+      "timeout": 5
+    },
+    {
+      "name": "hidden draws nothing",
+      "cmd": "call",
+      "type": "RollingRivals.Match.RrDevStats",
+      "method": "Report",
+      "expect": [
+        {
+          "path": "drawnRows",
+          "op": "==",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

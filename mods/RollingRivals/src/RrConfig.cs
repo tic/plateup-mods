@@ -203,8 +203,6 @@ namespace RollingRivals
         private static readonly IntSetting _cardEasyChanceCeilingPercent = I("cardEasyChanceCeilingPercent");
         private static readonly IntSetting _cardEasyFlatCeiling = I("cardEasyFlatCeiling");
         private static readonly IntSetting _foodSnobsPercent = I("foodSnobsPercent");
-        private static readonly IntSetting _foodSnobsPenalty = I("foodSnobsPenalty");
-        private static readonly IntSetting _foodSnobsFloor = I("foodSnobsFloor");
         private static readonly IntSetting _cateringPay = I("cateringPay");
         private static readonly IntSetting _cateringPenalty = I("cateringPenalty");
         private static readonly IntSetting _lunchRushBurstPerTruck = I("lunchRushBurstPerTruck");
@@ -217,13 +215,24 @@ namespace RollingRivals
         public static float CardEasyChanceCeiling => _cardEasyChanceCeilingPercent.Value / 100f;
         public static int CardEasyFlatCeiling => _cardEasyFlatCeiling.Value;
         public static float FoodSnobsChance => _foodSnobsPercent.Value / 100f;
-        public static int FoodSnobsPenalty => _foodSnobsPenalty.Value;
-        public static int FoodSnobsFloor => _foodSnobsFloor.Value;
         public static int CateringPay => _cateringPay.Value;
         public static int CateringPenalty => _cateringPenalty.Value;
         public static int LunchRushBurstPerTruck => _lunchRushBurstPerTruck.Value;
         public static int CardRevealSeconds => _cardRevealSeconds.Value;
         public static string DevCards => _devCards.Value;
+
+        // ---- cards set 2 (Cards/CustomerCards.cs, Cards/DayStartCards.cs): Double Dipper, Bad Neighbors, Reputation
+        // Matters, Rough Start.
+        private static readonly IntSetting _doubleDipperPercent = I("doubleDipperPercent");
+        private static readonly IntSetting _badNeighborsLoss = I("badNeighborsLoss");
+        private static readonly IntSetting _reputationMattersFloorPercent = I("reputationMattersFloorPercent");
+        private static readonly IntSetting _roughStartPerDay = I("roughStartPerDay");
+
+        public static float DoubleDipperChance => _doubleDipperPercent.Value / 100f;
+        public static int BadNeighborsLoss => _badNeighborsLoss.Value;
+        public static float ReputationMattersFloor => _reputationMattersFloorPercent.Value / 100f;
+        public static int RoughStartPerDay => _roughStartPerDay.Value;
+        // ---- end cards set 2
 
         // Playtest 2026-12-01 (3): no letters in the first setup; tests that need them there turn this on.
         private static readonly IntSetting _devFirstSetupLetters = I("devFirstSetupLetters");
@@ -246,6 +255,10 @@ namespace RollingRivals
         // ---- v0.2.1 dev menu (Match/RrDevActions.cs): the dev menu's card picker writes devCards for the next match.
         public static void SetDevCards(string value) => _devCards.Set(value);
         // ---- end v0.2.1 dev menu
+        // ---- v0.2.1 dev stats panel (Match/RrDevStats.cs): shown on the host in a match when 1 (the dev menu overrides it).
+        private static readonly IntSetting _devStatsPanel = I("devStatsPanel");
+        public static bool DevStatsPanel => _devStatsPanel.Value != 0;
+        // ---- end v0.2.1 dev stats panel
         // ---- v0.2.1 persuasion (Lines/Persuasion.cs). A player holding a to-go main within PersuasionRange tiles of a
         // rival's line customer may win it over: per customer per second, PersuasionChanceFull at full line patience up to
         // PersuasionChanceEmpty at none. DevPersuasionChance (tests; < 0 off) replaces the chance.
@@ -261,6 +274,22 @@ namespace RollingRivals
         public static float PersuasionChanceEmpty => _persuasionChanceEmptyPermille.Value / 1000f;
         public static float DevPersuasionChance => _devPersuasionChancePercent.Value < 0 ? -1f : _devPersuasionChancePercent.Value / 100f;
         // ---- end v0.2.1 persuasion
+
+        // ---- v0.2.1 cards: 5 Finger Discount and I'll Eat Anything (Cards/FiveFingerDiscount.cs, Cards/EatAnything.cs).
+        private static readonly IntSetting _fiveFingerChancePercent = I("fiveFingerChancePercent");
+        private static readonly IntSetting _fiveFingerIntervalSeconds = I("fiveFingerIntervalSeconds");
+        private static readonly IntSetting _thiefSpeedPercent = I("thiefSpeedPercent");
+        private static readonly IntSetting _thiefArriveTimeoutSeconds = I("thiefArriveTimeoutSeconds");
+        private static readonly IntSetting _devThiefChancePercent = I("devThiefChancePercent");
+        private static readonly IntSetting _eatAnythingPaymentPercent = I("eatAnythingPaymentPercent");
+
+        // The chance a thief comes at each roll: devThiefChancePercent (tests) when 0 or more, else fiveFingerChancePercent.
+        public static float ThiefChance => (_devThiefChancePercent.Value >= 0 ? _devThiefChancePercent.Value : _fiveFingerChancePercent.Value) / 100f;
+        public static float ThiefRollSeconds => _fiveFingerIntervalSeconds.Value;
+        public static float ThiefSpeed => _thiefSpeedPercent.Value / 100f;
+        public static float ThiefArriveTimeoutSeconds => _thiefArriveTimeoutSeconds.Value;
+        public static float EatAnythingPayment => _eatAnythingPaymentPercent.Value / 100f;
+        // ---- end 5 Finger Discount / I'll Eat Anything
 
         private static IntSetting I(string key) => All.Int("config." + key);
     }

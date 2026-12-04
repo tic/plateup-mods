@@ -56,7 +56,7 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 
 ## A new card every day
 
-From day 2, every setup starts with a **card** drawn for all trucks alike, and every card stays in play until the match ends. Early cards are mild and can come up again to stack (Rush Hour, Big Tippers, Short Fuse, Inflation...); later ones only make things harder (Faulty Wiring, Food Critics, Lunch Rush...), and the final day brings a hard or extreme one, such as Catering Job, Skeleton Crew or Nothing Under the Sun. Each new card is shown like a vanilla card as setup begins, and every card in play is in the pause menu's card list.
+From day 2, every setup starts with a **card** drawn for all trucks alike, and every card stays in play until the match ends. Early cards are mild and can come up again to stack (Rush Hour, Big Tippers, Short Fuse, Inflation...); later ones only make things harder (Faulty Wiring, Food Critics, Lunch Rush...), and the final day brings a hard or extreme one, such as Catering Job, Skeleton Crew or Nothing Under the Sun. Each new card is shown like a vanilla card as setup begins and stays on screen until everyone presses ready (that ready only dismisses the card; ready up again to start the day), and every card in play is in the pause menu's card list.
 
 ## Last truck standing, or sudden death
 

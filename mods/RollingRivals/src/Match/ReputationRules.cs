@@ -14,11 +14,6 @@ namespace RollingRivals.Match
             Mathf.Min(RrConfig.MaxReputation, reputation + RrHandicap.Scale(
                 (RrConfig.ReputationPerServe + Cards.RrCardEffects.ServeBonus) * Cards.RrCardEffects.GainMultiplier, rewardFactor));
 
-        // v0.2.1-D Food Snobs: a fed customer still leaves angry and costs FoodSnobsPenalty (5), but never takes the truck
-        // below FoodSnobsFloor (25); a truck already at or below it loses nothing.
-        public static int AfterSnob(int reputation) =>
-            reputation <= RrConfig.FoodSnobsFloor ? reputation : Mathf.Max(RrConfig.FoodSnobsFloor, reputation - RrConfig.FoodSnobsPenalty);
-
         // Losing a customer costs CustomerLostPenalty (10), or TransferredCustomerLostPenalty (5) if it had transferred in
         // from another truck's line. v0.2.1-D cards: Bad Reviews adds to it, Food Critics (x2) and High Stakes (x3) multiply
         // it, and Picky Eaters adds 2 more when the customer had ordered a variant.

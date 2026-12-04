@@ -29,7 +29,7 @@ namespace RollingRivals.Hud
         public List<HudTruckDay> Banner = new List<HudTruckDay>();
         public List<HudTruckResult> Results = new List<HudTruckResult>();
         // v0.2.1-D: the cards in play, in draw order (card id, day drawn), and whether the newest is being revealed now
-        // (the first cardRevealSeconds of its setup).
+        // (the start of its setup, until every player readies up).
         public List<HudCard> Cards = new List<HudCard>();
         public bool CardReveal;
 
@@ -328,7 +328,9 @@ namespace RollingRivals.Hud
             switch (s.Phase)
             {
                 case 'W': t.Info = "Waiting for players"; break;
-                case 'S': t.Info = $"Setup {s.Seconds / 60}:{s.Seconds % 60:00}   ·   press ready to start"; break;
+                // During the card reveal vanilla's own ready view (prompt and ticks) is the only cue, as in vanilla: no RR line.
+                case 'S': t.Info = s.CardReveal ? ""
+                    : $"Setup {s.Seconds / 60}:{s.Seconds % 60:00}   ·   press ready to start"; break;
                 case 'C': t.Info = "Get ready"; break;
                 case 'R': t.Info = "Match over"; break;
             }

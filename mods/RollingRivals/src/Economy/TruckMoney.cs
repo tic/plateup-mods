@@ -19,6 +19,14 @@ namespace RollingRivals.Economy
     // through milestone E's HUD (CRrMoney -> HudWire's M record -> MoneyDisplayView).
     public static class TruckMoney
     {
+        // What a truck's customer payment is multiplied by before the promo/tip roll: the uneven-teams reward factor x
+        // RrConfig.PaymentMultiplier (v0.2: 5, the match is short and automation must be affordable) x
+        // VariantPaymentMultiplier for a variant order (v0.2.1-C) x the cards' payment factor (v0.2.1-D: Slow Day,
+        // Inflation, Tight Margins). Also read by the dev stats panel (Match/RrDevStats.cs).
+        public static float PaymentFactor(EntityManager em, int truck, bool variant) =>
+            RrHandicap.RewardFactor(em, truck) * RrConfig.PaymentMultiplier * (variant ? RrConfig.VariantPaymentMultiplier : 1f)
+            * Cards.RrCardEffects.PaymentFactor;
+
         public static int Get(EntityManager em, int truck)
         {
             Entity e = RrTrucks.Find(em, truck);
@@ -196,21 +204,27 @@ namespace RollingRivals.Economy
                         Debug.LogWarning($"[RR] A payment of {popup.Change} at ({at.x:0.0},{at.z:0.0}) is at no truck; not booked");
                         continue;
                     }
+                    // Cards set 2, Food Snobs: the customer leaves without paying; nothing booked, no coin popup.
+                    if (Cards.RrCustomerCards.RollSnob(EntityManager, truck))
+                    {
+                        shared -= popup.Change;
+                        EntityManager.DestroyEntity(p);
+                        Debug.Log($"[RR] Truck {truck} earned 0 from a food snob (price {popup.Change} not paid); frame {UnityEngine.Time.frameCount}");
+                        continue;
+                    }
                     // v0.2: payments are multiplied (RrConfig.PaymentMultiplier, 5): the match is short and automation must
                     // be affordable.
-                    float factor = RrHandicap.RewardFactor(EntityManager, truck) * RrConfig.PaymentMultiplier;
-                    // v0.2.1-C: a variant order pays RrConfig.VariantPaymentMultiplier (x1.5) times the base payment. The
-                    // group being paid is still seated at the truck's window this frame (it starts leaving next frame).
+                    // v0.2.1-C: a variant order pays more (PaymentFactor). The group being paid is still seated at the
+                    // truck's window this frame (it starts leaving next frame).
                     bool variant = Recipes.TruckVariants.WindowCustomerOrderedVariant(EntityManager, truck);
                     if (variant)
                     {
-                        factor *= RrConfig.VariantPaymentMultiplier;
                         Recipes.TruckVariants.VariantPaid[truck]++;
                     }
-                    // v0.2.1-D cards: the dish payment factor (Slow Day, Inflation, Tight Margins), then one roll for a
-                    // promo code (half) or a big tipper (double). Catering Job: nothing at the window (paid at night).
+                    float factor = TruckMoney.PaymentFactor(EntityManager, truck, variant);
+                    // v0.2.1-D cards: one roll for a promo code (half) or a big tipper (double). Catering Job: nothing at
+                    // the window (paid at night).
                     string card = "";
-                    factor *= Cards.RrCardEffects.PaymentFactor;
                     double roll = Cards.RrCardDraws.Roll();
                     if (roll < Cards.RrCardEffects.PromoChance)
                     {
@@ -223,6 +237,13 @@ namespace RollingRivals.Economy
                         factor *= 2f;
                         card = ", big tipper";
                         Cards.RrCardStats.Tips++;
+                    }
+                    // I'll Eat Anything: a dish the customer didn't order pays EatAnythingPayment (20%).
+                    if (Cards.RrCardEffects.EatAnything && Cards.EatAnything.WrongDishPaid(EntityManager, truck))
+                    {
+                        factor *= RrConfig.EatAnythingPayment;
+                        card += ", wrong dish";
+                        Cards.EatAnythingStats.WrongPaid++;
                     }
                     if (Cards.RrCardEffects.Catering)
                     {

@@ -35,7 +35,10 @@ param(
     # "Concurrent runs".
     [int]$WaitMinutes = 30,
     # Fail at once (exit code 3) instead of queueing behind another run.
-    [switch]$NoWait
+    [switch]$NoWait,
+    # Don't draw the in-game progress overlay (scenario, step, PASS/FAIL tally). Screenshots never include it unless
+    # the step has "overlay": true (or the scenario "screenshotOverlay": true).
+    [switch]$NoOverlay
 )
 
 $ErrorActionPreference = 'Stop'
@@ -141,7 +144,7 @@ try {
         }
         $kg = $KeepGoing -or ($sc.Data.PSObject.Properties['keepGoing'] -and [bool]$sc.Data.keepGoing)
         if ($kg) { Write-Note $dir 'Keep-going mode: failed steps do not stop the scenario' }
-        $steps = Invoke-Scenario $conn $sc.Data $sub -KeepGoing:$kg -Deadline $deadline
+        $steps = Invoke-Scenario $conn $sc.Data $sub -KeepGoing:$kg -Deadline $deadline -Index ([array]::IndexOf($scenarios, $sc) + 1) -Count $scenarios.Count -NoOverlay:$NoOverlay
         $allow = if ($sc.Data.PSObject.Properties['allowLog']) { [string[]]$sc.Data.allowLog } else { @() }
         $allResults += [pscustomobject]@{ Scenario = $sc.Data.name; Steps = $steps; Allow = $allow }
         # Game gone, connection lost or run timeout: don't start further scenarios; the finally block still stops the

@@ -11,7 +11,7 @@ $script:ModsDir = Split-Path -Parent $script:HarnessDir         # mods
 
 # Step fields the runner consumes itself; everything else is sent to the game as a command argument.
 $script:StepMeta = @('cmd', 'name', 'save', 'expect', 'optional', 'allowFail', 'always', 'timeout', 'requires', 'fatal', 'comment')
-$script:TopLevel = @('name', 'description', 'mods', 'prefs', 'allowLog', 'steps', 'keepGoing')
+$script:TopLevel = @('name', 'description', 'mods', 'prefs', 'allowLog', 'steps', 'keepGoing', 'screenshotOverlay')
 $script:Ops = @('==', '!=', '<', '<=', '>', '>=', 'near', 'far', 'exists', 'missing', 'matches', 'contains')
 
 function Get-Prop($Obj, [string]$Name) {

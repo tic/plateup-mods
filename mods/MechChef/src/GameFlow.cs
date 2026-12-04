@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Kitchen;
@@ -201,30 +202,68 @@ namespace MechChef
         // player consents and no other warning blocks, CPlayersReadyToStart.Ready turns true and StartNewDay starts the
         // day. Each scripted player presses SecondaryAction1 once. Answers when it is day; on timeout reports the
         // start-day warnings so a test can see what blocked.
+        // Options: "players" (scripted player indexes; default all) presses only for those; "until": "consent" answers
+        // as soon as each of them has a checkmark, or the ready view was replaced or removed (a mod may reset it on
+        // completion, e.g. RollingRivals' card reveal), instead of waiting for the day.
         private Result ReadyUp(JObject a)
         {
+            List<ScriptedPlayer> targets = new List<ScriptedPlayer>();
+            if (a["players"] is JArray idx)
+            {
+                foreach (JToken t in idx)
+                {
+                    ScriptedPlayer p = ScriptedPlayers.Get(t.Value<int>());
+                    if (p == null)
+                    {
+                        return Result.Fail($"no scripted player {t}");
+                    }
+                    targets.Add(p);
+                }
+            }
+            else
+            {
+                targets.AddRange(ScriptedPlayers.List);
+            }
+            string until = a.Value<string>("until") ?? "day";
+            if (until != "day" && until != "consent")
+            {
+                return Result.Fail("until must be \"day\" or \"consent\"");
+            }
+            bool untilConsent = until == "consent";
             if (GameInfo.CurrentScene != SceneType.Kitchen || !Game.HasWorld)
             {
                 return Result.Fail("ready_up needs a restaurant");
             }
-            if (Game.Has<SIsDayTime>())
+            if (Game.Has<SIsDayTime>() && !untilConsent)
             {
                 return Result.Success(Dump.Scene());
             }
+            Game.TryGetEntity<SStartDayWarnings>(out Entity view0);
             // Consent toggles on each press, so only press for players the view says haven't consented yet, and only
             // once their press has had time to register (re-checked every second).
             float nextPress = 0f;
             return Result.Wait(() =>
             {
-                if (Game.Has<SIsDayTime>())
+                if (Game.Has<SIsDayTime>() && !untilConsent)
                 {
                     return Result.Success(Dump.Scene());
+                }
+                if (untilConsent)
+                {
+                    Game.TryGetEntity<SStartDayWarnings>(out Entity view);
+                    JObject now = ReadyState();
+                    bool all = targets.TrueForAll(sp => now[sp.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)] is JObject c
+                        && c.Value<bool>("consent"));
+                    if (all || view != view0)
+                    {
+                        return Result.Success(new JObject { ["consent"] = now, ["viewReplaced"] = view != view0 });
+                    }
                 }
                 if (Time.realtimeSinceStartup >= nextPress)
                 {
                     nextPress = Time.realtimeSinceStartup + 1f;
                     JObject consent = ReadyState();
-                    foreach (ScriptedPlayer sp in ScriptedPlayers.List)
+                    foreach (ScriptedPlayer sp in targets)
                     {
                         string key = sp.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         if (consent[key] is JObject c && c.Value<bool>("captured") && !c.Value<bool>("consent"))

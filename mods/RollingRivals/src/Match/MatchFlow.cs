@@ -41,6 +41,8 @@ namespace RollingRivals.Match
         {
             public string phase;
             public float remaining;
+            public float reveal;
+            public bool inputFrozen;
             public int day;
             public int readyMask;
             public int neededMask;
@@ -68,6 +70,8 @@ namespace RollingRivals.Match
             {
                 phase = phase.Phase.ToString(),
                 remaining = phase.Remaining,
+                reveal = phase.Reveal,
+                inputFrozen = RrInputFreeze.Frozen(em),
                 day = phase.Day,
                 readyMask = phase.ReadyMask,
                 neededMask = phase.NeededMask,
@@ -90,6 +94,10 @@ namespace RollingRivals.Match
     //    running truck has pressed ready in vanilla's ready view (v0.2: RrReadyUp, SRrPhase.ReadyMask), when the timer runs out, or
     //    on vanilla StartNewDay.STriggerStartDay (only MechChef's start_day sets it in a match: vanilla's one
     //    producer, StartPracticePopup, can't open).
+    //    A setup whose day drew a card starts with the card reveal (SRrPhase.Reveal): it stays up until every player on a
+    //    running truck readies up (or the optional cardRevealSeconds fallback runs out). Players can't move or interact
+    //    meanwhile (RrInputFreeze) but can ready up (RrRevealReady), and the setup timer waits until it is over. That
+    //    ready only dismisses the card: the ready state is cleared and players ready up again to start the day.
     //  - Countdown: RrConfig.CountdownSeconds; not cancelled once started. At 0 the day starts: carried
     //    appliances are put down in their truck and unopened parcels opened (vanilla StartNewDay refuses both), each
     //    truck's reputation is noted for the banner, then vanilla's own StartNewDay.BecomeDay runs (SDay + 1, day flags,
@@ -116,6 +124,7 @@ namespace RollingRivals.Match
         private EntityQuery _parcels;
         private EntityQuery _trucks;
         private EntityQuery _popups;
+        private EntityQuery _readyView;
         private EntityQuery _requests;
         private EntityQuery _players;
         private bool _transitioned;
@@ -129,6 +138,7 @@ namespace RollingRivals.Match
         {
             base.Initialise();
             _popups = GetEntityQuery(typeof(CPopup));
+            _readyView = GetEntityQuery(typeof(SStartDayWarnings), typeof(CPlayersReadyToStart));
             _requests = GetEntityQuery(typeof(CRrCrewRequest));
             _players = GetEntityQuery(new EntityQueryDesc
             {
@@ -210,13 +220,46 @@ namespace RollingRivals.Match
                     }
                     break;
                 case RrPhase.Setup:
-                    phase.Remaining -= dt;
+                    // The card reveal comes off the top of the setup, not out of it: the timer waits until it ends. It
+                    // stays up until every player on a running truck has readied up in vanilla's ready view (RrReadyUp;
+                    // RrRevealReady lets the press through the freeze). That ready only dismisses the card: the ready
+                    // view is destroyed so RrReadyUp makes a fresh one with nobody ready, and the day isn't started.
+                    // cardRevealSeconds > 0 is an optional fallback timeout (default 0: none).
+                    bool revealEnded = false;
+                    if (phase.Reveal > 0f)
+                    {
+                        string why = null;
+                        if (phase.NeededMask != 0 && (phase.ReadyMask & phase.NeededMask) == phase.NeededMask)
+                        {
+                            why = "every player ready";
+                        }
+                        else if (RrConfig.CardRevealSeconds > 0)
+                        {
+                            phase.Reveal = Mathf.Max(0f, phase.Reveal - dt);
+                            if (phase.Reveal <= 0f)
+                            {
+                                why = $"fallback timeout, {RrConfig.CardRevealSeconds}s";
+                            }
+                        }
+                        if (why != null)
+                        {
+                            revealEnded = true;
+                            phase.Reveal = 0f;
+                            phase.ReadyMask = 0;
+                            EntityManager.DestroyEntity(_readyView);
+                            Debug.Log($"[RR] Card reveal over for day {phase.Day} ({why}): ready state cleared, the setup timer starts");
+                        }
+                    }
+                    else
+                    {
+                        phase.Remaining -= dt;
+                    }
                     if (Has<StartNewDay.STriggerStartDay>())
                     {
                         Clear<StartNewDay.STriggerStartDay>();
                         phase = Countdown(phase, "start-day trigger (test/dev)");
                     }
-                    else if (phase.NeededMask != 0 && (phase.ReadyMask & phase.NeededMask) == phase.NeededMask)
+                    else if (phase.Reveal <= 0f && !revealEnded && phase.NeededMask != 0 && (phase.ReadyMask & phase.NeededMask) == phase.NeededMask)
                     {
                         phase = Countdown(phase, $"every player ready, {Mathf.Max(0f, phase.Remaining):0}s of setup left");
                     }
@@ -353,7 +396,11 @@ namespace RollingRivals.Match
             Debug.Log($"[RR] Phase: setup for day {day} ({match.SetupSeconds}s){(match.SuddenDeath ? ", sudden death next" : "")}");
             // v0.2.1-D: the day's card is drawn (or the Sudden Death card added) as its setup starts.
             Cards.RrCardDraws.OnSetup(EntityManager, match, day);
-            return new SRrPhase { Phase = RrPhase.Setup, Remaining = match.SetupSeconds, Day = day };
+            // v0.2.1 playtest: a card drawn for this day is revealed first (players frozen), then the setup timer runs.
+            List<Cards.CRrCard> cards = Cards.RrCardDraws.InPlay(EntityManager);
+            // Reveal > 0 while the card is up: the fallback timeout's seconds left, or 1 (not counted down) with none.
+            float reveal = cards.Count > 0 && cards[cards.Count - 1].Day == day ? Mathf.Max(1f, RrConfig.CardRevealSeconds) : 0f;
+            return new SRrPhase { Phase = RrPhase.Setup, Remaining = match.SetupSeconds, Day = day, Reveal = reveal };
         }
 
         private static SRrPhase Results(int day)
@@ -601,7 +648,8 @@ namespace RollingRivals.Match
     // pads. Vanilla ManageStartDayWarnings is skipped in a match (VanillaFlowPatches), so the only warning is
     // PlayersNotReady (no table, post or popup warnings, which mean nothing here). Only players on running trucks are
     // asked: PruneReadyInputs drops spectators (eliminated crews, late joiners) from the view's players. The entity is
-    // removed when setup ends, so each setup starts with nobody ready.
+    // removed when setup ends, so each setup starts with nobody ready. During the card reveal the same view dismisses the
+    // card: RrMatchFlow destroys the entity when everyone is ready, and the next one made here starts with nobody ready.
     public class RrReadyUp : GameSystemBase, IModSystem
     {
         private EntityQuery _ready;
@@ -650,7 +698,8 @@ namespace RollingRivals.Match
             if (ready != _loggedReady)
             {
                 _loggedReady = ready;
-                Debug.Log($"[RR] Ready-up {(ready ? "complete: every player is ready" : "no longer complete")}");
+                string when = phase.Reveal > 0f ? " during the card reveal" : "";
+                Debug.Log($"[RR] Ready-up{when} {(ready ? "complete: every player is ready" : "no longer complete")}");
             }
         }
 

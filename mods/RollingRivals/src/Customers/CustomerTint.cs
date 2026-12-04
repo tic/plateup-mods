@@ -58,6 +58,9 @@ namespace RollingRivals.Customers
     // CustomOrder exactly like -1, so a code of -2 or less is invisible to vanilla. See docs/GAME_INTERNALS.md "Customer tint".
     public static class CustomerTintCode
     {
+        // The "truck" a 5 Finger Discount thief's code carries (no real truck has this index); only its hue is drawn.
+        public const int ThiefTruck = Lot.RrLot.MaxTrucks;
+
         public static int Encode(int truck, int hue) => -(2 + truck * TruckColours.Count + TruckColours.Clamp(hue));
 
         public static bool TryDecode(int customOrder, out int truck, out int hue)
@@ -90,7 +93,12 @@ namespace RollingRivals.Customers
         protected override void Initialise()
         {
             base.Initialise();
-            _groups = GetEntityQuery(typeof(CRrFirstTruck), typeof(CGroupMember));
+            // 5 Finger Discount: thieves (Cards.CRrThief) are tinted too, in their own hue, sent as "truck" ThiefTruck.
+            _groups = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new ComponentType[] { typeof(CGroupMember) },
+                Any = new ComponentType[] { typeof(CRrFirstTruck), typeof(Cards.CRrThief) },
+            });
         }
 
         protected override void OnUpdate()
@@ -120,12 +128,20 @@ namespace RollingRivals.Customers
             using NativeArray<Entity> groups = _groups.ToEntityArray(Allocator.Temp);
             foreach (Entity group in groups)
             {
-                int truck = EntityManager.GetComponentData<CRrFirstTruck>(group).Truck;
-                if (truck < 0 || truck >= _hues.Length || _hues[truck] < 0)
+                int code;
+                if (EntityManager.HasComponent<Cards.CRrThief>(group))
                 {
-                    continue;
+                    code = CustomerTintCode.Encode(CustomerTintCode.ThiefTruck, EntityManager.GetComponentData<Cards.CRrThief>(group).Hue);
                 }
-                int code = CustomerTintCode.Encode(truck, _hues[truck]);
+                else
+                {
+                    int truck = EntityManager.GetComponentData<CRrFirstTruck>(group).Truck;
+                    if (truck < 0 || truck >= _hues.Length || _hues[truck] < 0)
+                    {
+                        continue;
+                    }
+                    code = CustomerTintCode.Encode(truck, _hues[truck]);
+                }
                 DynamicBuffer<CGroupMember> members = EntityManager.GetBuffer<CGroupMember>(group);
                 for (int m = 0; m < members.Length; m++)
                 {

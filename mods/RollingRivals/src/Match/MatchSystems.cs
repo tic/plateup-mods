@@ -126,7 +126,8 @@ namespace RollingRivals.Match
     //     by that truck's team). Where a lost customer goes was already decided where the loss was detected (RrLines.Lose).
     //     An eliminated truck is never charged or credited. In sudden death reputation is frozen: a serve only counts, and
     //     the first lost customer eliminates the truck, unless every truck still in lost one in the same frame (then nobody
-    //     is eliminated that frame);
+    //     is eliminated that frame). Cards set 2, Bad Neighbors: a lost customer's reputation loss also costs every other
+    //     truck still in badNeighborsLoss;
     //  2. eliminations: reputation 0, and a contestant left without crew for RrConfig.CrewLeftGraceSeconds (roadmap
     //     "Disconnects": a truck with no players left is eliminated; it is inert during the grace period);
     //  3. the match ends the moment one contestant (or none) is left, even mid-day (RrMatchEnd).
@@ -185,18 +186,8 @@ namespace RollingRivals.Match
                     if (!frozen)
                     {
                         int before = EntityManager.GetComponentData<CRrReputation>(truck).Value;
-                        // v0.2.1-D Food Snobs: some fed customers still leave angry.
-                        if (Cards.RrCardEffects.FoodSnobs && Lines.RrLines.Roll() < RrConfig.FoodSnobsChance)
-                        {
-                            int after = ReputationRules.AfterSnob(before);
-                            ChangeReputation(truck, e.Truck, after);
-                            Cards.RrCardStats.Snobs++;
-                            Debug.Log($"[RR] Food snob at truck {e.Truck}: fed but angry, {after - before} reputation, now {after}");
-                        }
-                        else
-                        {
-                            ChangeReputation(truck, e.Truck, ReputationRules.AfterServe(before, RrHandicap.RewardFactor(EntityManager, e.Truck)));
-                        }
+                        // Food Snobs never reaches here: a snob raises no serve (Cards/CustomerCards.cs).
+                        ChangeReputation(truck, e.Truck, ReputationRules.AfterServe(before, RrHandicap.RewardFactor(EntityManager, e.Truck)));
                     }
                     Count(truck, day, served: true);
                 }
@@ -225,6 +216,12 @@ namespace RollingRivals.Match
                     int after = ReputationRules.AfterLoss(EntityManager.GetComponentData<CRrReputation>(truck).Value, loss);
                     ChangeReputation(truck, e.Truck, after);
                     Debug.Log($"[RR] Truck {e.Truck} lost a {(e.TransferredIn ? "transferred " : "")}{(e.Variant ? "variant " : "")}customer: -{loss} reputation, now {after}");
+                    // Cards set 2, Bad Neighbors: every other truck still in loses badNeighborsLoss (2). Not itself a
+                    // loss event, so it never sets off another round.
+                    if (Cards.RrCardEffects.BadNeighbors && loss > 0)
+                    {
+                        BadNeighbors(trucks, e.Truck);
+                    }
                 }
             }
             EntityManager.DestroyEntity(Lost);
@@ -246,6 +243,24 @@ namespace RollingRivals.Match
                 Debug.Log($"[RR] Sudden death: truck {index} lost a customer");
                 RrTrucks.Eliminate(EntityManager, trucks[index], RrElimination.SuddenDeath);
             }
+        }
+
+        private void BadNeighbors(Dictionary<int, Entity> trucks, int loser)
+        {
+            var parts = new List<string>();
+            foreach (KeyValuePair<int, Entity> pair in trucks)
+            {
+                if (pair.Key == loser || Has<CRrEliminated>(pair.Value) || !RrTrucks.IsContestant(EntityManager, pair.Value))
+                {
+                    continue;
+                }
+                int before = EntityManager.GetComponentData<CRrReputation>(pair.Value).Value;
+                int after = ReputationRules.AfterLoss(before, RrConfig.BadNeighborsLoss);
+                ChangeReputation(pair.Value, pair.Key, after);
+                parts.Add($"truck {pair.Key} {before}->{after}");
+            }
+            Cards.RrCardStats.Neighbors++;
+            Debug.Log($"[RR] Bad Neighbors: truck {loser} lost reputation, so {(parts.Count > 0 ? string.Join(", ", parts) : "no other truck")}");
         }
 
         // Sets the truck's reputation and shows the change actually applied (none for a serve at the cap).

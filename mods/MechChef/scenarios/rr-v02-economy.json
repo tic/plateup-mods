@@ -4,7 +4,7 @@
   "mods": [ "RollingRivals" ],
   "prefs": {
     "tic.rollingrivals": { "match": true },
-    "tic.rollingrivals.config": { "devFirstSetupLetters": 0,
+    "tic.rollingrivals.config": { "dailyCards": 0, "devFirstSetupLetters": 0,
       "truckCount": 2, "startingReputation": 100, "devDishTruck0": 1626323920, "devDishTruck1": -1778969928,
       "devSetupSeconds": 900, "baseCustomersPerTruck": 2, "windowPatienceSeconds": 300, "linePatienceSeconds": 300, "devTransferChancePercent": 0
     }
@@ -70,6 +70,7 @@
         { "path": "trucks[0].onReservedFreeTiles", "op": "==", "value": 0 }, { "path": "trucks[1].onReservedFreeTiles", "op": "==", "value": 0 } ] },
     { "name": "screenshot night 1 (aprons, ring letters, cabinet, desk)", "cmd": "screenshot", "file": "v02-econ-night1", "timeout": 20 },
 
+    { "name": "night summary over: day 2 setup releases input (the freeze blocks interactions)", "cmd": "wait_log", "since": "$day1.mark", "match": "\\[RR\\] Player input released", "timeout": 30 },
     { "name": "L mark", "cmd": "log_mark" },
     { "name": "L player 0 tries to open truck 1's first letter", "cmd": "interact", "player": 0, "pos": [ "$geo.trucks[1].shopTiles[0].x", "$geo.trucks[1].shopTiles[0].z" ], "button": "grab", "allowFail": true },
     { "name": "L refused", "cmd": "wait_log", "match": "\\[RR\\] ((Opening|Picking up) a blueprint letter refused: the letter is truck 1's|Ownership: \\w+ by player \\d+ on truck 1's .* refused \\(setup\\))", "timeout": 10 },

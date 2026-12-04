@@ -318,6 +318,8 @@ namespace RollingRivals.Match
         public int CrewBlocked => 0;
         // Physics steps in which a rival was pushed back out of a door band.
         public int RivalsBlocked { get; private set; }
+        // Of those, pushes of a player with no known truck (not yet in the HUD payload): pushed at every door, its own too.
+        public int PushedUncrewed { get; private set; }
 
         private struct Door
         {
@@ -459,6 +461,10 @@ namespace RollingRivals.Match
                     }
                     p = pushed;
                     RivalsBlocked++;
+                    if (truck < 0)
+                    {
+                        PushedUncrewed++;
+                    }
                 }
             }
             PlayersSeen = seen;
@@ -516,8 +522,55 @@ namespace RollingRivals.Match
             return n;
         }
 
+        // Every collider whose bounds come within `radius` of truck `truck`'s back door (the middle of its door edge), as
+        // one log line each (path, type, bounds, enabled, layer, trigger) and a summary: count, and solid (enabled, not a
+        // trigger, not under a player view, overlapping the doorway itself: the door edge +-0.4 along, +-0.7 across; UI layer ignored).
+        public static Dictionary<string, object> DoorColliders(int truck, float radius)
+        {
+            RrLot lot = RrLot.Host(Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager);
+            RrTruckSpace t = lot?.Truck(truck);
+            if (t == null)
+            {
+                return null;
+            }
+            Vector3 centre = (RrTruckSpace.World(t.DoorInside) + RrTruckSpace.World(t.DoorOutside)) / 2f;
+            centre.y = 0.5f;
+            var doorway = new Bounds(centre, t.Forward.x != 0 ? new Vector3(1.4f, 0.9f, 0.8f) : new Vector3(0.8f, 0.9f, 1.4f));
+            int all = 0;
+            var solid = new List<string>();
+            foreach (Collider c in Object.FindObjectsOfType<Collider>())
+            {
+                Bounds b = c.bounds;
+                Vector3 closest = b.ClosestPoint(centre);
+                closest.y = centre.y;
+                if (Vector3.Distance(closest, centre) > radius)
+                {
+                    continue;
+                }
+                all++;
+                bool player = c.GetComponentInParent<PlayerView>() != null;
+                string path = c.name;
+                for (Transform p = c.transform.parent; p != null && path.Length < 200; p = p.parent)
+                {
+                    path = p.name + "/" + path;
+                }
+                bool live = c.enabled && c.gameObject.activeInHierarchy && (c.attachedRigidbody == null || c.attachedRigidbody.detectCollisions);
+                Debug.Log($"[RR] Door {truck} collider: {path} ({c.GetType().Name}) bounds {b.min:0.00}..{b.max:0.00} enabled {live}"
+                    + $" layer {LayerMask.LayerToName(c.gameObject.layer)} trigger {c.isTrigger} player {player} components {string.Join("+", System.Linq.Enumerable.Select(c.GetComponents<Component>(), x => x.GetType().Name))}"
+                    + $" renderer {(c.GetComponent<Renderer>() is Renderer r ? r.enabled.ToString() : "none")} id {c.GetInstanceID()}");
+                if (!player && live && !c.isTrigger && c.gameObject.layer != LayerMask.NameToLayer("UI") && b.Intersects(doorway))
+                {
+                    solid.Add(path);
+                }
+            }
+            return new Dictionary<string, object> { { "count", all }, { "solid", solid.Count }, { "solidNames", string.Join("; ", solid) } };
+        }
+
         // Lot edge walk test: a start tile at the top of the court (topX/Z, one tile in from the lot's back edge) and a
-        // target 4 tiles beyond that edge (topTargetX/Z).
+        // target 4 tiles beyond that edge (topTargetX/Z); diagonal targets 3 tiles to either side of it (topLeftX,
+        // topRightX); targets 4 tiles beyond both top corners (cornerLeftX/cornerRightX, cornerZ); a front start tile
+        // two tiles beside the front door and one in (frontSideX/Z) and a target 4 beyond the front edge, 4 further out
+        // to that side (frontSideTargetX/Z).
         public static Dictionary<string, object> Edges()
         {
             RrLot lot = RrLot.Host(Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager);
@@ -531,6 +584,10 @@ namespace RollingRivals.Match
                 { "topX", x }, { "topZ", lot.Bounds.MaxY - 1 },
                 { "topTargetX", x }, { "topTargetZ", lot.Bounds.MaxY + 4 },
                 { "frontTargetX", x }, { "frontTargetZ", lot.Bounds.MinY - 4 },
+                { "topLeftX", x - 3 }, { "topRightX", x + 3 },
+                { "cornerLeftX", lot.Bounds.MinX - 4 }, { "cornerRightX", lot.Bounds.MaxX + 4 }, { "cornerZ", lot.Bounds.MaxY + 4 },
+                { "frontSideX", x + 2 }, { "frontSideZ", lot.Bounds.MinY + 1 },
+                { "frontSideTargetX", x + 6 }, { "frontSideTargetZ", lot.Bounds.MinY - 4 },
             };
         }
 
@@ -551,6 +608,11 @@ namespace RollingRivals.Match
                 { "inLot", d >= 0f },
                 { "edgeDistance", d },
                 { "doorDistance", Vector2.Distance(new Vector2(x, z), new Vector2(door.x, door.z)) },
+                // LotEdge.cs: body corrections by this machine's guard, the deepest excursion past the wall's hold point,
+                // and host clamps of a CPosition past the lot edge (each would have been a front-door snap).
+                { "edgeCorrections", LotEdgeGuard.Current != null ? LotEdgeGuard.Current.Corrections : -1 },
+                { "edgeDeepest", LotEdgeGuard.Current != null ? LotEdgeGuard.Current.Deepest : -1f },
+                { "hostClamps", ClampPlayersToLot.Clamps },
             };
         }
 
@@ -574,6 +636,7 @@ namespace RollingRivals.Match
             d["barrierApplied"] = b != null ? b.Applied : 0;
             d["barrierCrewPairsMissing"] = b != null ? b.CrewBlocked : 0;
             d["barrierRivalsBlocked"] = b != null ? b.RivalsBlocked : 0;
+            d["barrierPushedUncrewed"] = b != null ? b.PushedUncrewed : 0;
             var grabbers = new List<object>();
             RrLot lot = RrLot.Host(em);
             using (EntityQuery q = em.CreateEntityQuery(typeof(CConveyPushRotatable), typeof(CPosition)))

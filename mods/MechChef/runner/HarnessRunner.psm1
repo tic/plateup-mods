@@ -671,7 +671,20 @@ function Get-ScenarioRefNames($Node) {
 # (GateCommands, or "fatal": true) stops the scenario as in default mode.
 # Fatal (game stopped answering, connection lost, run deadline passed): every later step is skipped, "always"
 # included, and a result carries fatal = $true so the caller stops running scenarios.
-function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoing, $Deadline = $null) {
+# Overlay: before each step the game's progress panel is updated (overlay command; errors ignored, so an older game
+# without the command still runs). -NoOverlay sends nothing and the game never draws it. Index/Count: this scenario's
+# place in the batch.
+function Send-Overlay($Conn, [hashtable]$Fields) {
+    $c = @{ cmd = 'overlay' }
+    foreach ($k in $Fields.Keys) { $c[$k] = $Fields[$k] }
+    try { Invoke-Harness $Conn $c 5 | Out-Null } catch { }
+}
+
+function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoing, $Deadline = $null, [int]$Index = 1, [int]$Count = 1, [switch]$NoOverlay) {
+    $total = @($Scenario.steps).Count
+    $tally = @{ pass = 0; fail = 0; skip = 0 }
+    $lastFail = ''
+    $shotOverlay = $Scenario.PSObject.Properties['screenshotOverlay'] -and [bool]$Scenario.screenshotOverlay
     $saved = @{}
     $badSaves = @{}      # save name -> why it can't be trusted
     $badSteps = @{}      # step name -> failed/skipped
@@ -700,9 +713,14 @@ function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoin
             $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = 'skipped'; seconds = 0; error = $skip; checks = @(); data = $null; fatal = $false })
             if ($saveName) { $badSaves[$saveName] = "step '$name' skipped" }
             $badSteps[$name] = 'skipped'
+            $tally.skip++
+            Write-Note $ResultDir ("[{0}/{1}] SKIP {2} - {3}" -f $n, $total, $name, $skip)
             continue
         }
         $timeout = if ($step.PSObject.Properties['timeout']) { [double]$step.timeout } else { 30 }
+        if (-not $NoOverlay) {
+            Send-Overlay $Conn @{ scenario = [string]$Scenario.name; index = $Index; count = $Count; step = $n; steps = $total; name = [string]$name; stepCmd = [string]$step.cmd; pass = $tally.pass; fail = $tally.fail; skip = $tally.skip; lastFail = $lastFail; state = 'running' }
+        }
         $started = Get-Date
         $isFatal = $false
         try {
@@ -712,6 +730,7 @@ function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoin
             foreach ($p in $step.PSObject.Properties) { if ($script:StepMetaFields -notcontains $p.Name) { $plain | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value } }
             $cmd = Resolve-Refs $plain $saved
             if ($step.PSObject.Properties['timeout']) { $cmd['timeout'] = $step.timeout }
+            if ($step.cmd -eq 'screenshot' -and $shotOverlay -and -not $cmd.Contains('overlay')) { $cmd['overlay'] = $true }
             try { $resp = Invoke-Harness $Conn $cmd $timeout }
             catch { $resp = [pscustomobject]@{ ok = $false; error = "connection failed: $($_.Exception.Message)"; data = $null; noAnswer = $true } }
             if ($resp.PSObject.Properties['noAnswer'] -and $resp.noAnswer) { $isFatal = $true }
@@ -745,7 +764,8 @@ function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoin
         $results.Add([pscustomobject]@{ n = $n; name = $name; cmd = $step.cmd; status = $status; seconds = $elapsed; error = $err; checks = $checks; data = $data; fatal = $isFatal })
         $mark = switch ($status) { 'pass' { 'PASS' } 'warn' { 'WARN' } default { 'FAIL' } }
         $detail = if ($err) { " - $err" } else { '' }
-        Write-Note $ResultDir ("{0} {1} ({2}s){3}" -f $mark, $name, $elapsed, $detail)
+        if ($status -eq 'fail') { $tally.fail++; $lastFail = [string]$name } elseif ($status -eq 'pass') { $tally.pass++ }
+        Write-Note $ResultDir ("[{0}/{1}] {2} {3} ({4}s){5}" -f $n, $total, $mark, $name, $elapsed, $detail)
         foreach ($c in $checks) {
             if (-not $c.pass) { Write-Note $ResultDir ("     expected {0} {1} {2} (tol {3}), got {4}" -f $c.path, $c.op, $c.expected, $c.tol, $c.actual) }
         }
@@ -755,6 +775,10 @@ function Invoke-Scenario($Conn, $Scenario, [string]$ResultDir, [switch]$KeepGoin
             $gate = if ($step.PSObject.Properties['fatal']) { [bool]$step.fatal } else { $script:GateCommands -contains $step.cmd }
             if (-not $stopped -and (-not $KeepGoing -or $gate)) { $stopped = "step $n '$name' failed" }
         }
+    }
+    if (-not $NoOverlay -and -not $fatal) {
+        $end = if ($tally.fail -gt 0) { 'FAILED' } else { 'passed' }
+        Send-Overlay $Conn @{ scenario = [string]$Scenario.name; index = $Index; count = $Count; pass = $tally.pass; fail = $tally.fail; skip = $tally.skip; lastFail = $lastFail; state = $end }
     }
     if ($fatal) {
         Write-Note $ResultDir "FATAL: $fatal"
