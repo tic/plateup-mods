@@ -36,8 +36,9 @@ namespace RollingRivals.Match
         // No player can join a truck any more: a player not on the roster spectates. Set when day 1's service starts, or at
         // creation for a lobby launch.
         public bool RosterClosed;
-        // The final day ended with a tie at the top: only the tied trucks are left, reputation is frozen and hidden, the
-        // day clock is stopped and patience shrinks (RrMatchFlow, ApplyReputationEvents).
+        // Sudden death is being served (from the start of the day after a final-day tie, see SuddenDeathNext): only the
+        // tied trucks are left, reputation is frozen and hidden, the day clock is stopped and patience shrinks
+        // (RrMatchFlow, ApplyReputationEvents).
         public bool SuddenDeath;
         // Game seconds of sudden-death service so far (STime.SecondsSinceDayBegan stops with the clock).
         public float SuddenDeathElapsed;
@@ -45,6 +46,10 @@ namespace RollingRivals.Match
         // results rank them by reputation instead of by the order of the calls.
         public int Eliminations;
         public int LastEliminationFrame;
+        // The final day ended with a tie at the top (user request 2026-12-03: "sudden death should start at night time"):
+        // the tied trucks are left, and that night is an ordinary night (summary, setup with letters and rerolls,
+        // building, reputation shown); RrMatchFlow.StartDay turns this into SuddenDeath for the next service day.
+        public bool SuddenDeathNext;
     }
 
     // The match settings carried from HQ into the run (CSceneChangeData), written by RrMatchStart.Prepare and read once
@@ -124,6 +129,8 @@ namespace RollingRivals.Match
         CrewLeft = 1,
         FinalDay = 2,
         SuddenDeath = 3,
+        // Every crew member chose Abandon in the pause menu (Match/Abandon.cs): out at once, no crew-left grace.
+        Abandoned = 4,
     }
 
     // The truck is out (RrTrucks.Eliminate, the only place that adds it). It takes no more customers, goes dark and its
@@ -326,6 +333,9 @@ namespace RollingRivals.Match
     public struct CRrServedEvent : IComponentData, IModComponent
     {
         public int Truck;
+        // I'll Eat Anything (user decision 2026-12-03): a customer who ate a dish it didn't order counts as served but
+        // gives no reputation.
+        public bool NoReputation;
     }
 
     // On a truck entity (added by CreateRrMatch, or by ManageLines if missing): the truck's line and its customer

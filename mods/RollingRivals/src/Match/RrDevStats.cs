@@ -246,6 +246,8 @@ namespace RollingRivals.Match
             {
                 c.Row("Card patience factor", 1f, RrCardEffects.PatienceFactor, "x",
                     RrStatMod.Mul(RrStatContext.Cards(RrCard.ShortFuse, RrCard.EasygoingCrowd, RrCard.SkeletonCrew), RrCardEffects.PatienceFactor));
+                c.Row("Ordering time factor", 1f, RrCardEffects.OrderTimeFactor, "x",
+                    RrStatMod.Mul(RrStatContext.Cards(RrCard.Indecisive), RrCardEffects.OrderTimeFactor));
                 c.Row("Sudden death squeeze", 1f, RrPatience.Scale(c.Em), "x", RrStatMod.Mul("sudden death", RrPatience.Scale(c.Em)));
                 c.Text("Step-up bonus", $"+{RrConfig.StepUpPatienceBonus * 100f:0}% of a window bar (at most full)");
                 c.Text("Lone-truck drain", LoneTruckDrain.LoneTruck >= 0

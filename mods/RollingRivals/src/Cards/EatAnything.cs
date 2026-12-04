@@ -43,7 +43,8 @@ namespace RollingRivals.Cards
     // doesn't match the order, and only while no matching dish is there (the right dish always wins). A finished dish: the
     // item of a main menu item in the run (any truck's dish), not partial, and holding at least each item set's minimum.
     // The tag comes off as soon as the dish leaves the window or the customer changes. Payment: SettleCustomerPayments
-    // multiplies by RrConfig.EatAnythingPayment (20%) when WrongDishPaid; the serve counts and gains reputation as usual.
+    // multiplies by RrConfig.EatAnythingPayment (20%) when WrongDishPaid; the serve counts as served but gives no reputation
+    // (CRrServedEvent.NoReputation, user decision 2026-12-03).
     public class EatAnything : GameSystemBase, IModSystem
     {
         private EntityQuery _mains;
@@ -208,10 +209,12 @@ namespace RollingRivals.Cards
 
         // SettleCustomerPayments, the frame the truck's window customer pays: true if it was offered a wrong dish and that
         // dish is gone (it was accepted). The group is still seated at the window that frame.
-        public static bool WrongDishPaid(EntityManager em, int truck)
+        public static bool WrongDishPaid(EntityManager em, int truck) => AteWrongDish(em, RrWindow.Customer(em, truck));
+
+        // True if this window customer group was offered a wrong dish and accepted it (the offered item is gone).
+        public static bool AteWrongDish(EntityManager em, Entity group)
         {
-            Entity group = RrWindow.Customer(em, truck);
-            if (group == Entity.Null || !em.HasComponent<CRrAnyDishOffer>(group))
+            if (group == Entity.Null || !em.Exists(group) || !em.HasComponent<CRrAnyDishOffer>(group))
             {
                 return false;
             }

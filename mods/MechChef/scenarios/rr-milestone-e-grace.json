@@ -1,6 +1,6 @@
 {
   "name": "rr-milestone-e-grace",
-  "description": "RR milestone E, a truck without crew can't win. Match 1 (normal play): truck 1's only player leaves; while truck 1 is in its grace period truck 0 drops to 0 reputation; the match end waits for truck 1's grace period instead of handing the win to an empty truck; the player comes back and truck 1 wins. Match 2 (sudden death, final day 1, short window patience): truck 1's player leaves, then truck 0 loses a customer: truck 0 is the only truck still in with crew, so it is not eliminated by that loss; truck 1 is eliminated when its grace period ends, and truck 0 wins.",
+  "description": "RR milestone E, a truck without crew can't win. Match 1 (normal play): truck 1's only player leaves; while truck 1 is in its grace period truck 0 drops to 0 reputation; the match end waits for truck 1's grace period instead of handing the win to an empty truck; the player comes back and truck 1 wins. Match 2 (sudden death, final day 1, short window patience): truck 1's player leaves, then truck 0 loses a customer: truck 0 is the only truck still in with crew, so it is not eliminated by that loss; truck 1 is eliminated when its grace period ends (reputation set to 0, as for any sudden-death loss), and truck 0 wins. The tie night is an ordinary night (sudden death pending, not active).",
   "mods": [ "RollingRivals" ],
   "prefs": {
     "tic.rollingrivals": { "match": true },
@@ -42,9 +42,10 @@
     { "name": "M2 settle", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
     { "name": "M2 day 1", "cmd": "start_day", "timeout": 30, "expect": [ { "path": "isDay", "op": "==", "value": true } ] },
     { "name": "M2 end day 1 naturally (each truck loses its one customer: tie at 90)", "cmd": "end_day", "mode": "natural", "timeout": 90, "expect": [ { "path": "isNight", "op": "==", "value": true } ] },
-    { "name": "M2 tie: sudden death", "cmd": "wait_log", "match": "\\[RR\\] Final day 1 over: reputation tie at 90 between trucks 0,1: sudden death", "timeout": 10 },
+    { "name": "M2 tie: sudden death", "cmd": "wait_log", "match": "\\[RR\\] Final day 1 over: reputation tie at 90 between trucks 0,1: sudden death after the night", "timeout": 10 },
     { "name": "M2 customers in sudden death", "cmd": "set_pref", "mod": "tic.rollingrivals.config", "key": "baseCustomersPerTruck", "value": 60 },
     { "name": "M2 setup", "cmd": "wait_log", "match": "\\[RR\\] Phase: setup for day 2 .*sudden death next", "timeout": 10 },
+    { "name": "M2 the tie night is not sudden death yet", "cmd": "call", "type": "RollingRivals.Match.RrPhases", "method": "Report", "expect": [ { "path": "suddenDeath", "op": "==", "value": false }, { "path": "suddenDeathNext", "op": "==", "value": true } ] },
     { "name": "M2 sudden death", "cmd": "start_day", "timeout": 30, "expect": [ { "path": "isDay", "op": "==", "value": true } ] },
     { "name": "M2 truck 0 has a window customer ordering", "cmd": "wait_entities", "all": [ "CRrCustomer", "CRrAtWindow", "CGroupAwaitingOrder" ], "where": { "CRrCustomer.Truck": 0 }, "min": 1, "timeout": 60 },
     { "name": "M2 mark", "cmd": "log_mark" },
@@ -53,7 +54,7 @@
     { "name": "M2 truck 0 loses a customer", "cmd": "wait_log", "match": "\\[RR\\] Customer lost at truck 0", "timeout": 30 },
     { "name": "M2 the only crewed truck is not eliminated by it", "cmd": "wait_log", "match": "\\[RR\\] Sudden death: every truck still in with crew \\(trucks 0\\) lost a customer in the same frame; nobody is eliminated", "timeout": 5 },
     { "name": "M2 truck 0 still in", "cmd": "log", "match": "\\[RR\\] Truck 0 eliminated", "expect": [ { "path": "count", "op": "==", "value": 0 } ] },
-    { "name": "M2 truck 1 eliminated after its grace period", "cmd": "wait_log", "match": "\\[RR\\] Truck 1 eliminated \\(CrewLeft\\)", "timeout": 30 },
+    { "name": "M2 truck 1 eliminated after its grace period", "cmd": "wait_log", "match": "\\[RR\\] Truck 1 eliminated \\(CrewLeft\\) on day 2, .*reputation set to 0 \\(sudden death\\)", "timeout": 30 },
     { "name": "M2 truck 0 wins", "cmd": "wait_log", "match": "\\[RR\\] Match over\\. Winner: truck 0 \\(last truck running\\)", "timeout": 10 },
     { "name": "M2 back to HQ", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
     { "name": "no errors", "cmd": "log", "since": "$mark0.mark", "errors": true, "save": "errors", "always": true, "expect": [ { "path": "count", "op": "==", "value": 0 } ] },

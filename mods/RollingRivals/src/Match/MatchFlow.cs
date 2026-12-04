@@ -50,6 +50,7 @@ namespace RollingRivals.Match
             public int setupSeconds;
             public bool rosterClosed;
             public bool suddenDeath;
+            public bool suddenDeathNext;
             public bool ended;
             public int winner;
             public float patienceScale;
@@ -79,6 +80,7 @@ namespace RollingRivals.Match
                 setupSeconds = match.SetupSeconds,
                 rosterClosed = match.RosterClosed,
                 suddenDeath = match.SuddenDeath,
+                suddenDeathNext = match.SuddenDeathNext,
                 ended = match.Ended,
                 winner = match.Winner,
                 patienceScale = Lines.RrPatience.Scale(em),
@@ -393,7 +395,7 @@ namespace RollingRivals.Match
 
         private SRrPhase Setup(SRrMatch match, int day)
         {
-            Debug.Log($"[RR] Phase: setup for day {day} ({match.SetupSeconds}s){(match.SuddenDeath ? ", sudden death next" : "")}");
+            Debug.Log($"[RR] Phase: setup for day {day} ({match.SetupSeconds}s){(match.SuddenDeathNext ? ", sudden death next" : "")}");
             // v0.2.1-D: the day's card is drawn (or the Sudden Death card added) as its setup starts.
             Cards.RrCardDraws.OnSetup(EntityManager, match, day);
             // v0.2.1 playtest: a card drawn for this day is revealed first (players frozen), then the setup timer runs.
@@ -445,6 +447,12 @@ namespace RollingRivals.Match
             {
                 match.RosterClosed = true;
                 Debug.Log("[RR] Roster closed: players joining from now on spectate");
+            }
+            if (match.SuddenDeathNext)
+            {
+                // The night after the final-day tie was an ordinary night; sudden death starts with this day.
+                match.SuddenDeathNext = false;
+                match.SuddenDeath = true;
             }
             if (match.SuddenDeath)
             {
@@ -540,7 +548,7 @@ namespace RollingRivals.Match
             // v0.2.1-D Catering Job: the day's pay, before the banner shows the day's takings.
             Cards.RrCardDraws.OnDayOver(EntityManager, match, day);
             Debug.Log($"[RR] Day {day} over: {DayResults(day)}");
-            if (!match.SuddenDeath && day >= match.FinalDay)
+            if (!match.SuddenDeath && !match.SuddenDeathNext && day >= match.FinalDay)
             {
                 FinalDayOver(ref match, day);
                 if (match.Ended)
@@ -590,9 +598,9 @@ namespace RollingRivals.Match
                         }
                     }
                     match = GetSingleton<SRrMatch>();
-                    match.SuddenDeath = true;
+                    match.SuddenDeathNext = true;
                     Set(match);
-                    Debug.Log($"[RR] Final day {day} over: reputation tie at {best} between trucks {string.Join(",", top.ConvertAll(t => t.Index))}: sudden death");
+                    Debug.Log($"[RR] Final day {day} over: reputation tie at {best} between trucks {string.Join(",", top.ConvertAll(t => t.Index))}: sudden death after the night");
                 }
             }
             match = GetSingleton<SRrMatch>();

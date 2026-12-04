@@ -31,6 +31,7 @@ namespace RollingRivals.Hud
             public int day;
             public int finalDay;
             public bool suddenDeath;
+            public bool suddenDeathNext;
             public int winner;
             public int payloads;
             public int lastLength;
@@ -54,6 +55,9 @@ namespace RollingRivals.Hud
             public string moneyText;
             public int parametersHidden;
             public bool hiddenByMenu;
+            // Sudden death's night lighting held on this machine, and the global _NightFade now (1 = dark).
+            public bool suddenDeathDark;
+            public float nightFade;
         }
 
         private const int KeepPopups = 30;
@@ -151,7 +155,7 @@ namespace RollingRivals.Hud
             {
                 return;
             }
-            _dayLabel = State.SuddenDeath ? "Sudden death" : $"Day {State.Day} / {State.FinalDay}";
+            _dayLabel = State.SuddenDeath || (State.SuddenDeathNext && (State.Phase == 'S' || State.Phase == 'C')) ? "Sudden death" : $"Day {State.Day} / {State.FinalDay}";
             bool ok = HudText.Set(DayField?.GetValue(view), _dayLabel);
             ok &= HudText.Set(PreparationField?.GetValue(view), "");
             WarnLabels(ok, "day");
@@ -216,6 +220,8 @@ namespace RollingRivals.Hud
                 moneyText = _moneyText,
                 parametersHidden = _parametersHidden,
                 hiddenByMenu = RrHudView.HiddenByMenu,
+                suddenDeathDark = SuddenDeathLighting.Active,
+                nightFade = SuddenDeathLighting.CurrentFade,
             };
             if (State != null)
             {
@@ -225,6 +231,7 @@ namespace RollingRivals.Hud
                 r.day = State.Day;
                 r.finalDay = State.FinalDay;
                 r.suddenDeath = State.SuddenDeath;
+                r.suddenDeathNext = State.SuddenDeathNext;
                 r.winner = State.Winner;
                 r.trucks = State.Trucks;
                 r.banner = State.Banner;
@@ -286,6 +293,9 @@ namespace RollingRivals.Hud
 
         // The vanilla-looking HUD (Style/StyledHud) rides this object from its creation.
         private void Awake() => Style.StyledHud.Attach(this);
+
+        // Sudden death's dark scene (SuddenDeathLighting).
+        private void Update() => SuddenDeathLighting.Tick();
 
         private void OnGUI()
         {

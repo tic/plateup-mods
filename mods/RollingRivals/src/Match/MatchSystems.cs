@@ -183,7 +183,7 @@ namespace RollingRivals.Match
                     {
                         continue;
                     }
-                    if (!frozen)
+                    if (!frozen && !e.NoReputation)
                     {
                         int before = EntityManager.GetComponentData<CRrReputation>(truck).Value;
                         // Food Snobs never reaches here: a snob raises no serve (Cards/CustomerCards.cs).

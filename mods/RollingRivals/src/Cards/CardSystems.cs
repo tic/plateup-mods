@@ -56,7 +56,7 @@ namespace RollingRivals.Cards
                     Debug.Log($"[RR] Cards forced by devCards: {string.Join(", ", forced.Select(RrCards.Name))}");
                 }
             }
-            if (match.SuddenDeath)
+            if (match.SuddenDeath || match.SuddenDeathNext)
             {
                 if (!inPlay.Contains(RrCard.SuddenDeath))
                 {

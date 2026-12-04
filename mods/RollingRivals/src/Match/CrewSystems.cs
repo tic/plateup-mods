@@ -57,7 +57,18 @@ namespace RollingRivals.Match
             RrMatchRecord.Set(em, match);
             int day = RrMatchRecord.Day(em);
             em.AddComponentData(truck, new CRrEliminated { Order = match.Eliminations, Day = day, Reason = reason });
-            Debug.Log($"[RR] Truck {em.GetComponentData<CRrTruck>(truck).Index} eliminated ({reason}) on day {day}, elimination moment {match.Eliminations}");
+            // User request 2026-12-03: a truck that loses in sudden death (any elimination while it is served) ends on 0
+            // reputation, so the HUD and the results agree. Set directly, not a loss event: no popup, no Bad Neighbors.
+            // Trucks out in the same moment were tied at the frozen value, so their ranking is unchanged (truck index).
+            bool zero = match.SuddenDeath && !match.Ended && em.HasComponent<CRrReputation>(truck);
+            if (zero)
+            {
+                CRrReputation rep = em.GetComponentData<CRrReputation>(truck);
+                rep.Value = 0;
+                em.SetComponentData(truck, rep);
+            }
+            Debug.Log($"[RR] Truck {em.GetComponentData<CRrTruck>(truck).Index} eliminated ({reason}) on day {day}, elimination moment {match.Eliminations}"
+                + (zero ? ", reputation set to 0 (sudden death)" : ""));
             return true;
         }
 
@@ -213,6 +224,16 @@ namespace RollingRivals.Match
                     string how;
                     Entity entry = FindInRoster(match.MatchId, player.ID, nameHash, present);
                     CRrRosterEntry found = entry != Entity.Null ? EntityManager.GetComponentData<CRrRosterEntry>(entry) : default;
+                    if (entry != Entity.Null && found.Truck < 0)
+                    {
+                        // They abandoned this match (RrAbandon.Leave): back only as a spectator.
+                        found.PlayerId = player.ID;
+                        EntityManager.SetComponentData(entry, found);
+                        Set(e, new CRrCrew { Truck = -1, MatchId = match.MatchId });
+                        Debug.Log($"[RR] Player {player.ID} (index {player.Index}, input source {player.InputSource}, peer name hash {nameHash})"
+                            + " abandoned this match earlier: spectates");
+                        continue;
+                    }
                     if (entry != Entity.Null && found.Truck < match.TruckCount)
                     {
                         how = found.PlayerId == player.ID ? "roster, same player ID" : $"roster, same peer name (was player {found.PlayerId})";

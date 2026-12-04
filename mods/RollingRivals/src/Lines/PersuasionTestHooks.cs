@@ -32,6 +32,38 @@ namespace RollingRivals.Lines
             return new Dictionary<string, object> { ["Name"] = "", ["Id"] = 0 };
         }
 
+        // A to-go main of truck's dish: Name, Id ("" / 0 if none) and Serving, the running trucks that serve it (where a
+        // customer persuaded with it goes), as "0,2".
+        public static Dictionary<string, object> TruckMain(int truck)
+        {
+            EntityManager em = Em;
+            Entity e = RrTrucks.Find(em, truck);
+            int dish = e != Entity.Null ? em.GetComponentData<CRrTruck>(e).Dish : 0;
+            using EntityQuery q = em.CreateEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<CMenuItem>(), ComponentType.ReadOnly<CMenuItemMain>() },
+                None = new[] { ComponentType.ReadOnly<CDisabledMenuItem>() },
+            });
+            using NativeArray<CMenuItem> items = q.ToComponentDataArray<CMenuItem>(Allocator.Temp);
+            foreach (CMenuItem m in items)
+            {
+                if (m.SourceDish == dish && ToGo.ApplyToGoServingware.WasDirtying(m.Item) && GameData.Main.TryGet(m.Item, out Item item))
+                {
+                    var sources = new HashSet<int>();
+                    foreach (CMenuItem o in items)
+                    {
+                        if (o.Item == m.Item)
+                        {
+                            sources.Add(o.SourceDish);
+                        }
+                    }
+                    List<int> serving = PersuadeCustomers.TrucksServing(em, sources);
+                    return new Dictionary<string, object> { ["Name"] = item.name, ["Id"] = m.Item, ["Serving"] = string.Join(",", serving) };
+                }
+            }
+            return new Dictionary<string, object> { ["Name"] = "", ["Id"] = 0, ["Serving"] = "" };
+        }
+
         // Where to put the player crewing crewTruck (the scenario teleports it there): `distance` tiles from the front customer of rivalTruck's line, in the direction
         // (of 8) that keeps it furthest from every other customer of that line. MinDistance: to the nearest of them.
         public static Dictionary<string, object> StandNear(int crewTruck, int rivalTruck, float distance)

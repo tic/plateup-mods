@@ -36,6 +36,8 @@ namespace RollingRivals
             // The dev stats panel (Match/RrDevStats.cs), off unless the dev menu or devStatsPanel turns it on.
             RrDevStatsPanel.Create();
             Lobby.MatchSettingsMenu.Register();
+            // A client's Abandon confirm page in the pause view (Match/Abandon.cs).
+            KitchenLib.UI.PlateUp.PreferenceMenus.PauseMenuPreferencesesMenu.RegisterUsableMenu(typeof(RrAbandonMenu));
             // The HQ lobby's channel (Lobby/LobbyChannel.cs): the parked trucks' stripe colours.
             KitchenLib.Utils.ViewUtils.RegisterView(Lobby.RrLobbyView.ViewTypeName, typeof(Lobby.SRrLobbyChannel), typeof(Lobby.RrLobbyView));
             // The match HUD (Hud/): one view per machine, fed by the host's SendRrHud.

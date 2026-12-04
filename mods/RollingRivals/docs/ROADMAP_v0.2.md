@@ -72,7 +72,7 @@ The apron's ready-pad tiles become free space.
 
 ### Sudden death
 
-Sudden death is meant to force a loss: conditions get worse until serving is impossible.
+Sudden death is meant to force a loss: conditions get worse until serving is impossible. (User request 2026-12-03: the final day ends into an ordinary night, with summary, setup, letters and building; the next service day is sudden death. A truck that loses in sudden death ends on 0 reputation.)
 
 **Spawn interval**
 

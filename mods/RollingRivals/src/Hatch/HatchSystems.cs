@@ -355,7 +355,7 @@ namespace RollingRivals.Hatch
                 }
                 EntityManager.AddComponent<CRrServed>(group);
                 Entity e = EntityManager.CreateEntity();
-                EntityManager.AddComponentData(e, new CRrServedEvent { Truck = truck });
+                EntityManager.AddComponentData(e, new CRrServedEvent { Truck = truck, NoReputation = Cards.EatAnything.AteWrongDish(EntityManager, group) });
                 Debug.Log($"[RR] Served truck {truck}: items {string.Join(",", items)}");
                 Cards.RrCustomerCards.AfterServe(EntityManager, group, truck, Time.TotalTime);
             }

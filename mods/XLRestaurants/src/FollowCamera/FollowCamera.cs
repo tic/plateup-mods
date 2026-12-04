@@ -63,6 +63,15 @@ namespace XLRestaurants.FollowCamera
 
         private static readonly List<Transform> _localPlayers = new List<Transform>();
         private static float _nextScan;
+        // A local player's view is replaced when they switch to or from crane (advanced build) mode: the followed
+        // transform is destroyed and a new view appears a frame or more later. Until it is found, the camera keeps
+        // framing where the players were (an anchor at their last midpoint) instead of falling back to the vanilla
+        // whole-restaurant framing, which read as a jarring zoom-out (playtest 2026-12-03).
+        private const float LostViewGraceSeconds = 1.5f;
+        private static Transform _anchor;
+        private static Vector3 _lastMidpoint;
+        private static bool _haveMidpoint;
+        private static float _graceUntil;
         private static bool _overriding;
         private static string _lastState;
         private static float _nextStateLog;
@@ -119,10 +128,28 @@ namespace XLRestaurants.FollowCamera
                 _nextScan = Time.unscaledTime + RescanInterval;
                 ScanLocalPlayers();
             }
-            _localPlayers.RemoveAll(t => t == null);
+            if (_localPlayers.RemoveAll(t => t == null) > 0 && wanted)
+            {
+                // A followed view went away (crane mode switch): look for its replacement now, and hold the shot.
+                ScanLocalPlayers();
+                _nextScan = Time.unscaledTime + RescanInterval;
+                _graceUntil = Time.unscaledTime + LostViewGraceSeconds;
+            }
+            if (wanted && _localPlayers.Count == 0 && _overriding && _haveMidpoint && Time.unscaledTime < _graceUntil)
+            {
+                // Still waiting for the new view: keep it every frame rather than every RescanInterval.
+                ScanLocalPlayers();
+            }
 
             if (wanted && _localPlayers.Count > 0)
             {
+                Vector3 sum = Vector3.zero;
+                foreach (Transform t in _localPlayers)
+                {
+                    sum += t.position;
+                }
+                _lastMidpoint = sum / _localPlayers.Count;
+                _haveMidpoint = true;
                 TargetGroup.m_Targets = _localPlayers
                     .Select(t => new CinemachineTargetGroup.Target { target = t, radius = FollowCameraSettings.PlayerRadius, weight = 1f })
                     .ToArray();
@@ -134,8 +161,15 @@ namespace XLRestaurants.FollowCamera
                     ModCommon.Hud.PatienceHud.Show(ModCommon.Hud.PatienceHud.PriorityFollowCamera);
                 }
             }
+            else if (wanted && _overriding && _haveMidpoint && Time.unscaledTime < _graceUntil)
+            {
+                Transform anchor = Anchor();
+                anchor.position = _lastMidpoint;
+                TargetGroup.m_Targets = new[] { new CinemachineTargetGroup.Target { target = anchor, radius = FollowCameraSettings.PlayerRadius, weight = 1f } };
+            }
             else if (_overriding)
             {
+                _haveMidpoint = false;
                 RestoreVanillaTargets();
                 _overriding = false;
             }
@@ -201,6 +235,17 @@ namespace XLRestaurants.FollowCamera
             {
                 _vcam.m_Lens.FarClipPlane = inRestaurant ? Mathf.Max(_vanillaFarClip, RestaurantFarClip) : _vanillaFarClip;
             }
+        }
+
+        private static Transform Anchor()
+        {
+            if (_anchor == null)
+            {
+                var go = new GameObject("XLR follow camera anchor");
+                Object.DontDestroyOnLoad(go);
+                _anchor = go.transform;
+            }
+            return _anchor;
         }
 
         private static void ScanLocalPlayers()

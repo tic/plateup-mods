@@ -95,6 +95,7 @@ namespace RollingRivals.Hud
             s.Day = phase.Day;
             s.FinalDay = match.FinalDay;
             s.SuddenDeath = match.SuddenDeath;
+            s.SuddenDeathNext = match.SuddenDeathNext;
             s.Winner = match.Ended ? match.Winner : -1;
             s.MaxRep = RrConfig.MaxReputation;
             bool hidden = match.SuddenDeath && !match.Ended;
@@ -119,7 +120,8 @@ namespace RollingRivals.Hud
                 {
                     Index = i,
                     State = isOut ? 'o' : crew.Count > 0 ? 'r' : 'i',
-                    Rep = hidden ? -1 : rep.Value,
+                    // Out trucks show theirs: 0 for a sudden-death loss, below the tie for the others, so nothing is given away.
+                    Rep = hidden && !isOut ? -1 : rep.Value,
                     // v0.2: only customers standing in line or at the window, not those still walking there.
                     Line = RrLines.Standing(EntityManager, i),
                     Crew = crew.Count,

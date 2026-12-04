@@ -349,7 +349,7 @@ namespace RollingRivals.Match
             List<string> lines = new List<string>
             {
                 (match.Ended ? $"Match over, winner {match.Winner}" : "Match running") + $", day {day} of {match.FinalDay}"
-                    + $"{(match.SuddenDeath ? ", sudden death" : "")}, phase {phase}",
+                    + $"{(match.SuddenDeath ? ", sudden death" : match.SuddenDeathNext ? ", sudden death next" : "")}, phase {phase}",
             };
             foreach (KeyValuePair<int, Entity> truck in Trucks(em))
             {

@@ -13,6 +13,13 @@ namespace RollingRivals.Identity
 
         private void Awake() => _live++;
 
-        private void OnDestroy() => _live--;
+        // A client's pending leave after Abandon (Match/Abandon.cs).
+        private void Update() => Match.RrAbandon.ClientTick();
+
+        private void OnDestroy()
+        {
+            _live--;
+            Match.RrAbandon.ClientReset();
+        }
     }
 }

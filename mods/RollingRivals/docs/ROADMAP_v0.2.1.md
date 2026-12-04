@@ -66,7 +66,7 @@ A daily modifier card, inspired by Turbo's daily cards.
   | 4 | easy or medium (50/50) |
   | 5 | medium |
   | 6 | hard (90%) or extreme (10%) |
-  | Sudden death | no new card; the fixed **Sudden Death** card is added, and its pause-menu entry explains sudden death |
+  | Sudden death | no new card; the fixed **Sudden Death** card is added at the setup of the ordinary night after the final-day tie (revealed like any new card), and its pause-menu entry explains sudden death |
 
 - **Other match lengths.** Stretch or shrink the schedule so the hard or extreme card always lands on the final day. Day 1 and sudden death never draw a card.
 
@@ -94,6 +94,7 @@ Weighted toward easy cards. Balance comes after testing.
 | Word of Mouth | +1 reputation per serve | good |
 | Bad Reviews | +1 reputation lost per walk-away | bad |
 | Adventurous Eaters | +10% variant order rate | mixed |
+| Indecisive | customers take 10% longer to order | bad |
 
 **Medium**
 | Card | Effect | Tag |
@@ -111,7 +112,7 @@ Weighted toward easy cards. Balance comes after testing.
 | Card | Effect | Tag |
 |---|---|---|
 | Faulty Equipment | appliances run at 0.8× speed | `speed` |
-| Food Snobs | customers have a 5% chance to leave without eating or paying after being served; no reputation penalty, and they can move on to other trucks | `reputation` |
+| Food Snobs | customers have a 5% chance to leave without eating or paying after being served; no reputation penalty, and they can move on to other trucks | `customers` |
 | Sticky Situation | start the day with a medium mess on every free tile (kitchen and apron) | `mess` |
 | Reputation Matters | trucks with lower reputation get fewer customers (100% at full, 50% at 0) | `customers` |
 | Rough Start | trucks start each day with −10×D reputation (not below 1; not in sudden death) | `reputation` |

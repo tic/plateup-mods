@@ -29,7 +29,7 @@ Each truck gets a name that's a pun on its dish (*Lettuce Roll*, *Kale on Wheels
 - Customers walk in from the street and pick a truck. **Shorter lines draw more customers.** Lines form in front of each window and snake back across the court.
 - Two patience bars keep the pressure on: the **window bar** for the customer being served, and the **line bar** for everyone still waiting.
 - Lost a customer? There's a chance they'll walk over and join a rival's line instead.
-- **Poach their customers.** Stand near a rival's line holding a finished main in a to-go box and its customers may switch to the back of your line. The more fed up they are with waiting, the likelier they are to come over. Each customer can only be talked round once, and the one at the window won't budge.
+- **Poach their customers.** Stand near a line holding a finished main in a to-go box and its customers may switch to the back of the line of the truck that serves that dish. Hold your own dish to win them for yourself, or a third truck's dish to send a rival's customers somewhere else. The more fed up they are with waiting, the likelier they are to come over. Each customer can only be talked round once, and the one at the window won't budge.
 - Customers wear the colour of the truck they picked first, so you can see at a glance whose line is whose, and who defected.
 - **Fancy orders pay more.** Build what a variant of your dish needs (a cheese source for cheeseburgers, say) inside your truck or on its apron before the day starts, and some of that day's customers order the variant and pay half as much again. Don't want them? Take the appliance away before the next day.
 
@@ -60,7 +60,7 @@ From day 2, every setup starts with a **card** drawn for all trucks alike, and e
 
 ## Last truck standing, or sudden death
 
-The match ends when only one truck is left, or after the final day, when the highest reputation wins. A tie for the top goes to **sudden death**: reputation is frozen, customers arrive faster and faster (one every second per truck after ten minutes) while patience drains away, and the first truck to lose a customer is out. Its whole line walks over to the trucks still standing.
+The match ends when only one truck is left, or after the final day, when the highest reputation wins. A tie for the top goes to **sudden death**: the final day ends with an ordinary night (summary, shop, building), and the next day is sudden death: reputation is frozen, customers arrive faster and faster (one every second per truck after ten minutes) while patience drains away, and the first truck to lose a customer is out, with 0 reputation on the results. Its whole line walks over to the trucks still standing.
 
 ![The match results screen: Green Machine wins](docs/images/results.png)
 
@@ -69,6 +69,8 @@ Then everyone heads back to the HQ. Matches are never saved, so your normal runs
 ## Fair play for uneven teams
 
 A solo chef against a duo isn't hopeless: a short-handed truck draws fewer customers and earns more per serve. If a team's whole crew disconnects, the truck waits 30 seconds for them to come back before it's eliminated, and players who rejoin go straight back to their truck.
+
+**Leaving on purpose.** A client can pick **Abandon** in the pause menu (with a confirm) to drop out of the match and go back to their own game. If everyone on a truck abandons, it's eliminated straight away, with no 30-second wait, and a player who abandoned and rejoins only watches. When the host picks Abandon, the match ends for everyone with no winner.
 
 ## Works well with
 

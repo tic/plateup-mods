@@ -15,6 +15,8 @@ namespace RollingRivals.Hud
         public int Day;
         public int FinalDay;
         public bool SuddenDeath;
+        // The night after a final-day tie: the next service day is sudden death (wired as suddenDeath 2).
+        public bool SuddenDeathNext;
         public int Winner = -1;
         // The reputation bar's full length (RrConfig.MaxReputation on the host).
         public int MaxRep = 100;
@@ -78,7 +80,7 @@ namespace RollingRivals.Hud
     // vanilla MessagePack type, so it reaches clients; mod view types arrive as null, see AutomationPhase2's
     // GAME_INTERNALS "Mod view/response types don't cross the network"). Records are separated by '\n', fields by ';'.
     // The first record starts with the version tag; a client that doesn't know the version draws nothing.
-    //   RR1;matchId;phase;seconds;day;finalDay;suddenDeath 0/1;winner;maxRep
+    //   RR1;matchId;phase;seconds;day;finalDay;suddenDeath 0/1/2 (2: next day);winner;maxRep
     //   T;index;state r/o/i;rep (-1 hidden);line;crew;hue;name        one per truck
     //   P;playerId:truck,...                                           every player in the match (-1: spectator)
     //   M;truck:money,...
@@ -96,7 +98,7 @@ namespace RollingRivals.Hud
         {
             var sb = new StringBuilder(512);
             sb.Append(Version).Append(';').Append(N(s.MatchId)).Append(';').Append(s.Phase).Append(';').Append(N(s.Seconds)).Append(';')
-                .Append(N(s.Day)).Append(';').Append(N(s.FinalDay)).Append(';').Append(s.SuddenDeath ? '1' : '0').Append(';').Append(N(s.Winner))
+                .Append(N(s.Day)).Append(';').Append(N(s.FinalDay)).Append(';').Append(s.SuddenDeath ? '1' : s.SuddenDeathNext ? '2' : '0').Append(';').Append(N(s.Winner))
                 .Append(';').Append(N(s.MaxRep));
             if (!s.InMatch)
             {
@@ -173,6 +175,7 @@ namespace RollingRivals.Hud
             }
             state.Phase = head[2][0];
             state.SuddenDeath = head[6] == "1";
+            state.SuddenDeathNext = head[6] == "2";
             for (int r = 1; r < records.Length; r++)
             {
                 string rec = records[r];
@@ -355,7 +358,7 @@ namespace RollingRivals.Hud
                     t.PanelRows.Add(d.Out ? $"{name}: OUT   (served {d.Served}, lost {d.Lost})"
                         : $"{name}: served {d.Served}, lost {d.Lost}, reputation {(s.SuddenDeath ? "?" : (d.RepChange >= 0 ? "+" : "") + d.RepChange)}");
                 }
-                t.PanelTitle = s.SuddenDeath && s.Day >= s.FinalDay ? $"Day {s.Day} over: a tie! Sudden death next" : $"Day {s.Day} over";
+                t.PanelTitle = s.SuddenDeathNext ? $"Day {s.Day} over: a tie! Sudden death next" : $"Day {s.Day} over";
                 t.PanelFooter = $"Setup starts in {s.Seconds}s";
             }
             else if (s.Phase == 'R')

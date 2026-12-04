@@ -52,7 +52,7 @@ namespace RollingRivals.Hud.Style
         public void Refresh(HudState s, HudTexts texts)
         {
             string tag = "";
-            if (s.SuddenDeath && (s.Phase == 'S' || s.Phase == 'C' || s.Phase == 'V'))
+            if ((s.SuddenDeath || s.SuddenDeathNext) && (s.Phase == 'S' || s.Phase == 'C' || s.Phase == 'V'))
             {
                 tag = "<color=#FF6B6B>Sudden death</color>";
             }

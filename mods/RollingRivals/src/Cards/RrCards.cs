@@ -27,6 +27,8 @@ namespace RollingRivals.Cards
         WordOfMouth = 10,
         BadReviews = 11,
         AdventurousEaters = 12,
+        // v0.2.1 feedback: an easy card added after the sets (ids 26..29 are reserved, so 35).
+        Indecisive = 35,
         // Medium
         FaultyWiring = 13,
         HotPotato = 14,
@@ -107,6 +109,7 @@ namespace RollingRivals.Cards
             D(RrCard.WordOfMouth, "Word of Mouth", RrCardDifficulty.Easy, null, "+1 reputation per serve"),
             D(RrCard.BadReviews, "Bad Reviews", RrCardDifficulty.Easy, null, "+1 reputation lost per walk-away"),
             D(RrCard.AdventurousEaters, "Adventurous Eaters", RrCardDifficulty.Easy, null, "+10% variant orders"),
+            D(RrCard.Indecisive, "Indecisive", RrCardDifficulty.Easy, null, "customers take 10% longer to order"),
             D(RrCard.FaultyWiring, "Faulty Wiring", RrCardDifficulty.Medium, "speed", "appliances run at 0.9x speed"),
             D(RrCard.HotPotato, "Hot Potato", RrCardDifficulty.Medium, "customers", "angry customers always move to another truck"),
             D(RrCard.FoodCritics, "Food Critics", RrCardDifficulty.Medium, "reputation", "walk-away reputation loss x2"),
@@ -114,7 +117,7 @@ namespace RollingRivals.Cards
             D(RrCard.LunchRush, "Lunch Rush", RrCardDifficulty.Medium, "customers", "customers arrive in bursts"),
             D(RrCard.PickyEaters, "Picky Eaters", RrCardDifficulty.Medium, "variants", "a variant order that walks away costs 2 more reputation"),
             D(RrCard.FaultyEquipment, "Faulty Equipment", RrCardDifficulty.Hard, "speed", "appliances run at 0.8x speed"),
-            D(RrCard.FoodSnobs, "Food Snobs", RrCardDifficulty.Hard, "reputation",
+            D(RrCard.FoodSnobs, "Food Snobs", RrCardDifficulty.Hard, "customers",
                 "customers have a 5% chance to leave without eating or paying after being served. They incur no reputation penalty and can move on to other trucks."),
             D(RrCard.CateringJob, "Catering Job", RrCardDifficulty.Hard, "economy", "no payment at the window; 500 coins at the end of the day, -100 per lost customer"),
             D(RrCard.SkeletonCrew, "Skeleton Crew", RrCardDifficulty.Hard, "patience", "patience -30%"),
@@ -344,6 +347,10 @@ namespace RollingRivals.Cards
         // Both patience bars (RrPatience): Short Fuse -10%, Easygoing Crowd +10% per copy; Skeleton Crew x0.7 on top.
         public static float PatienceFactor =>
             Stack(1f - (0.10f * Of(RrCard.ShortFuse)) + (0.10f * Of(RrCard.EasygoingCrowd))) * (Has(RrCard.SkeletonCrew) ? 0.7f : 1f);
+
+        // Ordering time (RrIndecisive: a window customer's vanilla thinking time, CGroupChoosingOrder.RemainingTime):
+        // Indecisive +10% per copy.
+        public static float OrderTimeFactor => Stack(1f + (0.10f * Of(RrCard.Indecisive)));
 
         // Letter prices (TruckShopPicker): Inflation +15% per copy; Price Gouging x1.5 on top.
         public static float LetterPriceFactor => Stack(1f + (0.15f * Of(RrCard.Inflation))) * (Has(RrCard.PriceGouging) ? 1.5f : 1f);

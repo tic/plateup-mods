@@ -17,13 +17,16 @@ namespace RollingRivals.Lines
 
     // v0.2.1 Persuasion. A player holding a finished main course in a to-go container (a CMenuItem + CMenuItemMain item
     // of the run that was served on servingware before RR cleared its DirtiesTo, ApplyToGoServingware.WasDirtying) who
-    // stands within PersuasionRange tiles of a customer waiting in a RIVAL truck's line may win it over: once per second
-    // each such customer rolls on its own, with a chance from its line patience L (CRrInLine.LineRemaining): linear from
-    // PersuasionChanceFull at L = 1 to PersuasionChanceEmpty at L = 0 (DevPersuasionChance replaces it in tests). A
-    // persuaded customer joins the back of the persuader's truck's line with full line patience and CRrPersuaded; the
-    // meal is not used up. Never: the window customer (not CRrInLine), a customer already persuaded, the player's own
-    // truck's customers, a spectator or a player whose truck is not running. Host only (player positions and held items
-    // are host state), so it works the same for remote players. During service only.
+    // stands within PersuasionRange tiles of a customer waiting in a line may send it to the truck that dish is for: the
+    // running trucks whose CRrTruck.Dish is a SourceDish of that menu item (TargetTruck: the persuader's own truck if it
+    // is one of them, else a random one). So player A can send truck B's customers to truck C by holding C's dish. Once
+    // per second each customer in range of such a player rolls on its own, with a chance from its line patience L
+    // (CRrInLine.LineRemaining): linear from PersuasionChanceFull at L = 1 to PersuasionChanceEmpty at L = 0
+    // (DevPersuasionChance replaces it in tests). A persuaded customer joins the back of the target truck's line with
+    // full line patience and CRrPersuaded; the meal is not used up. Never: the window customer (not CRrInLine), a
+    // customer already persuaded, a customer whose own truck serves the held dish, a dish no running truck serves, a
+    // spectator or a player whose own truck is not running (the persuader must be an active player of the match). Host
+    // only (player positions and held items are host state), so it works the same for remote players. During service.
     [UpdateInGroup(typeof(CustomerCreationGroup))]
     [UpdateBefore(typeof(ManageLines))]
     public class PersuadeCustomers : RestaurantSystem, IModSystem
@@ -44,8 +47,10 @@ namespace RollingRivals.Lines
         public static int Ticks { get; private set; }
         public static int Candidates { get; private set; }
 
-        private readonly HashSet<int> _mains = new HashSet<int>();
-        private readonly List<(Vector3 Pos, int Truck)> _players = new List<(Vector3, int)>();
+        // Main item -> the dishes it belongs to (CMenuItem.SourceDish).
+        private readonly Dictionary<int, HashSet<int>> _mains = new Dictionary<int, HashSet<int>>();
+        // Each persuader: position, own truck and the running trucks serving the held dish.
+        private readonly List<(Vector3 Pos, int Truck, List<int> Targets)> _players = new List<(Vector3, int, List<int>)>();
         private EntityQuery _playerQuery;
         private EntityQuery _lineQuery;
         private EntityQuery _menuQuery;
@@ -127,7 +132,7 @@ namespace RollingRivals.Lines
                 float bestSq = float.MaxValue;
                 for (int p = 0; p < _players.Count; p++)
                 {
-                    if (_players[p].Truck == customer.Truck)
+                    if (_players[p].Targets.Contains(customer.Truck))
                     {
                         continue;
                     }
@@ -156,7 +161,8 @@ namespace RollingRivals.Lines
                 {
                     continue;
                 }
-                Persuade(EntityManager, group, customer.Truck, _players[best].Truck, now, place.LineRemaining, chance, Mathf.Sqrt(bestSq));
+                int to = TargetTruck(_players[best].Truck, _players[best].Targets);
+                Persuade(EntityManager, group, customer.Truck, to, now, place.LineRemaining, chance, Mathf.Sqrt(bestSq));
             }
         }
 
@@ -172,10 +178,41 @@ namespace RollingRivals.Lines
             LastTo = to;
             LastChance = chance;
             Debug.Log($"[RR] Persuaded: customer {group} leaves truck {from}'s line (line patience {lineLeft:0.00}, chance"
-                + $" {chance * 100f:0.0}%/s, persuader {distance:0.00} tiles away) for the back of truck {to}'s line");
+                + $" {chance * 100f:0.0}%/s, persuader {distance:0.00} tiles away) for the back of truck {to}'s line (the held dish's truck)");
         }
 
-        // Every non-spectating player of this match whose truck is running and who holds a to-go main.
+        // Where a persuaded customer goes: the persuader's own truck if it serves the dish, else a random one of them.
+        public static int TargetTruck(int ownTruck, List<int> targets)
+        {
+            if (targets.Contains(ownTruck))
+            {
+                return ownTruck;
+            }
+            return targets[Mathf.Min(targets.Count - 1, (int)(RrLines.Roll() * targets.Count))];
+        }
+
+        // The running trucks whose dish is one of sourceDishes (a truck without a dish, dev only, takes any main).
+        public static List<int> TrucksServing(EntityManager em, HashSet<int> sourceDishes)
+        {
+            var list = new List<int>();
+            for (int i = 0; i < Lot.RrLot.MaxTrucks; i++)
+            {
+                Entity e = RrTrucks.Find(em, i);
+                if (e == Entity.Null || !RrTrucks.IsRunning(em, e))
+                {
+                    continue;
+                }
+                int dish = em.GetComponentData<CRrTruck>(e).Dish;
+                if (dish == 0 || sourceDishes.Contains(dish))
+                {
+                    list.Add(i);
+                }
+            }
+            return list;
+        }
+
+        // Every non-spectating player of this match whose truck is running and who holds a to-go main some running truck
+        // serves.
         private void CollectPersuaders(int matchId)
         {
             _players.Clear();
@@ -192,11 +229,17 @@ namespace RollingRivals.Lines
                 {
                     continue;
                 }
-                if (!HoldsToGoMain(EntityManager, player, _mains))
+                int held = HeldToGoMain(EntityManager, player, _mains.Keys);
+                if (held == 0)
                 {
                     continue;
                 }
-                _players.Add((EntityManager.GetComponentData<CPosition>(player).Position, crew.Truck));
+                List<int> targets = TrucksServing(EntityManager, _mains[held]);
+                if (targets.Count == 0)
+                {
+                    continue;
+                }
+                _players.Add((EntityManager.GetComponentData<CPosition>(player).Position, crew.Truck, targets));
             }
         }
 
@@ -206,24 +249,29 @@ namespace RollingRivals.Lines
             using NativeArray<CMenuItem> items = _menuQuery.ToComponentDataArray<CMenuItem>(Allocator.Temp);
             foreach (CMenuItem item in items)
             {
-                _mains.Add(item.Item);
+                if (!_mains.TryGetValue(item.Item, out HashSet<int> dishes))
+                {
+                    dishes = new HashSet<int>();
+                    _mains[item.Item] = dishes;
+                }
+                dishes.Add(item.SourceDish);
             }
         }
 
-        // The player holds a finished main course of the run's menu that is served in a to-go container.
-        public static bool HoldsToGoMain(EntityManager em, Entity player, HashSet<int> mains)
+        // The finished main course of the run's menu, served in a to-go container, that the player holds (its id), or 0.
+        public static int HeldToGoMain(EntityManager em, Entity player, ICollection<int> mains)
         {
             if (!em.HasComponent<CItemHolder>(player))
             {
-                return false;
+                return 0;
             }
             Entity held = em.GetComponentData<CItemHolder>(player).HeldItem;
             if (held == Entity.Null || !em.Exists(held) || !em.HasComponent<CItem>(held))
             {
-                return false;
+                return 0;
             }
             int id = em.GetComponentData<CItem>(held).ID;
-            return mains.Contains(id) && ToGo.ApplyToGoServingware.WasDirtying(id);
+            return mains.Contains(id) && ToGo.ApplyToGoServingware.WasDirtying(id) ? id : 0;
         }
 
         // Test hook support: the main items of the run now.
