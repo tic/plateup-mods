@@ -42,6 +42,8 @@ namespace RollingRivals
             KitchenLib.Utils.ViewUtils.RegisterView(Lobby.RrLobbyView.ViewTypeName, typeof(Lobby.SRrLobbyChannel), typeof(Lobby.RrLobbyView));
             // The match HUD (Hud/): one view per machine, fed by the host's SendRrHud.
             KitchenLib.Utils.ViewUtils.RegisterView(Hud.RrHudView.ViewTypeName, typeof(SRrHudChannel), typeof(Hud.RrHudView));
+            // AP2's smart grabber picker shows only the grabber's truck's items in a match (Recipes/GrabberPickerScope.cs).
+            Recipes.GrabberPickerScope.Register();
         }
     }
 }

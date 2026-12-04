@@ -11,9 +11,11 @@ using UnityEngine;
 
 namespace AutomationPhase2.GrabberEditing
 {
-    // Host-side state of the picker: which player is picking for which grabber. Session goes up each time a picker opens,
-    // so a stale answer from an earlier picker is ignored. One picker is open at a time.
-    public struct SSmartGrabberPicker : IComponentData, IModComponent
+    // Host-side state of one open picker: which player is picking for which grabber. One entity per open picker, so
+    // several players can pick at once (one picker per player, one per grabber). Session is unique for the whole
+    // process (PickerState.NextSession), so an answer or a cached item list from an earlier picker, an earlier
+    // restaurant or an earlier run can never be taken for this one.
+    public struct CSmartGrabberPicker : IComponentData, IModComponent
     {
         public int Session;
         public int Player;
@@ -29,23 +31,57 @@ namespace AutomationPhase2.GrabberEditing
     // Opened by GrabberHoldAct (hold Act on a smart grabber during prep).
     public static class PickerState
     {
-        // A picker left open this long (say, by a client that disconnected) stops blocking others.
+        // A picker left open this long (say, by a client that disconnected) is closed by the host.
         public const float Timeout = 120f;
 
-        public static SSmartGrabberPicker Get(EntityManager em)
+        // Never reset, so sessions stay unique across restaurants and runs in one process. Seeded from the clock so a
+        // restarted host is unlikely to reuse a session a client still remembers answering.
+        private static int _nextSession = (Environment.TickCount & 0x3FFFFFFF) + 1;
+
+        public static int NextSession() => _nextSession++;
+
+        public static List<(Entity Entity, CSmartGrabberPicker State)> All(EntityManager em)
         {
-            EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SSmartGrabberPicker>());
-            return query.CalculateEntityCount() == 1 ? query.GetSingleton<SSmartGrabberPicker>() : default;
+            List<(Entity, CSmartGrabberPicker)> all = new List<(Entity, CSmartGrabberPicker)>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<CSmartGrabberPicker>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                all.Add((e, em.GetComponentData<CSmartGrabberPicker>(e)));
+            }
+            return all;
         }
 
-        public static void Set(EntityManager em, SSmartGrabberPicker state)
+        // The player entity with this CPlayer.ID, or Entity.Null.
+        public static Entity PlayerEntity(EntityManager em, int playerId)
         {
-            EntityQuery query = em.CreateEntityQuery(ComponentType.ReadWrite<SSmartGrabberPicker>());
-            if (query.CalculateEntityCount() == 0)
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<CPlayer>());
+            using NativeArray<Entity> players = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity p in players)
             {
-                em.CreateEntity(typeof(SSmartGrabberPicker));
+                if (em.GetComponentData<CPlayer>(p).ID == playerId)
+                {
+                    return p;
+                }
             }
-            query.SetSingleton(state);
+            return Entity.Null;
+        }
+
+        // Opens a picker for the player on the grabber, unless the player already has one open or another player is
+        // editing this grabber (the second player is refused; see docs/DEVELOPMENT.md). Returns the session, or 0.
+        public static int TryOpen(EntityManager em, int player, Entity grabber, float now)
+        {
+            foreach ((Entity _, CSmartGrabberPicker open) in All(em))
+            {
+                if (open.Player == player || open.Grabber == grabber)
+                {
+                    return 0;
+                }
+            }
+            int session = NextSession();
+            Entity e = em.CreateEntity(typeof(CSmartGrabberPicker));
+            em.SetComponentData(e, new CSmartGrabberPicker { Session = session, Player = player, Grabber = grabber, OpenedAt = now });
+            return session;
         }
     }
 
@@ -80,9 +116,10 @@ namespace AutomationPhase2.GrabberEditing
     // reaches the other machine. See docs/GAME_INTERNALS.md "Views and client -> host answers".
     public static class PickerWire
     {
-        private const string ViewTag = "AP2SGP1";
+        private const string ViewTag = "AP2SGP2";
         private const string AnswerTag = "AP2SGA1";
 
+        // One open picker. The view carries every open picker; each machine opens the ones for its local players.
         public struct ViewState
         {
             public int Session;
@@ -99,30 +136,42 @@ namespace AutomationPhase2.GrabberEditing
             public bool Cancelled;
         }
 
-        public static string Encode(ViewState s)
+        // AP2SGP2|session:player:current:id.id.id|session:player:current:id.id...
+        public static string Encode(List<ViewState> states)
         {
-            string available = s.Available == null ? "" : string.Join(",", s.Available.Select(i => i.ToString(CultureInfo.InvariantCulture)));
-            return string.Join("|", ViewTag, Num(s.Session), Num(s.Player), Num(s.Current), available);
+            IEnumerable<string> entries = states.Select(s => string.Join(":", Num(s.Session), Num(s.Player), Num(s.Current),
+                string.Join(".", (s.Available ?? Array.Empty<int>()).Select(Num))));
+            return string.Join("|", new[] { ViewTag }.Concat(entries));
         }
 
-        public static bool TryDecode(string text, out ViewState s)
+        public static bool TryDecode(string text, out List<ViewState> states)
         {
-            s = default;
+            states = null;
             string[] parts = text?.Split('|');
-            if (parts == null || parts.Length != 5 || parts[0] != ViewTag
-                || !TryNum(parts[1], out s.Session) || !TryNum(parts[2], out s.Player) || !TryNum(parts[3], out s.Current))
+            if (parts == null || parts.Length < 1 || parts[0] != ViewTag)
             {
                 return false;
             }
-            List<int> available = new List<int>();
-            foreach (string part in parts[4].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            states = new List<ViewState>();
+            for (int p = 1; p < parts.Length; p++)
             {
-                if (TryNum(part, out int id))
+                string[] f = parts[p].Split(':');
+                ViewState s = default;
+                if (f.Length != 4 || !TryNum(f[0], out s.Session) || !TryNum(f[1], out s.Player) || !TryNum(f[2], out s.Current))
                 {
-                    available.Add(id);
+                    return false;
                 }
+                List<int> available = new List<int>();
+                foreach (string part in f[3].Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (TryNum(part, out int id))
+                    {
+                        available.Add(id);
+                    }
+                }
+                s.Available = available.ToArray();
+                states.Add(s);
             }
-            s.Available = available.ToArray();
             return true;
         }
 
@@ -146,16 +195,17 @@ namespace AutomationPhase2.GrabberEditing
     }
 
     // The picker's view. Every client (the host included) has one, attached to the SAP2PickerChannel view.
-    // Host -> clients: the picker state as a string in AchievementDistributionView.ViewData (a vanilla IViewData).
-    // Clients -> host: the answer as a string in NameplateView.ResponseData (a vanilla IResponseData). The host's
+    // Host -> clients: every open picker as a string in AchievementDistributionView.ViewData (a vanilla IViewData).
+    // Clients -> host: answers as strings in NameplateView.ResponseData (a vanilla IResponseData). The host's
     // PerformCommandRouter hands that to NameplateView.UpdateView, which keeps responses per view identifier until the
     // system owning that identifier takes them, so UpdateView below takes ours out of its list.
-    // The menu itself opens only on the machine whose local player pressed Act. See SmartGrabberPickerMenu.
+    // A menu opens only on the machine whose local player held Act, inside that machine's pause view (see
+    // SmartGrabberPickerMenu). A machine has one pause view, so two local players on one machine can't pick at once.
     public class SmartGrabberPickerView : ResponsiveObjectView<AchievementDistributionView.ViewData, NameplateView.ResponseData>
     {
         public const string ViewTypeName = "AutomationPhase2.SmartGrabberPickerView";
 
-        // Host side: publishes the picker state to every client and applies the answer to the grabber.
+        // Host side: publishes the open pickers to every client and applies answers to the grabbers.
         public class UpdateView : ViewSystemBase, IModSystem
         {
             // Resend even when unchanged, so a view created late (a client joining) still catches up.
@@ -165,11 +215,15 @@ namespace AutomationPhase2.GrabberEditing
                 .GetField("Updates", BindingFlags.Instance | BindingFlags.NonPublic);
 
             private EntityQuery Views;
-            private int _availableFor = -1;
-            private int[] _available = Array.Empty<int>();
+            // Item list per open session, computed when the session is first seen and dropped when it closes. Keyed by
+            // session (unique per process), so nothing carries over to another restaurant or run.
+            private readonly Dictionary<int, int[]> _available = new Dictionary<int, int[]>();
             private readonly Dictionary<ViewIdentifier, (string Text, float At)> _sent = new Dictionary<ViewIdentifier, (string, float)>();
             private IHandleStateUpdates _carrier;
             private bool _warned;
+
+            // For tests: the item list the host sends for a session, or null.
+            public int[] AvailableFor(int session) => _available.TryGetValue(session, out int[] a) ? a : null;
 
             protected override void Initialise()
             {
@@ -183,30 +237,44 @@ namespace AutomationPhase2.GrabberEditing
                 {
                     return;
                 }
-                SSmartGrabberPicker state = PickerState.Get(EntityManager);
-                if (state.Player != 0 && UnityEngine.Time.realtimeSinceStartup - state.OpenedAt > PickerState.Timeout)
+                float now = UnityEngine.Time.realtimeSinceStartup;
+                List<(Entity Entity, CSmartGrabberPicker State)> open = new List<(Entity, CSmartGrabberPicker)>();
+                foreach ((Entity e, CSmartGrabberPicker state) in PickerState.All(EntityManager))
                 {
-                    state = Close(state);
+                    if (now - state.OpenedAt > PickerState.Timeout || !EntityManager.Exists(state.Grabber))
+                    {
+                        EntityManager.DestroyEntity(e);
+                        continue;
+                    }
+                    open.Add((e, state));
                 }
-                if (state.Player != 0 && _availableFor != state.Session)
+                HashSet<int> sessions = new HashSet<int>(open.Select(o => o.State.Session));
+                foreach (int stale in _available.Keys.Where(k => !sessions.Contains(k)).ToList())
                 {
-                    _available = PickerCatalog.AvailableInRun(EntityManager, Data);
-                    _availableFor = state.Session;
+                    _available.Remove(stale);
                 }
-
-                using NativeArray<Entity> views = Views.ToEntityArray(Allocator.Temp);
-                foreach (Entity e in views)
+                List<PickerWire.ViewState> states = new List<PickerWire.ViewState>();
+                foreach ((Entity _, CSmartGrabberPicker state) in open)
                 {
-                    ViewIdentifier id = EntityManager.GetComponentData<CLinkedView>(e).Identifier;
-                    int current = Require(state.Grabber, out CConveyPushItems push) ? push.SpecificType : 0;
-                    string text = PickerWire.Encode(new PickerWire.ViewState
+                    if (!_available.TryGetValue(state.Session, out int[] available))
+                    {
+                        available = PickerCatalog.AvailableFor(EntityManager, Data, state.Grabber, PickerState.PlayerEntity(EntityManager, state.Player));
+                        _available[state.Session] = available;
+                    }
+                    states.Add(new PickerWire.ViewState
                     {
                         Session = state.Session,
                         Player = state.Player,
-                        Current = current,
-                        Available = state.Player != 0 ? _available : Array.Empty<int>(),
+                        Current = Require(state.Grabber, out CConveyPushItems push) ? push.SpecificType : 0,
+                        Available = available,
                     });
-                    float now = UnityEngine.Time.realtimeSinceStartup;
+                }
+                string text = PickerWire.Encode(states);
+
+                using NativeArray<Entity> views = Views.ToEntityArray(Allocator.Temp);
+                foreach (Entity v in views)
+                {
+                    ViewIdentifier id = EntityManager.GetComponentData<CLinkedView>(v).Identifier;
                     if (!_sent.TryGetValue(id, out (string Text, float At) last) || last.Text != text || now - last.At > ResendEvery)
                     {
                         SendUpdate(id, new AchievementDistributionView.ViewData { Achievement = text });
@@ -215,15 +283,17 @@ namespace AutomationPhase2.GrabberEditing
 
                     foreach (PickerWire.Answer answer in TakeAnswers(id))
                     {
-                        if (state.Player == 0 || answer.Session != state.Session)
+                        int i = open.FindIndex(o => o.State.Session == answer.Session);
+                        if (i < 0)
                         {
                             continue;
                         }
                         if (!answer.Cancelled)
                         {
-                            Apply(state.Grabber, answer.ItemID);
+                            Apply(open[i].State.Grabber, answer.ItemID);
                         }
-                        state = Close(state);
+                        EntityManager.DestroyEntity(open[i].Entity);
+                        open.RemoveAt(i);
                     }
                 }
             }
@@ -276,42 +346,46 @@ namespace AutomationPhase2.GrabberEditing
                 push.SpecificComponents = itemId != 0 ? new KitchenData.ItemList(itemId) : default;
                 EntityManager.SetComponentData(grabber, push);
             }
-
-            private SSmartGrabberPicker Close(SSmartGrabberPicker state)
-            {
-                state.Player = 0;
-                state.Grabber = Entity.Null;
-                PickerState.Set(EntityManager, state);
-                return state;
-            }
         }
 
+        // The one session this machine's pause view shows (-1: none).
         private int _openSession = -1;
         private int _openPlayer;
-        private int _answeredSession = -1;
-        private string _pending;
+        // Sessions this machine has answered; the host may still list them for a frame or two.
+        private readonly HashSet<int> _answered = new HashSet<int>();
+        private readonly Queue<string> _pending = new Queue<string>();
 
         private bool IsOpen => _openSession >= 0;
 
         protected override void UpdateData(AchievementDistributionView.ViewData data)
         {
-            if (!PickerWire.TryDecode(data.Achievement, out PickerWire.ViewState state))
+            if (!PickerWire.TryDecode(data.Achievement, out List<PickerWire.ViewState> states))
             {
                 return;
             }
-            bool forMe = state.Player != 0 && IsLocal(state.Player);
-            if (IsOpen && (!forMe || state.Session != _openSession))
+            _answered.IntersectWith(states.Select(s => s.Session));
+            int mine = IsOpen ? states.FindIndex(s => s.Session == _openSession) : -1;
+            if (IsOpen && mine < 0)
             {
-                // Closed by the host (timeout, or the answer was applied). Drop the menu without answering.
+                // Closed by the host (timeout, the grabber is gone, or the answer was applied). Drop it without answering.
                 CloseMenu();
             }
-            if (forMe && !IsOpen && state.Session != _answeredSession)
+            if (IsOpen && PickerSession.Current != null)
             {
-                Open(state);
+                PickerSession.Current.Grabbing = states[mine].Current;
             }
-            else if (IsOpen && PickerSession.Current != null)
+            foreach (PickerWire.ViewState state in states)
             {
-                PickerSession.Current.Grabbing = state.Current;
+                if (state.Session == _openSession || _answered.Contains(state.Session) || !IsLocal(state.Player))
+                {
+                    continue;
+                }
+                if (IsOpen || !Open(state))
+                {
+                    // This machine's pause view is busy with another local player's picker (or can't open): cancel, so
+                    // the host frees the grabber.
+                    Queue(state.Session, 0, cancelled: true);
+                }
             }
         }
 
@@ -327,7 +401,7 @@ namespace AutomationPhase2.GrabberEditing
             }
         }
 
-        private void Open(PickerWire.ViewState state)
+        private bool Open(PickerWire.ViewState state)
         {
             _openSession = state.Session;
             _openPlayer = state.Player;
@@ -335,8 +409,11 @@ namespace AutomationPhase2.GrabberEditing
             if (!PauseMenuBridge.Open(state.Player, typeof(SmartGrabberPickerMenu)))
             {
                 Debug.LogWarning("[AP2] Smart grabber picker: couldn't open the menu (pause menu busy?)");
-                Answer(0, cancelled: true);
+                PickerSession.Current = null;
+                _openSession = -1;
+                return false;
             }
+            return true;
         }
 
         private void CloseMenu()
@@ -356,10 +433,15 @@ namespace AutomationPhase2.GrabberEditing
             {
                 return;
             }
-            _pending = PickerWire.Encode(new PickerWire.Answer { Session = _openSession, ItemID = itemId, Cancelled = cancelled });
-            _answeredSession = _openSession;
+            Queue(_openSession, itemId, cancelled);
             PickerSession.Current = null;
             _openSession = -1;
+        }
+
+        private void Queue(int session, int itemId, bool cancelled)
+        {
+            _pending.Enqueue(PickerWire.Encode(new PickerWire.Answer { Session = session, ItemID = itemId, Cancelled = cancelled }));
+            _answered.Add(session);
         }
 
         private void Update()
@@ -373,15 +455,15 @@ namespace AutomationPhase2.GrabberEditing
             }
         }
 
+        // One answer per call; the view system asks every frame.
         public override bool HasStateUpdate(out IResponseData state)
         {
             state = null;
-            if (_pending == null)
+            if (_pending.Count == 0)
             {
                 return false;
             }
-            state = new NameplateView.ResponseData { NewName = _pending };
-            _pending = null;
+            state = new NameplateView.ResponseData { NewName = _pending.Dequeue() };
             return true;
         }
 

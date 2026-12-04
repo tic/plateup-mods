@@ -1,0 +1,38 @@
+{
+  "name": "ap2-picker-normal",
+  "description": "AP2 smart grabber picker in a normal Salad restaurant, run after ap2-picker-rr.json in the same process (playtest: the picker listed the previous RR round's recipes). RR is loaded with its match off, so its scope steps aside. Two Smart Grabbers in the dining room; two players pick at once on different grabbers. Both lists hold Salad items and nothing from the RR round's Burgers or Steak.",
+  "mods": [ "AutomationPhase2", "RollingRivals" ],
+  "keepGoing": true,
+  "allowLog": [ "KL Internal. Assigning fallback side prefab" ],
+  "prefs": {
+    "tic.rollingrivals": { "match": false }
+  },
+  "steps": [
+    { "name": "new game", "cmd": "new_game", "timeout": 30 },
+    { "name": "HQ loaded", "cmd": "wait_scene", "scene": "Franchise", "timeout": 90 },
+    { "name": "player 0 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "player 1 joins (dummy)", "cmd": "add_player", "kind": "dummy", "timeout": 20 },
+    { "name": "start seeded Salad run", "cmd": "start_run", "seed": "apick2", "dish": "Salad", "timeout": 120 },
+    { "name": "settle", "cmd": "wait_seconds", "seconds": 3, "timeout": 10 },
+    { "name": "tile A", "cmd": "find_free_tile", "room": "Dining", "near": [ 0, 0 ], "save": "ta" },
+    { "name": "smart grabber A", "cmd": "spawn_appliance", "appliance": "Smart Grabber", "pos": "$ta.pos" },
+    { "name": "grabber A built", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "tile B", "cmd": "find_free_tile", "room": "Dining", "near": [ 0, 0 ], "save": "tb" },
+    { "name": "smart grabber B", "cmd": "spawn_appliance", "appliance": "Smart Grabber", "pos": "$tb.pos" },
+    { "name": "grabber B built", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "player 0 opens grabber A", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Open", "args": [ 0, "$ta.pos[0]", "$ta.pos[1]" ],
+      "expect": [ { "path": "opened", "op": "==", "value": true } ] },
+    { "name": "player 1 opens grabber B", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Open", "args": [ 1, "$tb.pos[0]", "$tb.pos[1]" ],
+      "expect": [ { "path": "opened", "op": "==", "value": true } ] },
+    { "name": "lists sent", "cmd": "wait_seconds", "seconds": 1, "timeout": 5 },
+    { "name": "two pickers on two grabbers", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Report", "save": "rep",
+      "expect": [ { "path": "open", "op": "==", "value": 2 }, { "path": "p0.grabber", "op": "!=", "value": "$rep.p1.grabber" }, { "path": "p0.count", "op": ">", "value": 0 } ] },
+    { "name": "p0 lists Salad - Plated", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Has", "args": [ 0, "Salad - Plated" ],
+      "expect": [ { "path": "known", "op": "==", "value": true }, { "path": "has", "op": "==", "value": true } ] },
+    { "name": "p0 doesn't list the RR round's Burger - Plated", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Has", "args": [ 0, "Burger - Plated" ],
+      "expect": [ { "path": "sent", "op": "==", "value": true }, { "path": "has", "op": "==", "value": false } ] },
+    { "name": "p1 doesn't list the RR round's Steak - Plated", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "Has", "args": [ 1, "Steak - Plated" ],
+      "expect": [ { "path": "sent", "op": "==", "value": true }, { "path": "has", "op": "==", "value": false } ] },
+    { "name": "cleanup", "cmd": "call", "type": "AutomationPhase2.Testing.PickerTest", "method": "CloseAll", "always": true }
+  ]
+}

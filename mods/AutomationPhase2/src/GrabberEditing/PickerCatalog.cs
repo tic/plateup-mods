@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kitchen;
@@ -153,30 +154,104 @@ namespace AutomationPhase2.GrabberEditing
             }
         }
 
-        // Host only: the items this run can produce. Seeds are the run's menu items (CMenuItem), their unlocked toppings
-        // and extras (CAvailableIngredient, CPossibleExtra), the minimum ingredients of the run's dishes, and whatever
-        // providers placed in the restaurant hand out. From those it follows item processes both ways (what an item
-        // becomes and what it is made from) and group components, until nothing new turns up.
-        public static int[] AvailableInRun(EntityManager em, GameData data)
+        // Extension point for other mods (Rolling Rivals uses it, by reflection, so neither mod references the other).
+        // A scope narrows what one picker counts as "in this run" for one grabber and the player editing it:
+        //   Dishes:    only menu items whose CMenuItem.SourceDish is one of these, and these dishes' own minimum
+        //              ingredients, ingredient unlocks and extras, seed the search (null: no restriction, every scope
+        //              field is ignored);
+        //   Items:     extra seeds (say, the ingredients of opt-in variants);
+        //   Providers: which item providers count (null: all of them).
+        // The first registered scope that returns non-null Dishes wins. Only BCL and Unity types appear in the
+        // signature, so a mod can build the delegate and call RegisterScope without referencing this assembly.
+        public static void RegisterScope(Func<EntityManager, Entity, Entity, ValueTuple<int[], int[], Func<Entity, bool>>> scope)
         {
+            if (scope != null && !Scopes.Contains(scope))
+            {
+                Scopes.Add(scope);
+            }
+        }
+
+        private static readonly List<Func<EntityManager, Entity, Entity, ValueTuple<int[], int[], Func<Entity, bool>>>> Scopes =
+            new List<Func<EntityManager, Entity, Entity, ValueTuple<int[], int[], Func<Entity, bool>>>>();
+
+        // Host only: the items this run can produce, as seen from one grabber by one player. Computed fresh for every
+        // picker that opens (nothing is kept between pickers, restaurants or runs). Seeds are the run's menu items
+        // (CMenuItem), their unlocked toppings and extras (CAvailableIngredient, CPossibleExtra), the minimum ingredients
+        // of the run's dishes, and whatever providers placed in the restaurant hand out, narrowed by a registered scope.
+        // From those it follows item processes both ways (what an item becomes and what it is made from) and group
+        // components, until nothing new turns up.
+        public static int[] AvailableFor(EntityManager em, GameData data, Entity grabber, Entity player)
+        {
+            int[] scopeDishes = null;
+            int[] scopeItems = null;
+            Func<Entity, bool> scopeProviders = null;
+            foreach (Func<EntityManager, Entity, Entity, ValueTuple<int[], int[], Func<Entity, bool>>> scope in Scopes)
+            {
+                ValueTuple<int[], int[], Func<Entity, bool>> r;
+                try
+                {
+                    r = scope(em, grabber, player);
+                }
+                catch (Exception ex)
+                {
+                    UnityEngine.Debug.LogError($"[AP2] Smart grabber picker scope failed: {ex}");
+                    continue;
+                }
+                if (r.Item1 != null)
+                {
+                    (scopeDishes, scopeItems, scopeProviders) = r;
+                    break;
+                }
+            }
+
             HashSet<int> seeds = new HashSet<int>();
             HashSet<int> dishes = new HashSet<int>();
-            foreach (CMenuItem m in ReadAll<CMenuItem>(em))
+            if (scopeDishes == null)
             {
-                seeds.Add(m.Item);
-                dishes.Add(m.SourceDish);
+                foreach (CMenuItem m in ReadAll<CMenuItem>(em))
+                {
+                    seeds.Add(m.Item);
+                    dishes.Add(m.SourceDish);
+                }
+                foreach (CAvailableIngredient a in ReadAll<CAvailableIngredient>(em))
+                {
+                    seeds.Add(a.Ingredient);
+                }
+                foreach (CPossibleExtra x in ReadAll<CPossibleExtra>(em))
+                {
+                    seeds.Add(x.Ingredient);
+                }
             }
-            foreach (CAvailableIngredient a in ReadAll<CAvailableIngredient>(em))
+            else
             {
-                seeds.Add(a.Ingredient);
+                dishes.UnionWith(scopeDishes);
+                foreach (CMenuItem m in ReadAll<CMenuItem>(em))
+                {
+                    if (dishes.Contains(m.SourceDish))
+                    {
+                        seeds.Add(m.Item);
+                    }
+                }
+                foreach (int dishId in dishes)
+                {
+                    if (data.TryGet(dishId, out Dish dish))
+                    {
+                        AddIngredientUnlocks(seeds, dish.UnlocksIngredients);
+                        AddIngredientUnlocks(seeds, dish.ExtraOrderUnlocks);
+                    }
+                }
+                seeds.UnionWith(scopeItems ?? Array.Empty<int>());
             }
-            foreach (CPossibleExtra x in ReadAll<CPossibleExtra>(em))
+            using (EntityQuery providers = em.CreateEntityQuery(ComponentType.ReadOnly<CItemProvider>()))
+            using (NativeArray<Entity> entities = providers.ToEntityArray(Allocator.Temp))
             {
-                seeds.Add(x.Ingredient);
-            }
-            foreach (CItemProvider p in ReadAll<CItemProvider>(em))
-            {
-                seeds.Add(p.ProvidedItem);
+                foreach (Entity e in entities)
+                {
+                    if (scopeProviders == null || scopeProviders(e))
+                    {
+                        seeds.Add(em.GetComponentData<CItemProvider>(e).ProvidedItem);
+                    }
+                }
             }
             foreach (int dishId in dishes)
             {

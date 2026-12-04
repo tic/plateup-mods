@@ -135,26 +135,13 @@ namespace AutomationPhase2.GrabberEditing
             EntityManager.SetComponentData(grabber, rot);
         }
 
-        // Ignored while another player's picker is open (until PickerState.Timeout).
+        // Each player can have one picker open, on a grabber nobody else is editing (PickerState.TryOpen).
         private void OpenPicker(Entity player, Entity grabber)
         {
-            if (!Require(player, out CPlayer cPlayer))
+            if (Require(player, out CPlayer cPlayer))
             {
-                return;
+                PickerState.TryOpen(EntityManager, cPlayer.ID, grabber, UnityEngine.Time.realtimeSinceStartup);
             }
-            float now = UnityEngine.Time.realtimeSinceStartup;
-            SSmartGrabberPicker state = PickerState.Get(EntityManager);
-            if (state.Player != 0 && now - state.OpenedAt <= PickerState.Timeout)
-            {
-                return;
-            }
-            PickerState.Set(EntityManager, new SSmartGrabberPicker
-            {
-                Session = state.Session + 1,
-                Player = cPlayer.ID,
-                Grabber = grabber,
-                OpenedAt = now,
-            });
         }
 
         // Same checks and result as vanilla RotateAppliances.Perform.

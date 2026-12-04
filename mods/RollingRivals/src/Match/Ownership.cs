@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kitchen;
+using Kitchen.Layouts;
 using KitchenMods;
 using RollingRivals.Hud;
 using RollingRivals.Lot;
@@ -222,12 +223,22 @@ namespace RollingRivals.Match
     }
 
     // Host half of the back-door barrier: in service, a player standing in another truck's kitchen (a rival who stayed in
-    // through setup, or got past the barrier) is put on the tile outside that truck's back door.
+    // through setup, or got past the barrier) is sent home: put on its own truck's spawn tile (inside its own kitchen).
+    // v0.2.1 playtest ("players should be teleported back to their truck if they are in a rival truck at the beginning of
+    // the day"): this used to put them on the tile outside the rival's back door. The first service frame catches everyone
+    // left inside a rival kitchen at the end of setup; later frames are the backstop and do the same, so there is one
+    // rule: a rival kitchen by day sends you home. Kitchen only (RrArea.Truck): the apron is open to rivals in service.
+    // A player with no truck in this match (none assigned yet) still goes outside that truck's back door. Spectators
+    // (eliminated trucks' players included) are not touched. The move is a new CPosition (ForceSnap), which
+    // UpdateViewPositions sends to the owning machine as a forced position, so remote players move too.
     [UpdateAfter(typeof(ConfinePlayers))]
     public class RivalsOutOfTrucks : RestaurantSystem, IModSystem
     {
         private EntityQuery _players;
         private readonly Dictionary<int, float> _lastLog = new Dictionary<int, float>();
+
+        // Test hook: players sent home to their own truck since the game started.
+        public static int SentHome;
 
         protected override void Initialise()
         {
@@ -268,15 +279,20 @@ namespace RollingRivals.Match
                 {
                     continue;
                 }
-                RrTruckSpace truck = lot.Truck(at);
-                EntityManager.SetComponentData(e, new CPosition(RrTruckSpace.World(truck.DoorOutside), pos.Rotation));
+                RrTruckSpace home = crew >= 0 ? lot.Truck(crew) : null;
+                LayoutPosition dest = home != null ? home.Spawn : lot.Truck(at).DoorOutside;
+                EntityManager.SetComponentData(e, new CPosition(RrTruckSpace.World(dest), pos.Rotation));
+                if (home != null)
+                {
+                    SentHome++;
+                }
                 int id = EntityManager.GetComponentData<CPlayer>(e).ID;
                 float now = UnityEngine.Time.unscaledTime;
                 if (!_lastLog.TryGetValue(id, out float last) || now - last > 5f)
                 {
                     _lastLog[id] = now;
                     Debug.Log($"[RR] Ownership: player {id} (truck {crew}) was inside truck {at}'s kitchen at ({pos.Position.x:0.0},{pos.Position.z:0.0});"
-                        + $" moved out to ({truck.DoorOutside.x},{truck.DoorOutside.y})");
+                        + (home != null ? $" sent home to ({dest.x},{dest.y})" : $" moved out to ({dest.x},{dest.y})"));
                 }
             }
         }
@@ -637,6 +653,7 @@ namespace RollingRivals.Match
             d["barrierCrewPairsMissing"] = b != null ? b.CrewBlocked : 0;
             d["barrierRivalsBlocked"] = b != null ? b.RivalsBlocked : 0;
             d["barrierPushedUncrewed"] = b != null ? b.PushedUncrewed : 0;
+            d["sentHome"] = RivalsOutOfTrucks.SentHome;
             var grabbers = new List<object>();
             RrLot lot = RrLot.Host(em);
             using (EntityQuery q = em.CreateEntityQuery(typeof(CConveyPushRotatable), typeof(CPosition)))

@@ -1,6 +1,6 @@
 {
  "name": "rr-v021-ownership",
- "description": "RR v0.2.1-B Ownership (3-truck court lot, Salad; player 0 local on truck 0, players 1 and 2 dummies on trucks 1 and 2). Setup: a rival can't open another truck's letter, put an item on its kitchen or apron counter, use its blueprint cabinet or turn its grabber, nor put a carried appliance down on its ring; the crew uses its own counter. Service: the back-door barriers are up; a rival steals from truck 0's serving shelf, places and takes items on its apron counter, but can't tap-Act (turn) its rotating grabber, which the crew can; with the barrier off a rival still can't use truck 0's kitchen counter; the local player can't walk through a rival's back door but walks through its own; a player teleported into a rival kitchen is put outside its back door. An eliminated truck's player can't interact with anything.",
+ "description": "RR v0.2.1-B Ownership (3-truck court lot, Salad; player 0 local on truck 0, players 1 and 2 dummies on trucks 1 and 2). Setup: a rival can't open another truck's letter, put an item on its kitchen or apron counter, use its blueprint cabinet or turn its grabber, nor put a carried appliance down on its ring; the crew uses its own counter. Service: the back-door barriers are up; a rival steals from truck 0's serving shelf, places and takes items on its apron counter, but can't tap-Act (turn) its rotating grabber, which the crew can; with the barrier off a rival still can't use truck 0's kitchen counter; the local player can't walk through a rival's back door but walks through its own; a player left in a rival kitchen at the end of setup is in its own truck's kitchen right after the day starts, and one teleported into a rival kitchen in service is sent home too. An eliminated truck's player can't interact with anything.",
  "mods": [
   "RollingRivals"
  ],
@@ -412,6 +412,48 @@
    "save": "g0"
   },
   {
+   "name": "mark h0",
+   "cmd": "log_mark",
+   "save": "h0"
+  },
+  {
+   "name": "end of setup: player 0 (truck 0) stands in truck 1's kitchen",
+   "cmd": "teleport",
+   "player": 0,
+   "pos": [
+    "$geo.trucks[1].hatchStand.x",
+    "$geo.trucks[1].hatchStand.z"
+   ]
+  },
+  {
+   "name": "end of setup: player 2 (truck 2) stands in truck 0's kitchen",
+   "cmd": "teleport",
+   "player": 2,
+   "pos": [
+    "$geo.trucks[0].hatchStand.x",
+    "$geo.trucks[0].hatchStand.z"
+   ]
+  },
+  {
+   "name": "SETUP rivals may stay in a rival kitchen (nobody moved)",
+   "cmd": "wait_seconds",
+   "seconds": 1,
+   "timeout": 5
+  },
+  {
+   "name": "still in the rival kitchens before the day",
+   "cmd": "dump",
+   "what": "players",
+   "expect": [
+    {
+     "path": "players[0].pos",
+     "op": "near",
+     "value": "$geo.trucks[1].hatchStand",
+     "tol": 0.6
+    }
+   ]
+  },
+  {
    "name": "start day 1",
    "cmd": "start_day",
    "timeout": 30
@@ -435,6 +477,64 @@
    "cmd": "wait_seconds",
    "seconds": 1,
    "timeout": 10
+  },
+  {
+   "name": "DAY START player 0 was sent home from truck 1's kitchen",
+   "cmd": "log",
+   "since": "$h0.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen.* sent home to",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "DAY START player 2 was sent home from truck 0's kitchen",
+   "cmd": "log",
+   "since": "$h0.mark",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 2\\) was inside truck 0's kitchen.* sent home to",
+   "expect": [
+    {
+     "path": "count",
+     "op": ">=",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "DAY START both stand in their own truck's kitchen",
+   "cmd": "dump",
+   "what": "players",
+   "expect": [
+    {
+     "path": "players[0].pos",
+     "op": "near",
+     "value": "$geo.trucks[0].spawn",
+     "tol": 0.75
+    },
+    {
+     "path": "players[2].pos",
+     "op": "near",
+     "value": "$geo.trucks[2].spawn",
+     "tol": 0.75
+    }
+   ]
+  },
+  {
+   "name": "sentHome counted",
+   "cmd": "call",
+   "type": "RollingRivals.Match.OwnershipTestHooks",
+   "method": "Report",
+   "expect": [
+    {
+     "path": "sentHome",
+     "op": ">=",
+     "value": 2
+    }
+   ]
   },
   {
    "name": "barriers solid in service",
@@ -761,10 +861,10 @@
    ]
   },
   {
-   "name": "host puts player 0 outside truck 1",
+   "name": "host sends player 0 home from truck 1 (backstop)",
    "cmd": "wait_log",
    "since": "$d4.mark",
-   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen",
+   "match": "\\[RR\\] Ownership: player \\d+ \\(truck 0\\) was inside truck 1's kitchen.* sent home to",
    "timeout": 10
   },
   {

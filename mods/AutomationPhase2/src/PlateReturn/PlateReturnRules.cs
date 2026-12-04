@@ -15,13 +15,21 @@ namespace AutomationPhase2.PlateReturn
 
         public const float ArrivalDistance = 0.6f;
 
-        // The last course's dirty plates only appear on the table after the group starts leaving, so plates keep being
-        // collected from the table for this long after the group gets up.
+        // The last course's dirty plates only appear on the table after the group starts leaving, so a group that may
+        // return plates sits on for this long before sharing out the plates on the table.
         public const float CollectWindow = 1.5f;
 
-        // Where a courier's carried plate is drawn on the customer's view (local space): in front, at hand height.
-        public const float CarryForward = 0.35f;
+        // Where a courier's carried plate is drawn on the customer's view (local space): in front, at hand height. At
+        // 0.35 forward the plate's back half sat inside the customer's body; the walk animation's bob pushing the
+        // body mesh in and out through it is the likely cause of the reported flicker. 0.5 keeps the rim clear.
+        public const float CarryForward = 0.5f;
         public const float CarryHeight = 0.7f;
+
+        // Most plates one customer carries. Plates beyond MaxCarry per group member stay on the table.
+        public const int MaxCarry = 2;
+
+        // Vertical gap between plates carried as a stack (the table pile uses about the same).
+        public const float StackStep = 0.06f;
 
         // Ghost (being carried) and blueprint copies carry the appliance's properties but aren't the placed return.
         public static bool IsPlacedReturn(EntityManager em, Entity e)
@@ -40,7 +48,7 @@ namespace AutomationPhase2.PlateReturn
 
         public static bool IsAcceptedPlate(int itemId) => AcceptedItems.Contains(itemId);
 
-        // Slots promised to customers on their way to this return: one per courier.
+        // Slots promised to customers on their way to this return: one per plate each courier carries.
         public static int Reserved(EntityManager em, EntityQuery couriers, Entity plateReturn)
         {
             int reserved = 0;
@@ -49,7 +57,7 @@ namespace AutomationPhase2.PlateReturn
             {
                 if (em.GetComponentData<CPlateReturnCourier>(customer).Return == plateReturn)
                 {
-                    reserved++;
+                    reserved += em.GetComponentData<CPlateReturnCourier>(customer).Count;
                 }
             }
             return reserved;

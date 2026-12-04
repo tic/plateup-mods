@@ -10,7 +10,7 @@ Customers clear their own plates! Place a red-matted **Plate Return** and diners
 
 - It isn't sold in the shop: research a **Dish Rack** blueprint to turn it into a Plate Return.
 
-- Each customer carries one plate to the nearest return with room, even in another room.
+- Each customer carries their own dirty plates (two after a second meal, as a little stack) to the nearest return with room for all of them, even in another room.
 - Holds 4 plates, leftovers included. Pull them off the top, or let a grabber do it.
 - With no free space, customers just leave the plates behind as usual.
 
@@ -43,6 +43,7 @@ No more switching to practice mode to set up your grabbers.
   - Browse by tab: **Raw**, **Ingredients**, **Meals**, **Toppings** and **Other**.
   - Show only what this run can make, or every item in the game.
   - Pick an item to set the filter, or clear it to take anything.
+  - Several players can set up different grabbers at the same time.
 
 ## Turn on only what you want
 
